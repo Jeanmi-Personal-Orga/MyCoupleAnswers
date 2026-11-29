@@ -1,44 +1,24 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { router } from 'expo-router';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { DailyQuestionCard } from '@/components/daily-question-card';
 import { ItemCard } from '@/components/item-card';
 import { Body, Button, Card, Screen, Title } from '@/components/ui';
+import { useDailyQuestion } from '@/hooks/use-daily-question';
 import { useLastPartnerItem } from '@/hooks/use-last-partner-item';
+import { usePartner } from '@/hooks/use-partner';
 import { useAuth } from '@/lib/auth';
-import { supabase, type Profile } from '@/lib/supabase';
 import { colors, fonts, spacing } from '@/theme';
 
 export default function HomeScreen() {
   const { profile, signOut } = useAuth();
-  const [partner, setPartner] = useState<Profile | null>(null);
-  const [inviteCode, setInviteCode] = useState<string | null>(null);
   const coupleId = profile?.couple_id;
   const myId = profile?.id;
+  const { partner, partnerName, inviteCode } = usePartner(coupleId, myId);
   const { item: lastItem, loading } = useLastPartnerItem(coupleId, myId);
-
-  // Recharge à chaque retour sur l'écran (ex. quand la moitié vient de rejoindre).
-  useFocusEffect(
-    useCallback(() => {
-      if (!coupleId || !myId) return;
-      supabase
-        .from('profiles')
-        .select('*')
-        .eq('couple_id', coupleId)
-        .neq('id', myId)
-        .maybeSingle()
-        .then(({ data }) => setPartner(data));
-      supabase
-        .from('couples')
-        .select('invite_code')
-        .eq('id', coupleId)
-        .single()
-        .then(({ data }) => setInviteCode(data?.invite_code ?? null));
-    }, [coupleId, myId]),
-  );
+  const { question } = useDailyQuestion(coupleId, myId);
 
   const hello = profile?.display_name ? `Coucou ${profile.display_name}` : 'Coucou';
-  const partnerName = partner?.display_name ?? 'Ta moitié';
 
   return (
     <Screen>
@@ -55,6 +35,8 @@ export default function HomeScreen() {
             </Text>
           </Card>
         )}
+
+        {question ? <DailyQuestionCard question={question} partnerName={partnerName} /> : null}
 
         {lastItem ? (
           <ItemCard item={lastItem} authorName={partnerName} />

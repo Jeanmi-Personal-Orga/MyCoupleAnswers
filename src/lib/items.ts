@@ -123,7 +123,7 @@ export async function getImageUrl(imagePath: string): Promise<string | null> {
  */
 export function subscribeToNewItems(coupleId: string, onInsert: (item: Item) => void): () => void {
   const channel: RealtimeChannel = supabase
-    .channel(`items:${coupleId}`)
+    .channel(`items:${coupleId}:${Crypto.randomUUID()}`)
     .on(
       'postgres_changes',
       { event: 'INSERT', schema: 'public', table: 'items', filter: `couple_id=eq.${coupleId}` },
