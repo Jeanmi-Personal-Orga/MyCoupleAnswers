@@ -1,4 +1,7 @@
 import type { RealtimeChannel } from '@supabase/supabase-js';
+import * as Crypto from 'expo-crypto';
+import { File } from 'expo-file-system';
+import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 
 import type { Database } from './database.types';
 import { supabase } from './supabase';
@@ -15,7 +18,10 @@ export type MusicInfo = {
 };
 
 export const NOTE_MAX_LENGTH = 2000;
+export const CAPTION_MAX_LENGTH = 300;
 const SIGNED_URL_TTL_SECONDS = 60 * 60;
+/** Côté le plus long d'une photo envoyée : assez net sur iPhone, léger à envoyer. */
+const PHOTO_MAX_SIDE = 1600;
 
 /** Envoie un mot / une citation à sa moitié. Lève une erreur si l'envoi échoue. */
 export async function sendNote(params: { coupleId: string; authorId: string; text: string }) {
@@ -29,6 +35,48 @@ export async function sendNote(params: { coupleId: string; authorId: string; tex
     text: text.slice(0, NOTE_MAX_LENGTH),
   });
   if (error) throw error;
+}
+
+/**
+ * Envoie une photo : redimensionnée en JPEG, déposée dans Storage sous <couple_id>/,
+ * puis enregistrée dans items. Si l'enregistrement échoue, le fichier est supprimé.
+ */
+export async function sendPhoto(params: {
+  coupleId: string;
+  authorId: string;
+  localUri: string;
+  width: number;
+  height: number;
+  caption?: string;
+}) {
+  const landscape = params.width >= params.height;
+  const longest = Math.max(params.width, params.height);
+  const context = ImageManipulator.manipulate(params.localUri);
+  if (longest > PHOTO_MAX_SIDE) {
+    context.resize(landscape ? { width: PHOTO_MAX_SIDE } : { height: PHOTO_MAX_SIDE });
+  }
+  const image = await context.renderAsync();
+  const saved = await image.saveAsync({ format: SaveFormat.JPEG, compress: 0.8 });
+
+  const path = `${params.coupleId}/${Crypto.randomUUID()}.jpg`;
+  const bytes = await new File(saved.uri).arrayBuffer();
+  const { error: uploadError } = await supabase.storage
+    .from('items')
+    .upload(path, bytes, { contentType: 'image/jpeg' });
+  if (uploadError) throw uploadError;
+
+  const caption = params.caption?.trim().slice(0, CAPTION_MAX_LENGTH) || null;
+  const { error } = await supabase.from('items').insert({
+    couple_id: params.coupleId,
+    author_id: params.authorId,
+    type: 'photo',
+    image_path: path,
+    text: caption,
+  });
+  if (error) {
+    await supabase.storage.from('items').remove([path]);
+    throw error;
+  }
 }
 
 /** Dernier envoi reçu de sa moitié (null s'il n'y en a pas encore). */

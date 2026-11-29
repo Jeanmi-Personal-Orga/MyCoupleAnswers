@@ -16,6 +16,10 @@ export default function AppLayout() {
       <Stack.Screen name="index" />
       <Stack.Screen name="send" options={{ headerShown: true, title: 'Envoyer', headerBackTitle: 'Accueil' }} />
       <Stack.Screen
+        name="photo"
+        options={{ headerShown: true, title: 'Une photo', presentation: 'modal' }}
+      />
+      <Stack.Screen
         name="note"
         options={{ headerShown: true, title: 'Un mot', presentation: 'modal' }}
       />

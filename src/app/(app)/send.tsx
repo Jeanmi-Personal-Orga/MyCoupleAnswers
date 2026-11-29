@@ -1,5 +1,6 @@
+import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Body, Screen } from '@/components/ui';
 import { colors, fonts, radius, spacing } from '@/theme';
@@ -10,11 +11,41 @@ type Action = {
   onPress?: () => void; // absent = bientôt disponible
 };
 
+function openPhotoPreview(result: ImagePicker.ImagePickerResult) {
+  if (result.canceled) return;
+  const asset = result.assets[0];
+  router.push({
+    pathname: '/photo',
+    params: { uri: asset.uri, width: String(asset.width), height: String(asset.height) },
+  });
+}
+
+async function takePhoto() {
+  const permission = await ImagePicker.requestCameraPermissionsAsync();
+  if (!permission.granted) {
+    Alert.alert(
+      'Appareil photo bloqué',
+      'Autorise l’accès à l’appareil photo dans les Réglages pour envoyer une photo.',
+      [
+        { text: 'Plus tard', style: 'cancel' },
+        { text: 'Ouvrir les Réglages', onPress: () => Linking.openSettings() },
+      ],
+    );
+    return;
+  }
+  openPhotoPreview(await ImagePicker.launchCameraAsync({ mediaTypes: 'images', quality: 1 }));
+}
+
+async function pickPhoto() {
+  // Le sélecteur iOS ne demande pas d'autorisation : il ne donne accès qu'à la photo choisie.
+  openPhotoPreview(await ImagePicker.launchImageLibraryAsync({ mediaTypes: 'images', quality: 1 }));
+}
+
 // Cible du tap sur le widget (mycoupleanswers:///send).
 export default function SendScreen() {
   const actions: Action[] = [
-    { emoji: '📷', label: 'Appareil photo' },
-    { emoji: '🖼️', label: 'Galerie' },
+    { emoji: '📷', label: 'Appareil photo', onPress: takePhoto },
+    { emoji: '🖼️', label: 'Galerie', onPress: pickPhoto },
     { emoji: '✍️', label: 'Un mot', onPress: () => router.push('/note') },
     { emoji: '🎵', label: 'Musique' },
   ];

@@ -25,6 +25,14 @@
       "expo-dev-client",
       "expo-apple-authentication",
       [
+        "expo-image-picker",
+        {
+          "photosPermission": "MyCoupleAnswers accède à tes photos pour que tu puisses en envoyer à ta moitié.",
+          "cameraPermission": "MyCoupleAnswers utilise l’appareil photo pour que tu puisses envoyer une photo à ta moitié.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#FBF5EC",
