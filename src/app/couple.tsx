@@ -1,12 +1,18 @@
 import { useState } from 'react';
 import { KeyboardAvoidingView, Share, StyleSheet, Text, TextInput } from 'react-native';
 
+import { HeartLogo } from '@/components/heart-logo';
 import { Body, Button, Card, Screen, Title } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
 import { colors, fonts, radius, spacing } from '@/theme';
 
 type Mode = 'choose' | 'join' | 'created';
+
+/** Messages d'erreur de la base (create_couple / join_couple), avec l'apostrophe typographique. */
+function friendlyError(message: string): string {
+  return message.replace(/'/g, '’');
+}
 
 export default function CoupleScreen() {
   const { refreshProfile, signOut } = useAuth();
@@ -21,7 +27,7 @@ export default function CoupleScreen() {
     setError(null);
     const { data, error } = await supabase.rpc('create_couple');
     setBusy(false);
-    if (error) return setError(error.message);
+    if (error) return setError(friendlyError(error.message));
     setInviteCode(data.invite_code);
     setMode('created');
   }
@@ -32,7 +38,7 @@ export default function CoupleScreen() {
     const { error } = await supabase.rpc('join_couple', { code });
     if (error) {
       setBusy(false);
-      return setError(error.message);
+      return setError(friendlyError(error.message));
     }
     await refreshProfile(); // l'aiguillage du _layout bascule vers l'accueil
   }
@@ -84,6 +90,7 @@ export default function CoupleScreen() {
 
   return (
     <Screen style={styles.centered}>
+      <HeartLogo size={130} />
       <Title>Bienvenue 💛</Title>
       <Body>Pour commencer, l’un de vous crée votre espace, l’autre le rejoint avec le code.</Body>
       {error ? <Text style={styles.error}>{error}</Text> : null}

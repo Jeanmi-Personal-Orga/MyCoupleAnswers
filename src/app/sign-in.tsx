@@ -2,6 +2,7 @@ import * as AppleAuthentication from 'expo-apple-authentication';
 import { useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
+import { HeartLogo } from '@/components/heart-logo';
 import { Body, Screen, Title } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { radius } from '@/theme';
@@ -29,6 +30,7 @@ export default function SignInScreen() {
   return (
     <Screen style={styles.container}>
       <View style={styles.hero}>
+        <HeartLogo size={180} />
         <Title style={styles.center}>MyCoupleAnswers</Title>
         <Body style={styles.center}>Un petit coin rien qu’à vous deux, de Barcelone à La Rochelle 💛</Body>
       </View>

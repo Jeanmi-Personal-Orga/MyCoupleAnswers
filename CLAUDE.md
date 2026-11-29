@@ -23,11 +23,14 @@ src/app/            routes expo-router (_layout.tsx = aiguillage par Stack.Prote
   sign-in.tsx       connexion Apple
   couple.tsx        créer un couple (affiche le code) / rejoindre avec un code
   (app)/            écrans réservés aux membres d'un couple (index = accueil, send = Envoyer)
-src/components/     composants UI partagés (ui.tsx)
-src/lib/            supabase.ts (client), auth.tsx (AuthProvider/useAuth), widget.ts, database.types.ts
+src/components/     composants UI partagés (ui.tsx, item-card, pet-card…)
+  pet3d/            compagnon 3D (React Three Fiber + expo-gl) : modèles en primitives, scène, gestes
+src/lib/            supabase.ts (client), auth.tsx, items.ts, questions.ts, pet.ts, music.ts, widget.ts, database.types.ts
+src/hooks/          use-partner, use-last-partner-item, use-daily-question, use-pet (chargement au focus + Realtime)
 src/widgets/        composants widget (directive 'widget')
 src/theme.ts        couleurs, polices, rayons, espacements
-supabase/migrations SQL versionné (schéma + RLS + Storage)
+supabase/migrations SQL versionné (schéma + RLS + Storage + logique du compagnon en triggers)
+supabase/dev/       scripts DEV : faux partenaire « Test 💛 » (créer, envoyer, répondre, voter, supprimer), reset-pet
 ```
 
 ## Conventions
@@ -55,6 +58,18 @@ supabase/migrations SQL versionné (schéma + RLS + Storage)
 - Une migration = un fichier `supabase/migrations/<timestamp>_<nom>.sql` (`npx supabase migration new <nom>`). Ne jamais modifier
   une migration déjà poussée : en ajouter une nouvelle.
 - Après un changement de schéma : régénérer `src/lib/database.types.ts`.
+- Projet Supabase récent : les tables de `public` ne sont **pas** exposées par défaut → chaque nouvelle table a besoin
+  de `grant select/insert/… to authenticated` explicites (voir `20261129170000_grants.sql`), en plus de ses RLS.
+- La CLI vise la base **locale** par défaut : `--remote` pour le projet en ligne (`db push --remote`, `db query --remote`).
+- Le compagnon (`pet`) n'est modifié que par la base (triggers `feed_pet`, fonctions `vote_pet`, `rename_pet`) :
+  garder `FEED_RULES` (src/lib/pet.ts) aligné avec `feed_pet()`.
+
+### React Compiler (lint)
+
+- Pas de `useRef(x).current` lu pendant le rendu : objets stables via `useState(() => …)`.
+- Une ref passée en prop doit s'appeler `…Ref` ; gestes via les props `onResponder*` des `View`
+  (pas de `PanResponder.create` dans le rendu) ; pas de `Date.now()` dans un handler défini au rendu
+  (utiliser `nativeEvent.timestamp`).
 
 ### Widgets (pièges)
 
@@ -85,8 +100,10 @@ npx eas-cli@latest device:create                                # enregistrer un
 # Supabase
 npx supabase db start           # Postgres local (Docker) + applique les migrations
 npx supabase db reset           # repart de zéro en local
-npx supabase db push            # pousse les migrations sur le projet distant (après supabase link)
-npx supabase gen types typescript --linked > src/lib/database.types.ts
+npx supabase db push --remote   # pousse les migrations sur le projet distant (après supabase link)
+npx supabase db query --remote --read-only "select …"           # lire la base en ligne
+npx supabase gen types typescript --local > src/lib/database.types.ts   # après db start
+npx supabase db query --remote --yes -f supabase/dev/fake-partner-send-note.sql   # tester « à deux »
 npx supabase functions deploy <nom>
 ```
 
