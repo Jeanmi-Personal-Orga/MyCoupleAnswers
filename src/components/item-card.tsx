@@ -1,9 +1,11 @@
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { Linking, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui';
+import { usePreviewPlayer } from '@/hooks/use-preview-player';
 import { getImageUrl, type Item, type MusicInfo } from '@/lib/items';
+import { songLinkUrl } from '@/lib/music';
 import { timeAgo } from '@/lib/time';
 import { colors, fonts, radius, spacing } from '@/theme';
 
@@ -48,6 +50,10 @@ function Photo({ path, caption }: { path: string; caption: string | null }) {
 }
 
 function Music({ music }: { music: MusicInfo }) {
+  const player = usePreviewPlayer();
+  const playing = player.isPlaying(music.previewUrl);
+  const link = songLinkUrl(music);
+
   return (
     <View style={styles.music}>
       {music.artworkUrl ? <Image source={{ uri: music.artworkUrl }} style={styles.artwork} /> : null}
@@ -58,14 +64,22 @@ function Music({ music }: { music: MusicInfo }) {
         <Text style={styles.artist} numberOfLines={1}>
           {music.artistName}
         </Text>
-        {music.trackViewUrl ? (
-          <Text
-            style={styles.listen}
-            onPress={() => Linking.openURL(`https://song.link/${music.trackViewUrl}`)}>
+        {link ? (
+          <Text style={styles.listen} onPress={() => Linking.openURL(link)}>
             Écouter en entier →
           </Text>
         ) : null}
       </View>
+      {music.previewUrl ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={playing ? 'Mettre en pause l’extrait' : 'Écouter l’extrait'}
+          onPress={() => player.toggle(music.previewUrl!)}
+          hitSlop={12}
+          style={styles.play}>
+          <Text style={styles.playIcon}>{playing ? '⏸' : '▶️'}</Text>
+        </Pressable>
+      ) : null}
     </View>
   );
 }
@@ -82,5 +96,14 @@ const styles = StyleSheet.create({
   musicText: { flex: 1, gap: 2 },
   track: { fontFamily: fonts.bold, fontSize: 17, color: colors.ink },
   artist: { fontFamily: fonts.regular, fontSize: 15, color: colors.inkSoft },
+  play: {
+    width: 52,
+    height: 52,
+    borderRadius: radius.pill,
+    backgroundColor: colors.sageLight,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  playIcon: { fontSize: 22 },
   listen: { fontFamily: fonts.bold, fontSize: 15, color: colors.sage, marginTop: spacing.xs },
 });

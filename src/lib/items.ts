@@ -10,6 +10,7 @@ export type Item = Database['public']['Tables']['items']['Row'];
 
 /** Morceau partagé (iTunes Search API), stocké dans items.music. */
 export type MusicInfo = {
+  trackId?: number;
   trackName: string;
   artistName: string;
   artworkUrl?: string;
@@ -77,6 +78,17 @@ export async function sendPhoto(params: {
     await supabase.storage.from('items').remove([path]);
     throw error;
   }
+}
+
+/** Partage un morceau (résultat de l'iTunes Search API). */
+export async function sendMusic(params: { coupleId: string; authorId: string; music: MusicInfo }) {
+  const { error } = await supabase.from('items').insert({
+    couple_id: params.coupleId,
+    author_id: params.authorId,
+    type: 'music',
+    music: params.music,
+  });
+  if (error) throw error;
 }
 
 /** Dernier envoi reçu de sa moitié (null s'il n'y en a pas encore). */

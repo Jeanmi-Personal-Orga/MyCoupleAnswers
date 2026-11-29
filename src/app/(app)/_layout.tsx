@@ -20,6 +20,10 @@ export default function AppLayout() {
         options={{ headerShown: true, title: 'Une photo', presentation: 'modal' }}
       />
       <Stack.Screen
+        name="music"
+        options={{ headerShown: true, title: 'Un morceau', presentation: 'modal' }}
+      />
+      <Stack.Screen
         name="note"
         options={{ headerShown: true, title: 'Un mot', presentation: 'modal' }}
       />

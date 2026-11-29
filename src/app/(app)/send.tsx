@@ -47,7 +47,7 @@ export default function SendScreen() {
     { emoji: '📷', label: 'Appareil photo', onPress: takePhoto },
     { emoji: '🖼️', label: 'Galerie', onPress: pickPhoto },
     { emoji: '✍️', label: 'Un mot', onPress: () => router.push('/note') },
-    { emoji: '🎵', label: 'Musique' },
+    { emoji: '🎵', label: 'Musique', onPress: () => router.push('/music') },
   ];
 
   return (
