@@ -1,8 +1,27 @@
-import { Stack } from 'expo-router';
+import * as Notifications from 'expo-notifications';
+import { router, Stack, type Href } from 'expo-router';
+import { useEffect } from 'react';
 
+import { useAuth } from '@/lib/auth';
+import { registerForPushNotifications, urlFromNotification } from '@/lib/notifications';
 import { colors, fonts } from '@/theme';
 
 export default function AppLayout() {
+  const { profile } = useAuth();
+  const userId = profile?.id;
+  const lastResponse = Notifications.useLastNotificationResponse();
+
+  // Jeton push enregistré dès qu'on est dans un couple.
+  useEffect(() => {
+    if (userId) registerForPushNotifications(userId);
+  }, [userId]);
+
+  // Toucher une notification ouvre l'écran concerné (ex. la question du jour).
+  useEffect(() => {
+    const url = urlFromNotification(lastResponse);
+    if (url && url !== '/') router.push(url as Href);
+  }, [lastResponse]);
+
   return (
     <Stack
       screenOptions={{

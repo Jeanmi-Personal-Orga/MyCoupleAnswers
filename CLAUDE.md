@@ -72,6 +72,16 @@ supabase/dev/       scripts DEV : faux partenaire « Test 💛 » (créer, envoy
   (pas de `PanResponder.create` dans le rendu) ; pas de `Date.now()` dans un handler défini au rendu
   (utiliser `nativeEvent.timestamp`).
 
+### Notifications push
+
+- App : `src/lib/notifications.ts` enregistre le jeton Expo dans `profiles.expo_push_token` ; `(app)/_layout.tsx`
+  ouvre `data.url` au toucher d'une notification.
+- Serveur : trigger `notify_partner()` (pg_net) → Edge Function `supabase/functions/notify` → Expo Push.
+  URL + secret dans le **Vault** (`notify_url`, `notify_secret`), même secret dans `NOTIFY_SECRET` de la fonction.
+- Déployer : `npx supabase functions deploy notify --no-verify-jwt` (la fonction vérifie `x-notify-secret`).
+- iOS : clé APNs créée par EAS au build (répondre oui à « set up Push Notifications »).
+- Push dans Expo Go sur iOS non garanti : tester dans un development build.
+
 ### Widgets (pièges)
 
 - La fonction du widget commence par `'widget';` et tourne dans un **runtime isolé** : pas de hooks, pas d'état, pas d'async,
