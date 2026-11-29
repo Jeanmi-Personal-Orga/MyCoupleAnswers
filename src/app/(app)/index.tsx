@@ -3,10 +3,12 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { DailyQuestionCard } from '@/components/daily-question-card';
 import { ItemCard } from '@/components/item-card';
+import { PetCard } from '@/components/pet-card';
 import { Body, Button, Card, Screen, Title } from '@/components/ui';
 import { useDailyQuestion } from '@/hooks/use-daily-question';
 import { useLastPartnerItem } from '@/hooks/use-last-partner-item';
 import { usePartner } from '@/hooks/use-partner';
+import { usePet } from '@/hooks/use-pet';
 import { useAuth } from '@/lib/auth';
 import { colors, fonts, spacing } from '@/theme';
 
@@ -17,6 +19,7 @@ export default function HomeScreen() {
   const { partner, partnerName, inviteCode } = usePartner(coupleId, myId);
   const { item: lastItem, loading } = useLastPartnerItem(coupleId, myId);
   const { question } = useDailyQuestion(coupleId, myId);
+  const { pet } = usePet(coupleId);
 
   const hello = profile?.display_name ? `Coucou ${profile.display_name}` : 'Coucou';
 
@@ -35,6 +38,8 @@ export default function HomeScreen() {
             </Text>
           </Card>
         )}
+
+        {pet && partner ? <PetCard pet={pet} /> : null}
 
         {question ? <DailyQuestionCard question={question} partnerName={partnerName} /> : null}
 

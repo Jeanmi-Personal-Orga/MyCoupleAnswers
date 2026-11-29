@@ -16,6 +16,14 @@ export default function AppLayout() {
       <Stack.Screen name="index" />
       <Stack.Screen name="send" options={{ headerShown: true, title: 'Envoyer', headerBackTitle: 'Accueil' }} />
       <Stack.Screen
+        name="pet"
+        options={{ headerShown: true, title: 'Votre compagnon', headerBackTitle: 'Accueil' }}
+      />
+      <Stack.Screen
+        name="pet-choice"
+        options={{ headerShown: true, title: 'Choisir le compagnon', headerBackTitle: 'Accueil' }}
+      />
+      <Stack.Screen
         name="question"
         options={{ headerShown: true, title: 'Question du jour', headerBackTitle: 'Accueil' }}
       />
