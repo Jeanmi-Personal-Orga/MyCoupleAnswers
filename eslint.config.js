@@ -7,4 +7,9 @@ module.exports = defineConfig([
   {
     ignores: ['dist/*'],
   },
+  {
+    // Les éléments 3D de React Three Fiber (<mesh position geometry …>) ne sont pas des balises HTML.
+    files: ['src/components/pet3d/**'],
+    rules: { 'react/no-unknown-property': 'off' },
+  },
 ]);

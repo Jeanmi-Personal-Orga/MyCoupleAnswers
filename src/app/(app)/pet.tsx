@@ -2,7 +2,8 @@ import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { GaugeBar, PetAvatar } from '@/components/pet-card';
+import { GaugeBar } from '@/components/pet-card';
+import { PetPlayground } from '@/components/pet3d/pet-playground';
 import { Body, Card, Screen } from '@/components/ui';
 import { usePet } from '@/hooks/use-pet';
 import { useAuth } from '@/lib/auth';
@@ -13,6 +14,7 @@ export default function PetScreen() {
   const { profile } = useAuth();
   const { pet, loading, reload } = usePet(profile?.couple_id);
   const [name, setName] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
   const info = speciesInfo(pet?.species);
 
   // Pas encore d'animal : retour au vote.
@@ -46,9 +48,12 @@ export default function PetScreen() {
 
   return (
     <Screen>
-      <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        keyboardShouldPersistTaps="handled"
+        scrollEnabled={!playing}>
+        <PetPlayground species={info.id} mood={pet.state} onInteractionChange={setPlaying} />
         <View style={styles.hero}>
-          <PetAvatar emoji={info.emoji} sick={sick} size={110} />
           <TextInput
             value={name ?? pet.name ?? ''}
             onChangeText={setName}
