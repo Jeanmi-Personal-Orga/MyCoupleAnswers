@@ -1,4 +1,5 @@
 import { router } from 'expo-router';
+import { useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { DailyQuestionCard } from '@/components/daily-question-card';
@@ -10,6 +11,7 @@ import { useLastPartnerItem } from '@/hooks/use-last-partner-item';
 import { usePartner } from '@/hooks/use-partner';
 import { usePet } from '@/hooks/use-pet';
 import { useAuth } from '@/lib/auth';
+import { syncWidgetWithItem } from '@/lib/widget-sync';
 import { colors, fonts, spacing } from '@/theme';
 
 export default function HomeScreen() {
@@ -20,6 +22,11 @@ export default function HomeScreen() {
   const { item: lastItem, loading } = useLastPartnerItem(coupleId, myId);
   const { question } = useDailyQuestion(coupleId, myId);
   const { pet } = usePet(coupleId);
+
+  // Le widget suit le dernier envoi reçu (à l'ouverture de l'app et en temps réel).
+  useEffect(() => {
+    if (!loading && partner) syncWidgetWithItem(lastItem, partnerName);
+  }, [lastItem, loading, partner, partnerName]);
 
   const hello = profile?.display_name ? `Coucou ${profile.display_name}` : 'Coucou';
 
