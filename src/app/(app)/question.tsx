@@ -1,5 +1,5 @@
 import { Link } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  type ScrollViewInstance,
 } from 'react-native';
 
 import { Body, Button, Card, Screen } from '@/components/ui';
@@ -27,6 +28,10 @@ export default function QuestionScreen() {
   );
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
+  // Le champ est en bas : on y fait défiler quand le clavier s'ouvre et à chaque ligne,
+  // sinon le clavier le recouvre et on ne voit pas ce qu'on tape.
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const scrollToInput = () => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 250);
 
   async function onAnswer() {
     if (!coupleId || !profile || !question || busy) return;
@@ -73,7 +78,11 @@ export default function QuestionScreen() {
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.flex} keyboardVerticalOffset={100}>
       <Screen>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive">
           <Card>
             <Text style={styles.category}>
               {CATEGORY_LABELS[question.category] ?? question.category}
@@ -106,6 +115,8 @@ export default function QuestionScreen() {
               <TextInput
                 value={draft}
                 onChangeText={setDraft}
+                onFocus={scrollToInput}
+                onContentSizeChange={scrollToInput}
                 placeholder="Ta réponse…"
                 placeholderTextColor={colors.inkSoft}
                 multiline

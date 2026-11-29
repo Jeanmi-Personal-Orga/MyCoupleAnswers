@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput } from 'react-native';
+import { useRef, useState } from 'react';
+import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, type ScrollViewInstance } from 'react-native';
 
 import { Button, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
@@ -13,6 +13,9 @@ export default function PhotoScreen() {
   const { uri, width, height } = useLocalSearchParams<{ uri: string; width: string; height: string }>();
   const [caption, setCaption] = useState('');
   const [busy, setBusy] = useState(false);
+  // La légende est sous la photo : on y fait défiler pour qu'elle reste visible au-dessus du clavier.
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  const scrollToInput = () => setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 250);
 
   async function onSend() {
     if (!profile?.couple_id || !uri || busy) return;
@@ -40,7 +43,11 @@ export default function PhotoScreen() {
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.flex} keyboardVerticalOffset={100}>
       <Screen>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          ref={scrollRef}
+          contentContainerStyle={styles.scroll}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive">
           <Image
             source={{ uri }}
             style={[styles.preview, { aspectRatio: ratio }]}
@@ -49,6 +56,7 @@ export default function PhotoScreen() {
           <TextInput
             value={caption}
             onChangeText={setCaption}
+            onFocus={scrollToInput}
             placeholder="Une légende ? (facultatif)"
             placeholderTextColor={colors.inkSoft}
             maxLength={CAPTION_MAX_LENGTH}
