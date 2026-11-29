@@ -43,7 +43,8 @@
     "start": "expo start",
     "ios": "expo start --dev-client",
     "lint": "expo lint",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "go": "expo start --go"
   },
   "private": true
 }

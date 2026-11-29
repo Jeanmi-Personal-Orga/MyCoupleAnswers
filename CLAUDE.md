@@ -4,7 +4,8 @@ App iOS privée pour un couple à distance (Barcelone ↔ La Rochelle), distribu
 Échéances : build externe soumis à la Beta App Review le **14/12**, code gelé le **17/12**, lien offert le **25/12**.
 
 Le dev travaille sur **Fedora, sans Mac**, et débute en Swift : tout passe par Expo + EAS (builds dans le cloud).
-Pas de simulateur iOS : on teste sur iPhone avec un development build.
+Pas de simulateur iOS : on teste sur iPhone avec Expo Go (`npm run go`) tant que possible, et avec un development build
+pour le widget et les modules natifs absents d'Expo Go. Ne pas importer `src/lib/widget.ts` au démarrage : ça casserait Expo Go.
 
 ## Stack
 
@@ -66,7 +67,8 @@ supabase/migrations SQL versionné (schéma + RLS + Storage)
 ## Commandes utiles
 
 ```bash
-npm start                       # serveur Metro pour le development build (expo start --dev-client)
+npm start                       # serveur Metro (development build)
+npm run go                      # serveur Metro en mode Expo Go (sans widget ; Apple Sign-In = host.exp.Exponent)
 npm run typecheck               # tsc --noEmit
 npm run lint                    # expo lint
 npx expo-doctor                 # diagnostic deps / config
