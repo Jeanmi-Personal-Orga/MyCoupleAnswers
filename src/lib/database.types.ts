@@ -123,14 +123,14 @@ isOneToOne: false
                   ]
                 },"pet": {
                   Row: {
-                    "couple_id": string,"gauge": number,"last_fed_at": string,"name": string | null,"species": Database["public"]['Enums']["pet_species"] | null,"stage": number,"state": Database["public"]['Enums']["pet_state"],"streak": number,"updated_at": string
+                    "couple_id": string,"gauge": number,"last_both_day": string | null,"last_fed_at": string,"name": string | null,"species": Database["public"]['Enums']["pet_species"] | null,"stage": number,"state": Database["public"]['Enums']["pet_state"],"streak": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "couple_id": string,"gauge"?: number,"last_fed_at"?: string,"name"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"updated_at"?: string
+                    "couple_id": string,"gauge"?: number,"last_both_day"?: string | null,"last_fed_at"?: string,"name"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "couple_id"?: string,"gauge"?: number,"last_fed_at"?: string,"name"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"updated_at"?: string
+                    "couple_id"?: string,"gauge"?: number,"last_both_day"?: string | null,"last_fed_at"?: string,"name"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -138,6 +138,32 @@ isOneToOne: false
       columns: ["couple_id"]
 isOneToOne: true
       referencedRelation: "couples"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pet_votes": {
+                  Row: {
+                    "couple_id": string,"created_at": string,"species": Database["public"]['Enums']["pet_species"],"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "couple_id": string,"created_at"?: string,"species": Database["public"]['Enums']["pet_species"],"user_id": string
+                  }
+                  Update: {
+                    "couple_id"?: string,"created_at"?: string,"species"?: Database["public"]['Enums']["pet_species"],"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pet_votes_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pet_votes_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -206,12 +232,20 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"feed_pet":
+{ Args: { "cid": string,"points": number,"uid": string }; Returns: undefined
+                           },
 "generate_invite_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "get_daily_question":
 { Args: Record<PropertyKey, never>; Returns: {
               "category": string,"day": string,"i_answered": boolean,"partner_answered": boolean,"question_id": number,"text": string
+            }[]
+                           },
+"get_pet":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "both_today": boolean,"gauge": number,"i_break_ties": boolean,"my_vote": Database["public"]['Enums']["pet_species"],"name": string,"partner_vote": Database["public"]['Enums']["pet_species"],"species": Database["public"]['Enums']["pet_species"],"stage": number,"state": Database["public"]['Enums']["pet_state"],"streak": number
             }[]
                            },
 "has_answered":
@@ -232,6 +266,12 @@ isOneToOne: false
       } },
 "my_couple_id":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"rename_pet":
+{ Args: { "new_name": string }; Returns: undefined
+                           },
+"vote_pet":
+{ Args: { "choice": Database["public"]['Enums']["pet_species"] }; Returns: Database["public"]['Enums']["pet_species"]
                            }
           }
           Enums: {
