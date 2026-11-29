@@ -5,7 +5,8 @@ App iOS privée pour un couple à distance (Barcelone ↔ La Rochelle), distribu
 
 Le dev travaille sur **Fedora, sans Mac**, et débute en Swift : tout passe par Expo + EAS (builds dans le cloud).
 Pas de simulateur iOS : on teste sur iPhone avec Expo Go (`npm run go`) tant que possible, et avec un development build
-pour le widget et les modules natifs absents d'Expo Go. Ne pas importer `src/lib/widget.ts` au démarrage : ça casserait Expo Go.
+pour le widget et les modules natifs absents d'Expo Go. `expo-widgets` n'existe pas dans Expo Go : appeler `src/lib/widget.ts` seulement hors Expo Go
+(`Constants.executionEnvironment !== 'storeClient'`, import dynamique).
 
 ## Stack
 
