@@ -1,0 +1,96 @@
+# MyCoupleAnswers
+
+App iOS privée pour un couple à distance (Barcelone ↔ La Rochelle), distribuée via TestFlight.
+Échéances : build externe soumis à la Beta App Review le **14/12**, code gelé le **17/12**, lien offert le **25/12**.
+
+Le dev travaille sur **Fedora, sans Mac**, et débute en Swift : tout passe par Expo + EAS (builds dans le cloud).
+Pas de simulateur iOS : on teste sur iPhone avec un development build.
+
+## Stack
+
+- **Expo SDK 58**, React Native 0.88, TypeScript strict, **expo-router** (routes dans `src/app/`), React Compiler activé.
+- **expo-widgets** : widgets écrits en composants `@expo/ui/swift-ui`. Le plugin crée la cible `ExpoWidgetsTarget`
+  (`com.jeanmi.mycoupleanswers.widgets`) et l'App Group `group.com.jeanmi.mycoupleanswers`.
+- **Supabase** : Auth (Sign in with Apple via `signInWithIdToken`), Postgres + RLS, Storage, Realtime, Edge Functions (push Expo).
+- **EAS Build + EAS Submit** uniquement. Bundle id `com.jeanmi.mycoupleanswers`. iOS seulement.
+
+## Structure
+
+```
+src/app/            routes expo-router (_layout.tsx = aiguillage par Stack.Protected)
+  sign-in.tsx       connexion Apple
+  couple.tsx        créer un couple (affiche le code) / rejoindre avec un code
+  (app)/            écrans réservés aux membres d'un couple (index = accueil, send = Envoyer)
+src/components/     composants UI partagés (ui.tsx)
+src/lib/            supabase.ts (client), auth.tsx (AuthProvider/useAuth), widget.ts, database.types.ts
+src/widgets/        composants widget (directive 'widget')
+src/theme.ts        couleurs, polices, rayons, espacements
+supabase/migrations SQL versionné (schéma + RLS + Storage)
+```
+
+## Conventions
+
+- **Interface 100 % en français**, ton chaleureux et tutoiement. Apostrophes typographiques (’) dans les textes affichés.
+- Style cosy : utiliser `src/theme.ts` (crème `#FBF5EC`, terracotta `#C96F4A`, sauge `#8FA98A`, police Nunito, coins très arrondis).
+  Pas de couleur ni de police en dur hors du thème (sauf dans les widgets, voir plus bas).
+- Imports via l'alias `@/` (= `src/`).
+- Ajouter une dépendance avec `npx expo install <pkg>` (jamais `npm install <pkg>` directement) pour des versions compatibles SDK.
+- Pas de dossier `ios/` dans le repo (Continuous Native Generation) : toute config native passe par `app.json` et les config plugins.
+  Une lib avec du code natif ⇒ nouveau development build.
+- Commits petits et clairs, messages en français.
+
+### Sécurité / secrets
+
+- Le repo est sur GitHub : **aucun secret dans le code**. Seules `EXPO_PUBLIC_SUPABASE_URL` et
+  `EXPO_PUBLIC_SUPABASE_ANON_KEY` sont embarquées (dans `.env` en local, variables EAS pour les builds).
+- **Jamais** la clé `service_role` côté app : elle ne vit que dans les secrets des Edge Functions (`supabase secrets set`).
+- Toute nouvelle table a ses **RLS limitées au couple** via `public.my_couple_id()`. Un client ne choisit jamais son `couple_id` :
+  on passe par les fonctions `create_couple()` / `join_couple(code)` (SECURITY DEFINER).
+- Le reveal des réponses est garanti par la RLS de `answers` (on ne voit la réponse de l'autre qu'après avoir répondu).
+
+### Base de données
+
+- Une migration = un fichier `supabase/migrations/<timestamp>_<nom>.sql` (`npx supabase migration new <nom>`). Ne jamais modifier
+  une migration déjà poussée : en ajouter une nouvelle.
+- Après un changement de schéma : régénérer `src/lib/database.types.ts`.
+
+### Widgets (pièges)
+
+- La fonction du widget commence par `'widget';` et tourne dans un **runtime isolé** : pas de hooks, pas d'état, pas d'async,
+  pas d'import depuis `src/`, pas de constante de module. Seulement `@expo/ui/swift-ui` (+ `modifiers`). Les couleurs sont recopiées.
+- La racine doit avoir `containerBackground(couleur, 'widget')`.
+- Les images doivent être copiées dans `widgetsDirectory` (App Group) : utiliser `updateLastItemWidget()` de `src/lib/widget.ts`.
+  Garder les images petites (mémoire du widget limitée).
+- Le tap ouvre `mycoupleanswers:///send` (modifier `widgetURL`).
+
+## Commandes utiles
+
+```bash
+npm start                       # serveur Metro pour le development build (expo start --dev-client)
+npm run typecheck               # tsc --noEmit
+npm run lint                    # expo lint
+npx expo-doctor                 # diagnostic deps / config
+npx expo install --fix          # réaligne les versions sur le SDK
+
+# EAS
+npx eas-cli@latest build --profile development --platform ios   # dev client pour l'iPhone
+npx eas-cli@latest build --profile production --platform ios    # build App Store / TestFlight
+npx eas-cli@latest submit --platform ios --latest               # envoi sur App Store Connect
+npx eas-cli@latest env:list                                     # variables d'environnement EAS
+npx eas-cli@latest device:create                                # enregistrer un iPhone (build interne)
+
+# Supabase
+npx supabase db start           # Postgres local (Docker) + applique les migrations
+npx supabase db reset           # repart de zéro en local
+npx supabase db push            # pousse les migrations sur le projet distant (après supabase link)
+npx supabase gen types typescript --linked > src/lib/database.types.ts
+npx supabase functions deploy <nom>
+```
+
+Avant de déclarer une tâche finie : `npm run typecheck && npm run lint`.
+
+## Docs à consulter (l'API Expo change à chaque SDK)
+
+- Expo SDK 58 : https://docs.expo.dev/versions/v58.0.0/ — widgets : https://docs.expo.dev/versions/v58.0.0/sdk/widgets/
+- Index pour LLM : https://docs.expo.dev/llms.txt
+- Lire aussi les `.d.ts` dans `node_modules` en cas de doute (ex. `@expo/ui/build/swift-ui/modifiers/index.d.ts`).
