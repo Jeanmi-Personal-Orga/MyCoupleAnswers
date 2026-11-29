@@ -1,8 +1,8 @@
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { Body, Card, Screen, Title } from '@/components/ui';
+import { Body, Button, Card, Screen, Title } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase, type Profile } from '@/lib/supabase';
 import { colors, fonts, spacing } from '@/theme';
@@ -55,6 +55,8 @@ export default function HomeScreen() {
         <Text style={styles.emoji}>🌱</Text>
         <Body style={styles.center}>Rien pour l’instant… bientôt vos photos, mots et morceaux ici.</Body>
       </View>
+
+      <Button label="Envoyer quelque chose 💌" onPress={() => router.push('/send')} />
 
       <Text style={styles.link} onPress={signOut}>
         Se déconnecter

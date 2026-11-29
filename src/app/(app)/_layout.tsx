@@ -14,7 +14,11 @@ export default function AppLayout() {
         headerShadowVisible: false,
       }}>
       <Stack.Screen name="index" />
-      <Stack.Screen name="send" options={{ headerShown: true, title: 'Envoyer' }} />
+      <Stack.Screen name="send" options={{ headerShown: true, title: 'Envoyer', headerBackTitle: 'Accueil' }} />
+      <Stack.Screen
+        name="note"
+        options={{ headerShown: true, title: 'Un mot', presentation: 'modal' }}
+      />
     </Stack>
   );
 }
