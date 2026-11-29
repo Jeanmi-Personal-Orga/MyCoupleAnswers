@@ -69,6 +69,32 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"daily_questions": {
+                  Row: {
+                    "couple_id": string,"created_at": string,"day": string,"question_id": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "couple_id": string,"created_at"?: string,"day": string,"question_id": number
+                  }
+                  Update: {
+                    "couple_id"?: string,"created_at"?: string,"day"?: string,"question_id"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "daily_questions_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "daily_questions_question_id_fkey"
+      columns: ["question_id"]
+isOneToOne: false
+      referencedRelation: "questions"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"items": {
                   Row: {
                     "author_id": string,"couple_id": string,"created_at": string,"id": string,"image_path": string | null,"music": Json | null,"text": string | null,"type": Database["public"]['Enums']["item_type"]
@@ -182,6 +208,11 @@ isOneToOne: false
       } },
 "generate_invite_code":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"get_daily_question":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "category": string,"day": string,"i_answered": boolean,"partner_answered": boolean,"question_id": number,"text": string
+            }[]
                            },
 "has_answered":
 { Args: { "q_id": number }; Returns: boolean
