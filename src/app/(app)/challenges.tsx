@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View
 
 import { GoldBadge } from '@/components/gold-badge';
 import { Card, Screen } from '@/components/ui';
+import { usePartner } from '@/hooks/use-partner';
 import { useProgress } from '@/hooks/use-progress';
 import { useAuth } from '@/lib/auth';
 import { claimAchievement, claimChallenge, friendlyProgressError } from '@/lib/progress';
@@ -22,7 +23,8 @@ function ProgressBar({ value, max }: { value: number; max: number }) {
 
 export default function ChallengesScreen() {
   const { profile } = useAuth();
-  const { progress, reload } = useProgress(profile?.couple_id);
+  const { progress, reload } = useProgress(profile?.couple_id, profile?.id);
+  const { partnerName } = usePartner(profile?.couple_id, profile?.id);
   const [busy, setBusy] = useState<string | null>(null);
 
   async function claim(key: string, run: () => Promise<number>) {
@@ -59,9 +61,9 @@ export default function ChallengesScreen() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <View style={styles.flex}>
-            <Text style={styles.title}>Défis du jour</Text>
+            <Text style={styles.title}>Tes défis du jour</Text>
             <Text style={styles.hint}>
-              {done}/{progress.challenges.length} réussis · les actions de vous deux comptent
+              {done}/{progress.challenges.length} réussis · l’or va dans votre pot commun
             </Text>
           </View>
           <GoldBadge gold={progress.gold} onPress={() => router.push('/shop')} />
@@ -93,9 +95,31 @@ export default function ChallengesScreen() {
             </Card>
           );
         })}
-        <Text style={styles.small}>Réussissez les 3 pour une « journée parfaite » 🌟 · nouveaux défis à minuit.</Text>
+        {progress.partnerChallenges.length > 0 ? (
+          <Card>
+            <View style={styles.row}>
+              <Text style={styles.label}>{partnerName}</Text>
+              <Text style={styles.partnerDone}>
+                {progress.partnerChallenges.filter((c) => c.completed_at).length}/{progress.partnerChallenges.length}{' '}
+                réussis
+              </Text>
+            </View>
+            <Text style={styles.hint}>
+              {progress.partnerChallenges
+                .map((c) => {
+                  const mine = progress.challenges.find((m) => m.kind === c.kind);
+                  return `${mine?.emoji ?? '🎯'} ${c.completed_at ? '✓' : `${c.progress}/${c.target}`}`;
+                })
+                .join('   ')}
+            </Text>
+          </Card>
+        ) : null}
+        <Text style={styles.small}>
+          Chacun ses défis, les mêmes pour vous deux. Réussis tes 3 pour une « journée parfaite » 🌟 · nouveaux défis à
+          minuit.
+        </Text>
 
-        <Text style={[styles.title, styles.section]}>Succès</Text>
+        <Text style={[styles.title, styles.section]}>Tes succès</Text>
         {achievements.map((a) => {
           const unlocked = a.count >= a.target;
           return (
@@ -157,6 +181,7 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
   hint: { fontFamily: fonts.regular, fontSize: 14, color: colors.inkSoft },
   small: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkSoft, textAlign: 'center' },
+  partnerDone: { fontFamily: fonts.bold, fontSize: 15, color: colors.terracotta },
   check: { fontFamily: fonts.extraBold, fontSize: 22, color: colors.sage },
   dim: { opacity: 0.6 },
   bar: { height: 8, borderRadius: radius.pill, backgroundColor: colors.creamDark, overflow: 'hidden' },

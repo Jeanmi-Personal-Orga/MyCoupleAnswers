@@ -24,7 +24,7 @@ export default function HomeScreen() {
   const { item: lastItem, loading } = useLastPartnerItem(coupleId, myId);
   const { question } = useDailyQuestion(coupleId, myId);
   const { pet, messes } = usePet(coupleId);
-  const { progress } = useProgress(partner ? coupleId : null);
+  const { progress } = useProgress(partner ? coupleId : null, myId);
 
   // Le widget suit le dernier envoi reçu (à l'ouverture de l'app et en temps réel).
   useEffect(() => {

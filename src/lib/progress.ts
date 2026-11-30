@@ -34,8 +34,13 @@ export const SLOTS: { id: Slot; label: string; emoji: string }[] = [
 
 /** Tout ce qu'il faut pour les écrans Défis, Succès et Boutique. */
 export type Progress = {
+  /** Or du pot commun. */
   gold: number;
+  /** Mes défis du jour. */
   challenges: (DailyChallenge & { title: string; emoji: string })[];
+  /** Défis du jour de ma moitié (mêmes défis, sa progression). */
+  partnerChallenges: DailyChallenge[];
+  /** Mes succès (chacun a les siens, l'or va dans le pot commun). */
   achievements: (AchievementDef & { count: number; claimed: boolean })[];
   shop: (ShopItem & { owned: boolean; equipped: boolean })[];
   outfit: Outfit;
@@ -58,13 +63,13 @@ export async function fetchOutfit(coupleId: string): Promise<Outfit> {
   return outfitFrom(data ?? []);
 }
 
-export async function fetchProgress(coupleId: string): Promise<Progress> {
+export async function fetchProgress(coupleId: string, myId: string): Promise<Progress> {
   const [challenges, defs, achievements, stats, claimed, shop, owned, equipped, wallet] = await Promise.all([
     supabase.rpc('get_daily_challenges'),
     supabase.from('challenge_defs').select('*'),
     supabase.from('achievement_defs').select('*').order('sort'),
-    supabase.from('couple_stats').select('kind, count').eq('couple_id', coupleId),
-    supabase.from('achievements_claimed').select('code').eq('couple_id', coupleId),
+    supabase.from('couple_stats').select('kind, count').eq('user_id', myId),
+    supabase.from('achievements_claimed').select('code').eq('user_id', myId),
     supabase.from('shop_items').select('*').order('sort'),
     supabase.from('owned_items').select('item_id').eq('couple_id', coupleId),
     supabase.from('equipped').select('item_id, slot').eq('couple_id', coupleId),
@@ -80,10 +85,13 @@ export async function fetchProgress(coupleId: string): Promise<Progress> {
   const outfit = outfitFrom(equipped.data ?? []);
   return {
     gold: wallet.data?.gold ?? 0,
-    challenges: (challenges.data ?? []).map((c) => {
-      const def = defs.data?.find((d) => d.kind === c.kind);
-      return { ...c, title: def?.title ?? c.kind, emoji: def?.emoji ?? '🎯' };
-    }),
+    challenges: (challenges.data ?? [])
+      .filter((c) => c.user_id === myId)
+      .map((c) => {
+        const def = defs.data?.find((d) => d.kind === c.kind);
+        return { ...c, title: def?.title ?? c.kind, emoji: def?.emoji ?? '🎯' };
+      }),
+    partnerChallenges: (challenges.data ?? []).filter((c) => c.user_id !== myId),
     achievements: (achievements.data ?? []).map((a) => ({
       ...a,
       count: counts.get(a.kind) ?? 0,

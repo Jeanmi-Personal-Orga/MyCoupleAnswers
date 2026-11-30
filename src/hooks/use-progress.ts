@@ -4,17 +4,17 @@ import { useCallback, useEffect, useState } from 'react';
 import { fetchProgress, subscribeToProgress, type Progress } from '@/lib/progress';
 
 /** Or, défis du jour, succès et boutique du couple : rechargés au focus et en temps réel. */
-export function useProgress(coupleId: string | null | undefined) {
+export function useProgress(coupleId: string | null | undefined, myId: string | null | undefined) {
   const [progress, setProgress] = useState<Progress | null>(null);
 
   const load = useCallback(async () => {
-    if (!coupleId) return;
+    if (!coupleId || !myId) return;
     try {
-      setProgress(await fetchProgress(coupleId));
+      setProgress(await fetchProgress(coupleId, myId));
     } catch (e) {
       console.warn('Défis indisponibles', e);
     }
-  }, [coupleId]);
+  }, [coupleId, myId]);
 
   useFocusEffect(
     useCallback(() => {
