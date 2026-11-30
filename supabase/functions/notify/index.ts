@@ -115,5 +115,5 @@ Deno.serve(async (req) => {
     await admin.from('profiles').update({ expo_push_token: null }).eq('id', partner.id);
   }
 
-  return Response.json({ sent: ticket?.status === 'ok', ticket });
+  return Response.json({ sent: ticket?.status === 'ok', push, ticket });
 });
