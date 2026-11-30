@@ -95,6 +95,16 @@ supabase/dev/       scripts DEV : faux partenaire « Test 💛 » (créer, envoy
   Garder les images petites (mémoire du widget limitée).
 - Le tap ouvre `mycoupleanswers:///send` (modifier `widgetURL`).
 
+## Partage sans licence Apple (Expo Go + EAS Update)
+
+- Tant qu'il n'y a pas de compte Apple Developer payant, le couple utilise l'app dans **Expo Go**, chargée depuis
+  EAS Update (branche `main`, runtime `exposdk:58.0.0` via `runtimeVersion.policy = "sdkVersion"`).
+- Publier une nouvelle version : `npm run publish:go -- --message "…"` (variables EAS `production`).
+- Expo Go n'ouvre une app publiée que pour son propriétaire ou les membres de son organisation : le projet doit
+  appartenir à une organisation dont les deux sont membres.
+- Quand Expo Go passe à un nouveau SDK, l'app ne s'ouvre plus : mettre à niveau le SDK puis republier.
+- Le jour d'un vrai build (dev/TestFlight), repasser `runtimeVersion` à `{ "policy": "appVersion" }`.
+
 ## Commandes utiles
 
 ```bash
