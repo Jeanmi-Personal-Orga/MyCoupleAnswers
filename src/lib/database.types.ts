@@ -23,7 +23,53 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "answers": {
+            "achievement_defs": {
+                  Row: {
+                    "code": string,"description": string,"emoji": string,"kind": Database["public"]['Enums']["event_kind"],"reward": number,"sort": number,"target": number,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"description": string,"emoji": string,"kind": Database["public"]['Enums']["event_kind"],"reward": number,"sort"?: number,"target": number,"title": string
+                  }
+                  Update: {
+                    "code"?: string,"description"?: string,"emoji"?: string,"kind"?: Database["public"]['Enums']["event_kind"],"reward"?: number,"sort"?: number,"target"?: number,"title"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"achievements_claimed": {
+                  Row: {
+                    "claimed_at": string,"claimed_by": string | null,"code": string,"couple_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "claimed_at"?: string,"claimed_by"?: string | null,"code": string,"couple_id": string
+                  }
+                  Update: {
+                    "claimed_at"?: string,"claimed_by"?: string | null,"code"?: string,"couple_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "achievements_claimed_claimed_by_fkey"
+      columns: ["claimed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "achievements_claimed_code_fkey"
+      columns: ["code"]
+isOneToOne: false
+      referencedRelation: "achievement_defs"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "achievements_claimed_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"answers": {
                   Row: {
                     "answer": string,"couple_id": string,"created_at": string,"id": string,"question_id": number,"user_id": string
                   }
@@ -55,6 +101,40 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"challenge_defs": {
+                  Row: {
+                    "emoji": string,"kind": Database["public"]['Enums']["event_kind"],"reward": number,"target": number,"title": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "emoji": string,"kind": Database["public"]['Enums']["event_kind"],"reward": number,"target": number,"title": string
+                  }
+                  Update: {
+                    "emoji"?: string,"kind"?: Database["public"]['Enums']["event_kind"],"reward"?: number,"target"?: number,"title"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"couple_stats": {
+                  Row: {
+                    "count": number,"couple_id": string,"kind": Database["public"]['Enums']["event_kind"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "count"?: number,"couple_id": string,"kind": Database["public"]['Enums']["event_kind"]
+                  }
+                  Update: {
+                    "count"?: number,"couple_id"?: string,"kind"?: Database["public"]['Enums']["event_kind"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "couple_stats_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"couples": {
                   Row: {
                     "created_at": string,"created_by": string,"id": string,"invite_code": string
@@ -68,6 +148,32 @@ isOneToOne: false
                   }
                   Relationships: [
                     
+                  ]
+                },"daily_challenges": {
+                  Row: {
+                    "claimed_at": string | null,"completed_at": string | null,"couple_id": string,"day": string,"id": number,"kind": Database["public"]['Enums']["event_kind"],"progress": number,"reward": number,"target": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "claimed_at"?: string | null,"completed_at"?: string | null,"couple_id": string,"day": string,"id"?: never,"kind": Database["public"]['Enums']["event_kind"],"progress"?: number,"reward": number,"target": number
+                  }
+                  Update: {
+                    "claimed_at"?: string | null,"completed_at"?: string | null,"couple_id"?: string,"day"?: string,"id"?: never,"kind"?: Database["public"]['Enums']["event_kind"],"progress"?: number,"reward"?: number,"target"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "daily_challenges_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "daily_challenges_kind_fkey"
+      columns: ["kind"]
+isOneToOne: false
+      referencedRelation: "challenge_defs"
+      referencedColumns: ["kind"]
+    }
                   ]
                 },"daily_questions": {
                   Row: {
@@ -95,6 +201,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"equipped": {
+                  Row: {
+                    "couple_id": string,"item_id": string,"slot": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "couple_id": string,"item_id": string,"slot": string
+                  }
+                  Update: {
+                    "couple_id"?: string,"item_id"?: string,"slot"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "equipped_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "equipped_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "shop_items"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"items": {
                   Row: {
                     "author_id": string,"couple_id": string,"created_at": string,"id": string,"image_path": string | null,"music": Json | null,"text": string | null,"type": Database["public"]['Enums']["item_type"]
@@ -118,6 +250,38 @@ isOneToOne: false
       columns: ["couple_id"]
 isOneToOne: false
       referencedRelation: "couples"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"owned_items": {
+                  Row: {
+                    "bought_at": string,"bought_by": string | null,"couple_id": string,"item_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "bought_at"?: string,"bought_by"?: string | null,"couple_id": string,"item_id": string
+                  }
+                  Update: {
+                    "bought_at"?: string,"bought_by"?: string | null,"couple_id"?: string,"item_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "owned_items_bought_by_fkey"
+      columns: ["bought_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "owned_items_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "owned_items_item_id_fkey"
+      columns: ["item_id"]
+isOneToOne: false
+      referencedRelation: "shop_items"
       referencedColumns: ["id"]
     }
                   ]
@@ -239,13 +403,59 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"shop_items": {
+                  Row: {
+                    "emoji": string,"id": string,"name": string,"price": number,"slot": string,"sort": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "emoji": string,"id": string,"name": string,"price": number,"slot": string,"sort"?: number
+                  }
+                  Update: {
+                    "emoji"?: string,"id"?: string,"name"?: string,"price"?: number,"slot"?: string,"sort"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"wallets": {
+                  Row: {
+                    "couple_id": string,"gold": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "couple_id": string,"gold"?: number,"updated_at"?: string
+                  }
+                  Update: {
+                    "couple_id"?: string,"gold"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "wallets_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: true
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    }
+                  ]
                 }
           }
           Views: {
             [_ in never]: never
           }
           Functions: {
-            "clean_mess":
+            "add_gold":
+{ Args: { "amount": number,"cid": string }; Returns: number
+                           },
+"buy_item":
+{ Args: { "item": string }; Returns: number
+                           },
+"claim_achievement":
+{ Args: { "achievement_code": string }; Returns: number
+                           },
+"claim_challenge":
+{ Args: { "challenge_id": number }; Returns: number
+                           },
+"clean_mess":
 { Args: { "mess_id": string }; Returns: boolean
                            },
 "create_couple":
@@ -261,12 +471,36 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"ensure_daily_challenges":
+{ Args: { "cid": string }; Returns: undefined
+                           },
+"equip_item_for":
+{ Args: { "cid": string,"it": Omit<Database["public"]['Tables']["shop_items"]['Row'], Database["public"]['Tables']["shop_items"]['ComputedFields']> }; Returns: undefined
+                           },
 "feed_pet":
 { Args: { "cid": string,"points": number,"uid": string }; Returns: undefined
                            },
 "generate_invite_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"get_daily_challenges":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "claimed_at": string | null,
+"completed_at": string | null,
+"couple_id": string,
+"day": string,
+"id": number,
+"kind": Database["public"]['Enums']["event_kind"],
+"progress": number,
+"reward": number,
+"target": number
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "daily_challenges"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "get_daily_question":
 { Args: Record<PropertyKey, never>; Returns: {
               "category": string,"day": string,"i_answered": boolean,"partner_answered": boolean,"question_id": number,"text": string
@@ -333,15 +567,21 @@ isOneToOne: false
 "pet_wake":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"record_event":
+{ Args: { "cid": string,"k": Database["public"]['Enums']["event_kind"],"n"?: number }; Returns: undefined
+                           },
 "rename_pet":
 { Args: { "new_name": string }; Returns: undefined
+                           },
+"toggle_item":
+{ Args: { "item": string }; Returns: boolean
                            },
 "vote_pet":
 { Args: { "choice": Database["public"]['Enums']["pet_species"] }; Returns: Database["public"]['Enums']["pet_species"]
                            }
           }
           Enums: {
-            "item_type": "photo"|"note"|"music","mess_kind": "caca"|"pipi","pet_species": "chat"|"renard"|"lapin"|"panda_roux"|"chien"|"axolotl","pet_state": "content"|"affame"|"malade","treat_kind": "sucre"|"fruit"|"favori"
+            "event_kind": "note"|"photo"|"music"|"answer"|"answered_both"|"cuddle"|"treat"|"play"|"clean"|"challenge"|"perfect_day"|"purchase","item_type": "photo"|"note"|"music","mess_kind": "caca"|"pipi","pet_species": "chat"|"renard"|"lapin"|"panda_roux"|"chien"|"axolotl","pet_state": "content"|"affame"|"malade","treat_kind": "sucre"|"fruit"|"favori"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -461,7 +701,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "item_type": ["photo", "note", "music"],"mess_kind": ["caca", "pipi"],"pet_species": ["chat", "renard", "lapin", "panda_roux", "chien", "axolotl"],"pet_state": ["content", "affame", "malade"],"treat_kind": ["sucre", "fruit", "favori"]
+            "event_kind": ["note", "photo", "music", "answer", "answered_both", "cuddle", "treat", "play", "clean", "challenge", "perfect_day", "purchase"],"item_type": ["photo", "note", "music"],"mess_kind": ["caca", "pipi"],"pet_species": ["chat", "renard", "lapin", "panda_roux", "chien", "axolotl"],"pet_state": ["content", "affame", "malade"],"treat_kind": ["sucre", "fruit", "favori"]
           }
         }
 } as const
