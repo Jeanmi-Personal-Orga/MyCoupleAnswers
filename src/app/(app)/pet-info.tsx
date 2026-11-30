@@ -99,6 +99,22 @@ export default function PetInfoScreen() {
         </Card>
 
         <Card>
+          <Text style={styles.section}>Fatigue et siestes</Text>
+          <Text style={styles.hint}>
+            Éveillé, il se fatigue doucement (et plus vite quand on joue avec lui : tapes, pirouettes, l’appeler).
+            Fatigué, il bâille et traîne. Épuisé — ou la nuit — il va dormir dans son panier et récupère. Vous le
+            voyez dormir tous les deux.
+          </Text>
+          <View style={styles.tier}>
+            <Text style={styles.tierEmoji}>💤</Text>
+            <View style={styles.tierText}>
+              <Text style={styles.tierLabel}>Pendant la sieste</Text>
+              <Text style={styles.hint}>Une caresse le fait ronronner sans le réveiller ; une tape le réveille.</Text>
+            </View>
+          </View>
+        </Card>
+
+        <Card>
           <Text style={styles.section}>Caca, pipi et ménage</Text>
           <Text style={styles.hint}>
             Il fait caca toutes les 6 h environ (ou après 3 friandises) et pipi toutes les 4 h, quand l’un de vous le

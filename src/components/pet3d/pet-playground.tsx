@@ -51,6 +51,11 @@ const POKES_TO_ANNOY = 5;
 const POKE_WINDOW_MS = 4000;
 /** Caresse qui calme sa colère. */
 const CALM_DOWN_MS = 2000;
+/** Pendant la sieste : un « 💤 » qui s'envole, et un petit ronflement de temps en temps. */
+const ZZZ_EVERY_MS = 2200;
+const SNORE_EVERY_MS = 5500;
+/** Effort des jeux (fatigue) : tape, pirouette, l'appeler. */
+const EFFORT = { pat: 1, spin: 3, call: 2 };
 
 type Heart = { id: number; x: number; y: number; progress: Animated.Value; emoji: string };
 type Bubble = { id: number; text: string; x: number; y: number };
@@ -82,6 +87,12 @@ export function PetPlayground(props: {
   onCalmed: () => void;
   /** Sa colère vient-elle des tapes (une caresse la calme) ? Sinon, il faut faire le ménage. */
   calmable: boolean;
+  /** Il fait la sieste (partagé). */
+  sleeping: boolean;
+  /** Une tape le réveille. */
+  onWake: () => void;
+  /** Effort de jeu, qui le fatigue. */
+  onEffort: (points: number) => void;
   /** Prévient le parent pour bloquer le défilement pendant qu'on joue. */
   onInteractionChange?: (active: boolean) => void;
 }) {
@@ -116,6 +127,37 @@ export function PetPlayground(props: {
     }, THOUGHT_EVERY_MS);
     return () => clearInterval(timer);
   }, [props.emotion]);
+
+  // Sieste : des « 💤 » qui s'envolent de sa tête et un petit ronflement.
+  const { sleeping } = props;
+  useEffect(() => {
+    if (!sleeping) return;
+    let tick = 0;
+    const timer = setInterval(() => {
+      const { petScreen } = controlsRef.current;
+      if (petScreen.r <= 0) return;
+      const id = heartId.current++;
+      const heart: Heart = {
+        id,
+        x: petScreen.x + petScreen.r * 0.3,
+        y: petScreen.y - petScreen.r * 0.6,
+        progress: new Animated.Value(0),
+        emoji: '💤',
+      };
+      setHearts((h) => [...h.slice(-24), heart]);
+      Animated.timing(heart.progress, { toValue: 1, duration: 2000, useNativeDriver: true }).start(() =>
+        setHearts((h) => h.filter((x) => x.id !== id)),
+      );
+      tick += ZZZ_EVERY_MS;
+      if (tick >= SNORE_EVERY_MS) {
+        tick = 0;
+        sounds.play('snore');
+      }
+    }, ZZZ_EVERY_MS);
+    return () => clearInterval(timer);
+    // sounds change à chaque rendu ; seul l'état de sieste compte ici.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sleeping]);
 
   // Quitter l'écran en pleine caresse : on arrête les vibrations du ronron.
   useEffect(() => {
@@ -245,9 +287,14 @@ export function PetPlayground(props: {
       });
       props.onInteractionChange?.(true);
       if (g.mode === 'call') {
+        if (props.sleeping) {
+          speak('💤 Zzz…');
+          return;
+        }
         callTo(locationX, locationY);
         speak(voice.hello);
         sounds.play('voice');
+        props.onEffort(EFFORT.call);
         return;
       }
       g.timer = setTimeout(() => {
@@ -313,6 +360,13 @@ export function PetPlayground(props: {
       const { locationX, locationY, timestamp } = e.nativeEvent;
       endStageGesture(timestamp);
       if (g.mode !== 'pet' || g.moved || g.longPressed || timestamp - g.startTime >= TAP_MAX_MS) return;
+      if (props.sleeping) {
+        // Une tape le réveille : il bâille, encore un peu dans le coltard.
+        props.onWake();
+        speak('Hmm ? 😪');
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+        return;
+      }
       if (timestamp - g.lastTapAt < DOUBLE_TAP_MS) {
         // Double tape : pirouette !
         g.lastTapAt = -1000;
@@ -321,6 +375,7 @@ export function PetPlayground(props: {
         burst(locationX, locationY, 5, '✨');
         speak('Youpi ! 🌀');
         sounds.play('whoosh');
+        props.onEffort(EFFORT.spin);
       } else {
         g.lastTapAt = timestamp;
         pokes.current = [...pokes.current.filter((p) => timestamp - p < POKE_WINDOW_MS), timestamp];
@@ -339,6 +394,7 @@ export function PetPlayground(props: {
         burst(locationX, locationY, 3);
         speak(voice.happy);
         sounds.play('voice');
+        props.onEffort(EFFORT.pat);
       }
     },
     onResponderTerminate: () => endStageGesture(),
@@ -476,6 +532,7 @@ export function PetPlayground(props: {
           chubby={props.chubby}
           messes={props.messes}
           needs={props.needs}
+          sleeping={props.sleeping}
           onRelieve={(kind, x, z) => {
             props.onRelieve(kind, x, z);
             sounds.play(kind === 'caca' ? 'plop' : 'swish');

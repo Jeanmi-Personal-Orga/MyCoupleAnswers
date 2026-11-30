@@ -146,6 +146,18 @@ def grr():
     write('grr', out, volume=0.6)
 
 
+def snore():
+    # Petit ronflement : souffle sourd qui monte et redescend.
+    base = noise(1.1, smooth=0.96)
+    n = len(base)
+    out = []
+    for i, s in enumerate(base):
+        t = i / RATE
+        rumble = 0.6 + 0.4 * math.sin(2 * math.pi * 32 * t)
+        out.append(s * rumble * math.sin(math.pi * i / n) ** 2)
+    write('snore', out, volume=0.35)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     purr()
@@ -163,4 +175,5 @@ if __name__ == '__main__':
     swish()
     trash()
     grr()
+    snore()
     print('ok :', sorted(os.listdir(OUT)))

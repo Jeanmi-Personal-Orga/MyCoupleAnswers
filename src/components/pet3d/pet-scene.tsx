@@ -8,7 +8,7 @@ import { colors } from '@/theme';
 import { CREATURES } from './creatures';
 import { Ball, GEO, mat, PART } from './parts';
 
-export type PetReaction = 'pat' | 'love' | 'eat' | 'refuse' | 'spin';
+export type PetReaction = 'pat' | 'love' | 'eat' | 'refuse' | 'spin' | 'yawn';
 
 /**
  * Commandes partagées entre les gestes (couche React Native) et la scène 3D.
@@ -38,7 +38,7 @@ export function createPetControls(): PetControls {
   return { caressing: false, caressX: 0, pending: null, callTo: null, petScreen: { x: 0, y: 0, r: 0 }, hitTest: null, messScreens: [] };
 }
 
-const REACTION_DURATION: Record<PetReaction, number> = { pat: 0.9, love: 1.6, eat: 1.5, refuse: 1.1, spin: 1.0 };
+const REACTION_DURATION: Record<PetReaction, number> = { pat: 0.9, love: 1.6, eat: 1.5, refuse: 1.1, spin: 1.0, yawn: 1.6 };
 
 type Behavior =
   | 'idle'
@@ -53,6 +53,9 @@ type Behavior =
   | 'attend'
   | 'approach'
   | 'sulk'
+  | 'gotobed'
+  | 'nap'
+  | 'yawn'
   | 'squat';
 type CaressVariant = 'lean' | 'wiggle' | 'melt' | 'paw' | 'purr';
 const CARESS_VARIANTS: CaressVariant[] = ['lean', 'wiggle', 'melt', 'paw', 'purr'];
@@ -75,7 +78,11 @@ const EMOTION_WISHES: Partial<Record<EmotionId, Partial<Record<Behavior, number>
   paresseux: { sit: 45, sleep: 25, look: 20, walk: 10 },
   triste: { sit: 50, look: 20, walk: 20, sleep: 10 },
   colere: { sulk: 60, walk: 25, sit: 15 },
+  fatigue: { yawn: 25, sit: 35, look: 25, walk: 15 },
 };
+/** Son panier, au fond du tapis. */
+const BED = new THREE.Vector3(-0.5, 0, -0.42);
+const BED_HEIGHT = 0.07;
 const WALK_SPEED: Record<MoodTier['id'], number> = { anges: 0.6, content: 0.45, creux: 0.4, affame: 0.25, malade: 0.15 };
 /** Il reste sur son tapis. */
 const ROAM_RADIUS = 0.75;
@@ -120,6 +127,8 @@ export function PetScene(props: {
   needs: { caca: boolean; pipi: boolean };
   /** Appelé quand il a fini de faire ses besoins, avec l'endroit. */
   onRelieve: (kind: MessKind, x: number, z: number) => void;
+  /** Il fait la sieste (partagé) : il va dans son panier et y dort. */
+  sleeping: boolean;
   controlsRef: RefObject<PetControls>;
 }) {
   return (
@@ -131,6 +140,7 @@ export function PetScene(props: {
       <LookAt />
       {/* tapis */}
       <mesh geometry={GEO.disc} material={mat('#EFE2CC')} rotation={[-Math.PI / 2, 0, 0]} scale={1.25} />
+      <Bed />
       {props.messes.map((m) =>
         m.kind === 'caca' ? (
           <Poop key={m.id} x={Number(m.x)} z={Number(m.z)} />
@@ -140,6 +150,16 @@ export function PetScene(props: {
       )}
       <AnimatedCreature {...props} />
     </Canvas>
+  );
+}
+
+/** Son panier : un coussin vert sauge avec un creux crème. */
+function Bed() {
+  return (
+    <group position={[BED.x, 0, BED.z]}>
+      <Ball color="#A9C2A3" position={[0, 0.045, 0]} scale={[0.36, 0.07, 0.3]} />
+      <Ball color="#FFF4E3" position={[0, 0.07, 0]} scale={[0.27, 0.05, 0.22]} />
+    </group>
   );
 }
 
@@ -182,6 +202,7 @@ function AnimatedCreature({
   messes,
   needs,
   onRelieve,
+  sleeping,
   controlsRef,
 }: Parameters<typeof PetScene>[0]) {
   const mover = useRef<THREE.Group>(null);
@@ -248,8 +269,23 @@ function AnimatedCreature({
     if (c.pending) {
       reaction.current = { kind: c.pending, start: t };
       c.pending = null;
-      b.behavior = 'attend';
-      b.until = t + 2.5;
+      // Endormi dans son panier, il y reste (sauf réveil, géré plus bas).
+      if (b.behavior !== 'nap') {
+        b.behavior = 'attend';
+        b.until = t + 2.5;
+      }
+    }
+
+    // Sieste partagée : il va dans son panier, s'y couche ; réveillé, il bâille et repart.
+    if (sleeping && b.behavior !== 'nap' && b.behavior !== 'gotobed' && !c.caressing && !reaction.current) {
+      b.behavior = 'gotobed';
+      b.target.copy(BED);
+      b.speed = 0.3;
+      b.until = t + 20;
+    } else if (!sleeping && (b.behavior === 'nap' || b.behavior === 'gotobed')) {
+      reaction.current = { kind: 'yawn', start: t };
+      b.behavior = 'look';
+      b.until = t + 2;
     }
     if (c.callTo) {
       tools.ndc.set(c.callTo.x, c.callTo.y);
@@ -304,7 +340,7 @@ function AnimatedCreature({
       randomSpot(m.position, b.target);
       b.until = t + 5;
     }
-    if (!busy && t > b.until) {
+    if (!busy && !sleeping && t > b.until) {
       const wantsPoop = needs.caca && !b.relieved.caca;
       const wantsPee = needs.pipi && !b.relieved.pipi;
       const wishes = mood === 'malade' ? WISHES.malade : (EMOTION_WISHES[emotion] ?? WISHES[mood]);
@@ -313,7 +349,10 @@ function AnimatedCreature({
       b.behavior = next;
       b.started = t;
       b.speed = WALK_SPEED[mood];
-      if (next === 'squat') {
+      if (next === 'yawn') {
+        reaction.current = { kind: 'yawn', start: t };
+        b.until = t + 2;
+      } else if (next === 'squat') {
         b.squatKind = wantsPoop ? 'caca' : 'pipi';
         b.until = t + 2.4;
       } else if (next === 'approach') {
@@ -334,18 +373,26 @@ function AnimatedCreature({
     let moving = false;
     let stride = 0;
     let desiredHeading = b.heading;
-    const faceCamera = busy || b.behavior === 'attend';
+    const napping = b.behavior === 'nap';
+    const faceCamera = (busy || b.behavior === 'attend') && !napping;
     if (faceCamera) {
       desiredHeading = Math.atan2(camera.position.x - m.position.x, camera.position.z - m.position.z);
     } else if (b.behavior === 'sulk') {
       // Il boude : dos tourné.
       desiredHeading = Math.atan2(camera.position.x - m.position.x, camera.position.z - m.position.z) + Math.PI;
-    } else if (b.behavior === 'walk' || b.behavior === 'run' || b.behavior === 'zoomies' || b.behavior === 'approach') {
+    } else if (
+      b.behavior === 'walk' ||
+      b.behavior === 'run' ||
+      b.behavior === 'zoomies' ||
+      b.behavior === 'approach' ||
+      b.behavior === 'gotobed'
+    ) {
       if (b.behavior === 'zoomies') {
         const a = (t - b.started) * 2.6;
         b.target.set(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55);
       }
-      const speed = b.behavior === 'zoomies' ? 1.5 : emotion === 'triste' ? b.speed * 0.6 : b.speed;
+      const speed =
+        b.behavior === 'zoomies' ? 1.5 : emotion === 'triste' || emotion === 'fatigue' ? b.speed * 0.65 : b.speed;
       const dx = b.target.x - m.position.x;
       const dz = b.target.z - m.position.z;
       const dist = Math.hypot(dx, dz);
@@ -361,6 +408,11 @@ function AnimatedCreature({
           moving = true;
           stride = speed;
         }
+      } else if (b.behavior === 'gotobed') {
+        // Arrivé au panier : il se couche, tourné vers le centre.
+        b.behavior = 'nap';
+        b.until = Infinity;
+        b.heading = Math.atan2(-m.position.x, -m.position.z);
       } else if (b.behavior === 'approach') {
         // Arrivé devant toi : il te regarde en attendant un câlin.
         b.behavior = 'attend';
@@ -439,8 +491,8 @@ function AnimatedCreature({
       if (tail) tail.rotation.y = Math.sin(t * 10) * 0.4;
     }
 
-    // Postures selon ce qu'il fait.
-    if (!busy) {
+    // Postures selon ce qu'il fait (couché dans son panier, il le reste même caressé).
+    if (!busy || napping) {
       switch (b.behavior) {
         case 'sit':
           if (root) {
@@ -487,6 +539,22 @@ function AnimatedCreature({
         }
         case 'attend':
           if (head) head.rotation.x = -0.1;
+          break;
+        case 'nap':
+          // Couché en boule dans son panier, yeux fermés, respiration lente.
+          if (root) {
+            root.position.y = BED_HEIGHT - 0.12;
+            root.scale.y *= 0.92;
+          }
+          if (fl) fl.rotation.x = 1.3;
+          if (fr) fr.rotation.x = 1.3;
+          if (bl) bl.rotation.x = -1.3;
+          if (br) br.rotation.x = -1.3;
+          if (head) head.rotation.set(0.35, 0, 0.25 + Math.sin(t * 0.6) * 0.03);
+          eyes?.scale.set(1, 0.1, 1);
+          if (tail) tail.rotation.y = 0.7;
+          earLeft?.rotation.set(0, 0, 0.3);
+          earRight?.rotation.set(0, 0, -0.3);
           break;
         case 'sulk':
           if (root) root.rotation.x = -0.15;
@@ -537,7 +605,8 @@ function AnimatedCreature({
     if (c.caressing && !reaction.current) {
       const e = t - b.caressStart;
       eyes?.scale.set(1, 0.12, 1);
-      switch (b.caressVariant) {
+      // Endormi : il ronronne sans bouger de sa position.
+      switch (napping ? 'purr' : b.caressVariant) {
         case 'lean': // se penche vers la main
           if (head) {
             head.rotation.z = -c.caressX * 0.3 + Math.sin(t * 2) * 0.04;
@@ -571,7 +640,7 @@ function AnimatedCreature({
         case 'purr': // ronronne (petit frisson)
           if (root) {
             root.rotation.z = Math.sin(t * 45) * 0.015;
-            root.position.y = Math.sin(t * 45) * 0.004;
+            root.position.y += Math.sin(t * 45) * 0.004;
           }
           if (head) head.rotation.x = -0.05;
           if (tail) tail.rotation.y = Math.sin(t * 2) * 0.25;
@@ -599,6 +668,14 @@ function AnimatedCreature({
             fr?.rotation.set(-0.6, 0, 0);
             break;
           }
+          case 'yawn':
+            // Il bâille en s'étirant : pattes avant tendues, museau vers le ciel.
+            if (head) head.rotation.x = -0.35 * Math.sin((e / duration) * Math.PI);
+            eyes?.scale.set(1, 0.12, 1);
+            if (root) root.rotation.x = 0.15 * Math.sin((e / duration) * Math.PI);
+            fl?.rotation.set(-0.7 * Math.sin((e / duration) * Math.PI), 0, 0);
+            fr?.rotation.set(-0.7 * Math.sin((e / duration) * Math.PI), 0, 0);
+            break;
           case 'refuse':
             if (head) {
               head.rotation.y = Math.sin(e * 16) * 0.35 * fade;

@@ -181,8 +181,10 @@ export async function petCuddled() {
 
 export type EmotionId =
   | 'malade'
+  | 'sieste'
   | 'colere'
   | 'endormi'
+  | 'fatigue'
   | 'gene'
   | 'affame'
   | 'triste'
@@ -196,6 +198,12 @@ export type Emotion = { id: EmotionId; emoji: string; label: string; text: strin
 
 export const EMOTIONS: Record<EmotionId, Omit<Emotion, 'id'>> = {
   malade: { emoji: '🤒', label: 'Malade', text: 'Il a besoin de vous deux dans la même heure.', thoughts: ['💭 Je me sens pas bien…', '💭 Vous deux…'] },
+  sieste: {
+    emoji: '💤',
+    label: 'Fait la sieste',
+    text: 'Il dort dans son panier et reprend des forces. Une tape le réveille, une caresse le fait ronronner.',
+    thoughts: ['💤 Zzz…', '💭 *rêve de friandises*'],
+  },
   colere: {
     emoji: '😠',
     label: 'En colère',
@@ -203,6 +211,12 @@ export const EMOTIONS: Record<EmotionId, Omit<Emotion, 'id'>> = {
     thoughts: ['💢 Grrr…', '💭 Hmpf !', '💭 Je boude.'],
   },
   endormi: { emoji: '😴', label: 'Il a sommeil', text: 'C’est la nuit : il dort beaucoup.', thoughts: ['💤 Zzz…', '💭 Encore 5 minutes…'] },
+  fatigue: {
+    emoji: '🥱',
+    label: 'Fatigué',
+    text: 'Il bâille et traîne un peu : bientôt l’heure de la sieste.',
+    thoughts: ['💭 *bâille*', '💭 Je ferais bien une petite sieste…'],
+  },
   gene: { emoji: '🤢', label: 'Gêné', text: 'Il y a des petits accidents à nettoyer.', thoughts: ['💭 Beurk, ça sent…', '💭 Un petit coup de balai ?'] },
   affame: { emoji: '🥺', label: 'Il a faim', text: 'Envoyez-vous quelque chose pour le nourrir.', thoughts: ['💭 J’ai faim…', '💭 Un petit mot ?'] },
   triste: {
@@ -241,8 +255,10 @@ export function currentEmotion(pet: PetStatus, messes: Mess[], now = new Date(),
   const hour = now.getHours();
   const oldestMess = Math.min(...messes.map((m) => new Date(m.created_at).getTime()), Infinity);
   if (pet.state === 'malade') return pick('malade');
+  if (isNapping(pet, now)) return pick('sieste');
   if (annoyed || now.getTime() - oldestMess > ANGRY_MESS_MS) return pick('colere');
   if (hour >= 22 || hour < 7) return pick('endormi');
+  if (pet.tiredness >= TIRED_AT) return pick('fatigue');
   if (messes.length > 0) return pick('gene');
   if (pet.state === 'affame') return pick('affame');
   // Plus de série « vous deux », personne aujourd'hui, et son humeur baisse : vous lui manquez.
@@ -250,4 +266,44 @@ export function currentEmotion(pet: PetStatus, messes: Mess[], now = new Date(),
   const lastCuddle = pet.last_cuddle_at ? new Date(pet.last_cuddle_at).getTime() : 0;
   if (now.getTime() - lastCuddle > CUDDLE_AFTER_MS) return pick('calin');
   return pick(personalityOfTheDay(now));
+}
+
+// ---------------------------------------------------------------------------
+// Fatigue et siestes (partagées)
+// ---------------------------------------------------------------------------
+
+/** Fatigué dès ce seuil ; il part faire la sieste tout seul dès EXHAUSTED. */
+export const TIRED_AT = 60;
+export const EXHAUSTED = 85;
+
+export function isNapping(pet: Pick<PetStatus, 'nap_until'>, now = new Date()): boolean {
+  return !!pet.nap_until && new Date(pet.nap_until).getTime() > now.getTime();
+}
+
+export function energyText(pet: PetStatus): { label: string; text: string } {
+  if (isNapping(pet)) {
+    const until = new Date(pet.nap_until!).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    return { label: 'Fait la sieste 💤', text: `Il dort jusqu’à ${until} environ. Une tape le réveille.` };
+  }
+  if (pet.tiredness >= 70) return { label: 'Épuisé 😪', text: 'Il ne tient plus debout : il va bientôt se coucher.' };
+  if (pet.tiredness >= TIRED_AT) return { label: 'Un peu fatigué 🥱', text: 'Il bâille : la sieste approche.' };
+  return { label: 'Plein d’énergie ⚡', text: 'Jouer avec lui le fatigue un peu ; il récupère en dormant.' };
+}
+
+/** L'effort des jeux (tapes, pirouettes, l'appeler…) le fatigue. */
+export async function petPlay(effort: number) {
+  const { error } = await supabase.rpc('pet_play', { effort });
+  if (error) throw error;
+}
+
+/** Il part faire la sieste (si la base le juge assez fatigué, ou la nuit). */
+export async function petNap(): Promise<string | null> {
+  const { data, error } = await supabase.rpc('pet_nap');
+  if (error) throw error;
+  return data ?? null;
+}
+
+export async function petWake() {
+  const { error } = await supabase.rpc('pet_wake');
+  if (error) throw error;
 }

@@ -14,6 +14,7 @@ const SOUNDS = {
   swish: require('@/assets/sounds/swish.wav'),
   trash: require('@/assets/sounds/trash.wav'),
   grr: require('@/assets/sounds/grr.wav'),
+  snore: require('@/assets/sounds/snore.wav'),
 };
 const VOICES: Record<PetSpecies, number> = {
   chat: require('@/assets/sounds/voice-chat.wav'),
@@ -54,6 +55,7 @@ export function usePetSounds(species: PetSpecies, enabled: boolean) {
       swish: createAudioPlayer(SOUNDS.swish),
       trash: createAudioPlayer(SOUNDS.trash),
       grr: createAudioPlayer(SOUNDS.grr),
+      snore: createAudioPlayer(SOUNDS.snore),
       voice: createAudioPlayer(VOICES[species]),
     };
     if (created.purr) {

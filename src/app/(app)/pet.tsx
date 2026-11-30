@@ -11,10 +11,16 @@ import {
   chubbyTier,
   cleanMess,
   currentEmotion,
+  energyText,
+  EXHAUSTED,
   giveTreat,
+  isNapping,
   moodText,
   moodTier,
   petCuddled,
+  petNap,
+  petPlay,
+  petWake,
   relieve,
   renamePet,
   speciesInfo,
@@ -39,6 +45,47 @@ export default function PetScreen() {
     clearTimeout(annoyedTimer.current);
     setAnnoyed(false);
   }
+
+  // Fatigue : l'effort des jeux est cumulé puis envoyé toutes les 15 s (et en quittant).
+  const effort = useRef(0);
+  function onEffort(points: number) {
+    effort.current += points;
+  }
+  useEffect(() => {
+    const flush = () => {
+      if (effort.current <= 0) return;
+      const points = effort.current;
+      effort.current = 0;
+      petPlay(points).catch((e) => console.warn('Fatigue non enregistrée', e));
+    };
+    const timer = setInterval(flush, 15_000);
+    return () => {
+      clearInterval(timer);
+      flush();
+    };
+  }, []);
+
+  function onWake() {
+    petWake()
+      .then(reload)
+      .catch((e) => console.warn('Réveil non enregistré', e));
+  }
+
+  // Épuisé (ou la nuit), il part faire la sieste tout seul — une demande à la fois.
+  const napAsked = useRef(false);
+  const sleeping = !!pet && isNapping(pet);
+  const night = new Date().getHours() >= 22 || new Date().getHours() < 7;
+  const wantsNap = !!pet && !sleeping && (pet.tiredness >= EXHAUSTED || (night && pet.tiredness >= 10));
+  useEffect(() => {
+    if (!wantsNap || napAsked.current) return;
+    napAsked.current = true;
+    petNap()
+      .then(reload)
+      .catch((e) => console.warn('Sieste non enregistrée', e))
+      .finally(() => {
+        napAsked.current = false;
+      });
+  }, [wantsNap, reload]);
   const [name, setName] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const info = speciesInfo(pet?.species);
@@ -103,6 +150,7 @@ export default function PetScreen() {
   const tier = moodTier(pet);
   const roundness = chubbyTier(pet.chubby);
   const emotion = currentEmotion(pet, messes, new Date(), annoyed);
+  const energy = energyText(pet);
 
   return (
     <Screen>
@@ -138,6 +186,9 @@ export default function PetScreen() {
           onAnnoyed={onAnnoyed}
           onCalmed={onCalmed}
           calmable={annoyed}
+          sleeping={sleeping}
+          onWake={onWake}
+          onEffort={onEffort}
           onInteractionChange={setPlaying}
         />
 
@@ -169,6 +220,14 @@ export default function PetScreen() {
           </View>
           <MoodHearts pet={pet} size={22} />
           <Text style={styles.hint}>{moodText(pet, petName)}</Text>
+        </Card>
+
+        <Card>
+          <View style={styles.row}>
+            <Text style={styles.label}>Énergie</Text>
+            <Text style={styles.value}>{energy.label}</Text>
+          </View>
+          <Text style={styles.hint}>{energy.text}</Text>
         </Card>
 
         <Card>
