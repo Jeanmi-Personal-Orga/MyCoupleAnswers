@@ -11,6 +11,7 @@ export const colors = {
   inkSoft: '#8A7A70',
   white: '#FFFFFF',
   danger: '#B4483C',
+  gold: '#E2B43C',
 } as const;
 
 export const fonts = {

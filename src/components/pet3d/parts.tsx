@@ -8,6 +8,8 @@ export const GEO = {
   capsule: new THREE.CapsuleGeometry(1, 1, 16, 32),
   cylinder: new THREE.CylinderGeometry(1, 1, 1, 16),
   disc: new THREE.CircleGeometry(1, 40),
+  /** Anneau (rayon 1, épaisseur 0.14) : colliers, montures, bords de panier. */
+  torus: new THREE.TorusGeometry(1, 0.14, 14, 40),
 };
 
 /**
@@ -110,6 +112,10 @@ export function Cylinder(props: PartProps) {
   return <Part geometry={GEO.cylinder} {...props} />;
 }
 
+export function Ring(props: PartProps) {
+  return <Part geometry={GEO.torus} {...props} />;
+}
+
 /** Noms des parties animées par la scène (retrouvées avec getObjectByName). */
 export const PART = {
   root: 'pet-root',
@@ -146,13 +152,16 @@ export type EyeStyle = {
 /**
  * Deux yeux « vrais » : iris coloré brillant, pupille (ronde ou fendue) et reflet.
  */
+/** Réglages des yeux par défaut (les lunettes s'y alignent). */
+export const EYE_DEFAULTS = { spread: 0.2, height: 0.06, depth: 0.41, size: 0.085 };
+
 export function Face({
   iris = '#6B4A2B',
   pupil = 'round',
-  spread = 0.2,
-  height = 0.06,
-  depth = 0.41,
-  size = 0.085,
+  spread = EYE_DEFAULTS.spread,
+  height = EYE_DEFAULTS.height,
+  depth = EYE_DEFAULTS.depth,
+  size = EYE_DEFAULTS.size,
   lid = '#000000',
 }: EyeStyle) {
   return (
@@ -315,6 +324,8 @@ export function Quadruped(props: {
   headExtras?: ReactNode;
   bodyExtras?: ReactNode;
   eyes?: EyeStyle;
+  /** Accessoires : `head` dans le repère de la tête (rayon ~0.5), `neck` centré sur le cou. */
+  wear?: { head?: ReactNode; neck?: ReactNode };
 }) {
   const { body, belly } = props;
   const legs = props.legs ?? body;
@@ -327,6 +338,8 @@ export function Quadruped(props: {
   const torso: Required<Torso> = { width: 1, height: 1, neck: 1, rump: 1, ...props.torso };
   // la tête est au bout du cou
   const headY = 0.5 + lift + 0.38 * torso.neck;
+  // collier : à mi-cou, perpendiculaire au cou
+  const neckTilt = Math.atan2(0.14 * torso.neck, 0.11);
   return (
     // userData.lie : de combien descendre pour qu'il soit couché (pattes repliées)
     <group scale={SIZE}>
@@ -362,6 +375,14 @@ export function Quadruped(props: {
             <Ball color={paws} position={[0, -hip + 0.04, 0.03]} scale={[0.07, 0.045, 0.09]} />
           </group>
         ))}
+        {props.wear?.neck ? (
+          <group
+            position={[0, 0.5 + lift + 0.17 * torso.neck, 0.39]}
+            rotation={[-neckTilt, 0, 0]}
+            scale={[torso.width, torso.height, 1]}>
+            {props.wear.neck}
+          </group>
+        ) : null}
         {/* queue */}
         <group name={PART.tail} position={[0, 0.58 + lift, -0.5]}>
           {props.tail}
@@ -379,6 +400,7 @@ export function Quadruped(props: {
             {props.snout}
             {props.headExtras}
             <Face lid={body} {...props.eyes} />
+          {props.wear?.head}
           </group>
         </group>
       </group>

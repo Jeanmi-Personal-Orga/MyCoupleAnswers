@@ -3,10 +3,11 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 
 import type { EmotionId, Mess, MessKind, MoodTier, PetSpecies } from '@/lib/pet';
-import { colors } from '@/theme';
+import { DEFAULT_OUTFIT, type Outfit } from '@/lib/progress';
 
 import { CREATURES } from './creatures';
 import { Ball, GEO, mat, PART } from './parts';
+import { BedModel, Decoration, Ground, placeColors } from './place';
 
 export type PetReaction = 'pat' | 'love' | 'eat' | 'refuse' | 'spin' | 'yawn';
 
@@ -129,18 +130,26 @@ export function PetScene(props: {
   onRelieve: (kind: MessKind, x: number, z: number) => void;
   /** Il fait la sieste (partagé) : il va dans son panier et y dort. */
   sleeping: boolean;
+  /** Tenue (boutique) et décor de son coin. */
+  outfit?: Outfit;
   controlsRef: RefObject<PetControls>;
 }) {
+  const outfit = props.outfit ?? DEFAULT_OUTFIT;
   return (
     <Canvas camera={{ position: [0, 1.35, 4.1], fov: 36 }} style={{ flex: 1 }}>
-      <color attach="background" args={[colors.cream]} />
+      <color attach="background" args={[placeColors(outfit.lieu).sky]} />
       <hemisphereLight args={['#FFF6E8', '#C9D8C2', 1.1]} />
       <directionalLight position={[2.5, 4, 3]} intensity={1.6} color="#FFF1DE" />
       <directionalLight position={[-3, 2, -2]} intensity={0.4} color="#DCE6D6" />
       <LookAt />
-      {/* tapis */}
-      <mesh geometry={GEO.disc} material={mat('#EFE2CC')} rotation={[-Math.PI / 2, 0, 0]} scale={1.25} />
-      <Bed />
+      {/* sol du lieu, panier, décorations */}
+      <Ground id={outfit.lieu} />
+      <group position={[BED.x, 0, BED.z]}>
+        <BedModel id={outfit.panier} />
+      </group>
+      {outfit.deco.map((id) => (
+        <Decoration key={id} id={id} />
+      ))}
       {props.messes.map((m) =>
         m.kind === 'caca' ? (
           <Poop key={m.id} x={Number(m.x)} z={Number(m.z)} />
@@ -150,16 +159,6 @@ export function PetScene(props: {
       )}
       <AnimatedCreature {...props} />
     </Canvas>
-  );
-}
-
-/** Son panier : un coussin vert sauge avec un creux crème. */
-function Bed() {
-  return (
-    <group position={[BED.x, 0, BED.z]}>
-      <Ball color="#A9C2A3" finish="matte" position={[0, 0.05, 0]} scale={[0.6, 0.08, 0.46]} />
-      <Ball color="#FFF4E3" finish="matte" position={[0, 0.075, 0]} scale={[0.47, 0.05, 0.35]} />
-    </group>
   );
 }
 
@@ -231,6 +230,7 @@ function AnimatedCreature({
   needs,
   onRelieve,
   sleeping,
+  outfit,
   controlsRef,
 }: Parameters<typeof PetScene>[0]) {
   const mover = useRef<THREE.Group>(null);
@@ -742,7 +742,7 @@ function AnimatedCreature({
         scale={[0.42, 0.72, 1]}
       />
       <group ref={body}>
-        <Creature />
+        <Creature outfit={outfit} />
       </group>
     </group>
   );

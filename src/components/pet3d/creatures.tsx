@@ -1,11 +1,20 @@
 import type { PetSpecies } from '@/lib/pet';
+import type { Outfit } from '@/lib/progress';
 
 import { Ball, Capsule, Cone, Cylinder, Quadruped } from './parts';
+import { wearFor } from './wardrobe';
 
 const NOSE = '#2E211C';
 const PINK = '#E9A3AE';
 
 type V3 = [number, number, number];
+
+type CreatureProps = { outfit?: Outfit };
+
+/** Le corps commun, habillé avec les articles de la boutique. */
+function Dressed({ outfit, ...props }: Parameters<typeof Quadruped>[0] & CreatureProps) {
+  return <Quadruped {...props} wear={wearFor(outfit, props)} />;
+}
 
 /**
  * Queue en chapelet de boules le long d'une courbe (repère de la queue : +z = vers la tête).
@@ -59,7 +68,7 @@ function Whiskers({ y = -0.12, z = 0.42, spread = 0.1, length = 0.2 }) {
 }
 
 /** Chat tigré roux : oreilles triangulaires, coussinets de moustaches, yeux verts aux pupilles fendues. */
-function Chat() {
+function Chat({ outfit }: CreatureProps) {
   const body = '#E9A867';
   const stripe = '#C9813F';
   const cream = '#FFF2E0';
@@ -72,7 +81,8 @@ function Chat() {
     </group>
   );
   return (
-    <Quadruped
+    <Dressed
+      outfit={outfit}
       body={body}
       belly={cream}
       paws={cream}
@@ -128,7 +138,7 @@ function Chat() {
 }
 
 /** Renard roux : museau long et fin, oreilles noires au bout, « chaussettes » noires, queue touffue au bout blanc. */
-function Renard() {
+function Renard({ outfit }: CreatureProps) {
   const body = '#D9692E';
   const cream = '#FFF3E6';
   const dark = '#3B2A22';
@@ -140,7 +150,8 @@ function Renard() {
     </group>
   );
   return (
-    <Quadruped
+    <Dressed
+      outfit={outfit}
       body={body}
       belly={cream}
       legs={dark}
@@ -190,7 +201,7 @@ function Renard() {
 }
 
 /** Lapin : longues oreilles, gros arrière-train, pattes avant courtes, queue en pompon. */
-function Lapin() {
+function Lapin({ outfit }: CreatureProps) {
   const body = '#CDB9A3';
   const light = '#F7F1E9';
   const ear = (side: 1 | -1) => (
@@ -200,7 +211,8 @@ function Lapin() {
     </group>
   );
   return (
-    <Quadruped
+    <Dressed
+      outfit={outfit}
       body={body}
       belly={light}
       paws={light}
@@ -231,7 +243,7 @@ function Lapin() {
 }
 
 /** Panda roux : masque blanc, pattes et ventre noirs, longue queue annelée. */
-function PandaRoux() {
+function PandaRoux({ outfit }: CreatureProps) {
   const body = '#B9502A';
   const dark = '#33201C';
   const light = '#FBEBD8';
@@ -242,7 +254,8 @@ function PandaRoux() {
     </group>
   );
   return (
-    <Quadruped
+    <Dressed
+      outfit={outfit}
       body={body}
       belly={dark}
       legs={dark}
@@ -293,7 +306,7 @@ function PandaRoux() {
 }
 
 /** Chien (golden) : museau carré, oreilles tombantes, queue en panache. */
-function Chien() {
+function Chien({ outfit }: CreatureProps) {
   const body = '#D49A55';
   const cream = '#F3DDB8';
   const ear = (side: 1 | -1) => (
@@ -305,7 +318,8 @@ function Chien() {
     />
   );
   return (
-    <Quadruped
+    <Dressed
+      outfit={outfit}
       body={body}
       belly={cream}
       legLength={1.08}
@@ -342,7 +356,7 @@ function Chien() {
 }
 
 /** Axolotl : bas sur pattes, tête large et plate, branchies roses, longue queue à nageoire. */
-function Axolotl() {
+function Axolotl({ outfit }: CreatureProps) {
   const body = '#F2AFC2';
   const gill = '#DE5A86';
   const gills = (side: 1 | -1) =>
@@ -356,7 +370,8 @@ function Axolotl() {
       </group>
     ));
   return (
-    <Quadruped
+    <Dressed
+      outfit={outfit}
       body={body}
       belly="#FAD3DE"
       legLength={0.5}
@@ -398,7 +413,7 @@ function Axolotl() {
   );
 }
 
-export const CREATURES: Record<PetSpecies, () => React.JSX.Element> = {
+export const CREATURES: Record<PetSpecies, (props: CreatureProps) => React.JSX.Element> = {
   chat: Chat,
   renard: Renard,
   lapin: Lapin,
