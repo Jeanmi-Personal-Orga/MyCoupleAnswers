@@ -157,8 +157,8 @@ export function PetScene(props: {
 function Bed() {
   return (
     <group position={[BED.x, 0, BED.z]}>
-      <Ball color="#A9C2A3" position={[0, 0.045, 0]} scale={[0.36, 0.07, 0.3]} />
-      <Ball color="#FFF4E3" position={[0, 0.07, 0]} scale={[0.27, 0.05, 0.22]} />
+      <Ball color="#A9C2A3" finish="matte" position={[0, 0.05, 0]} scale={[0.6, 0.08, 0.46]} />
+      <Ball color="#FFF4E3" finish="matte" position={[0, 0.075, 0]} scale={[0.47, 0.05, 0.35]} />
     </group>
   );
 }
@@ -168,10 +168,10 @@ export function Poop({ x, z }: { x: number; z: number }) {
   const brown = '#7A4B2A';
   return (
     <group position={[x, 0, z]} scale={0.9}>
-      <Ball color={brown} position={[0, 0.05, 0]} scale={[0.11, 0.06, 0.11]} />
-      <Ball color={brown} position={[0.01, 0.11, 0]} scale={[0.08, 0.05, 0.08]} />
-      <Ball color={brown} position={[0, 0.16, 0.01]} scale={[0.05, 0.04, 0.05]} />
-      <Ball color="#8E5A35" position={[0.005, 0.2, 0.01]} scale={[0.02, 0.03, 0.02]} />
+      <Ball finish="matte" color={brown} position={[0, 0.05, 0]} scale={[0.11, 0.06, 0.11]} />
+      <Ball finish="matte" color={brown} position={[0.01, 0.11, 0]} scale={[0.08, 0.05, 0.08]} />
+      <Ball finish="matte" color={brown} position={[0, 0.16, 0.01]} scale={[0.05, 0.04, 0.05]} />
+      <Ball finish="matte" color="#8E5A35" position={[0.005, 0.2, 0.01]} scale={[0.02, 0.03, 0.02]} />
     </group>
   );
 }
@@ -184,6 +184,34 @@ export function Puddle({ x, z }: { x: number; z: number }) {
       <mesh geometry={GEO.disc} material={mat('#E6B820', 0.8)} position={[0.13, 0.07, 0.001]} scale={0.11} />
     </group>
   );
+}
+
+/**
+ * Assis (k = 1) ou accroupi (k < 1) : le tronc bascule autour des hanches arrière, l'arrière-train
+ * se pose au sol, les pattes avant restent droites et les pattes arrière se replient vers l'avant.
+ * `lie` = hauteur dont il faut descendre pour être couché (dépend de la longueur des pattes).
+ */
+function sitDown(
+  k: number,
+  lie: number,
+  root: THREE.Object3D | undefined,
+  legs: (THREE.Object3D | undefined)[],
+  head: THREE.Object3D | undefined,
+) {
+  // les animaux bas sur pattes (axolotl) ne s'assoient presque pas
+  const depth = k * Math.min(1, lie / 0.26);
+  const tilt = 0.55 * depth;
+  const [fl, fr, bl, br] = legs;
+  if (root) {
+    root.rotation.x = -tilt;
+    root.position.y = 0.3 * Math.sin(tilt) - 0.8 * lie * depth;
+    root.position.z = -0.3 + 0.3 * Math.cos(tilt);
+  }
+  if (fl) fl.rotation.x = tilt;
+  if (fr) fr.rotation.x = tilt;
+  if (bl) bl.rotation.x = -1.0 * depth;
+  if (br) br.rotation.x = -1.0 * depth;
+  if (head) head.rotation.x = 0.3 * depth;
 }
 
 function LookAt() {
@@ -454,6 +482,8 @@ function AnimatedCreature({
     const eyes = part(PART.eyes);
     const legs = [PART.legFrontLeft, PART.legFrontRight, PART.legBackLeft, PART.legBackRight].map(part);
     const [fl, fr, bl, br] = legs;
+    // de combien descendre pour qu'il soit couché (fixé par le modèle selon ses pattes)
+    const lie: number = root?.userData.lie ?? 0.13;
 
     const sick = mood === 'malade';
     const joyful = mood === 'anges';
@@ -495,15 +525,7 @@ function AnimatedCreature({
     if (!busy || napping) {
       switch (b.behavior) {
         case 'sit':
-          if (root) {
-            root.rotation.x = -0.28;
-            root.position.y = -0.03;
-          }
-          if (bl) bl.rotation.x = -1.2;
-          if (br) br.rotation.x = -1.2;
-          if (fl) fl.rotation.x = 0.25;
-          if (fr) fr.rotation.x = 0.25;
-          if (head) head.rotation.x = -0.05;
+          sitDown(1, lie, root, legs, head);
           break;
         case 'sniff':
           if (root) root.rotation.x = 0.12;
@@ -517,7 +539,7 @@ function AnimatedCreature({
           break;
         case 'sleep':
           if (root) {
-            root.position.y = -0.13;
+            root.position.y = -lie;
             root.scale.y *= 0.92;
           }
           if (fl) fl.rotation.x = 1.3;
@@ -543,7 +565,7 @@ function AnimatedCreature({
         case 'nap':
           // Couché en boule dans son panier, yeux fermés, respiration lente.
           if (root) {
-            root.position.y = BED_HEIGHT - 0.12;
+            root.position.y = BED_HEIGHT - lie;
             root.scale.y *= 0.92;
           }
           if (fl) fl.rotation.x = 1.3;
@@ -564,16 +586,10 @@ function AnimatedCreature({
           break;
         case 'squat': {
           // accroupi, queue levée, petit frisson d'effort
-          const tremble = Math.sin(t * 38) * 0.01;
-          if (root) {
-            root.rotation.x = -0.32;
-            root.position.y = -0.06 + tremble;
-          }
-          if (bl) bl.rotation.x = -1.0;
-          if (br) br.rotation.x = -1.0;
+          sitDown(0.75, lie, root, legs, head);
+          if (root) root.position.y += Math.sin(t * 38) * 0.01;
           if (tail) tail.rotation.set(-0.9, 0, 0);
           eyes?.scale.set(1, 0.3, 1);
-          if (head) head.rotation.x = -0.05;
           break;
         }
         default:
@@ -723,7 +739,7 @@ function AnimatedCreature({
         material={mat('#C9B79C', 0.45)}
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, 0.002, 0]}
-        scale={0.5}
+        scale={[0.42, 0.72, 1]}
       />
       <group ref={body}>
         <Creature />

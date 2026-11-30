@@ -3,26 +3,58 @@ import * as THREE from 'three';
 
 // Géométries et matériaux partagés : créés une fois, réutilisés par tous les animaux.
 export const GEO = {
-  sphere: new THREE.SphereGeometry(1, 32, 24),
+  sphere: new THREE.SphereGeometry(1, 40, 28),
   cone: new THREE.ConeGeometry(1, 1, 24),
-  capsule: new THREE.CapsuleGeometry(1, 1, 8, 16),
+  capsule: new THREE.CapsuleGeometry(1, 1, 16, 32),
   cylinder: new THREE.CylinderGeometry(1, 1, 1, 16),
   disc: new THREE.CircleGeometry(1, 40),
 };
 
-const materials = new Map<string, THREE.MeshStandardMaterial>();
-/** Matériau mat « peluche » par couleur (mis en cache). */
-export function mat(color: string, opacity = 1): THREE.MeshStandardMaterial {
-  const key = `${color}-${opacity}`;
+/**
+ * Rendu d'une surface :
+ * - fur : pelage (mat, avec un léger reflet velouté sur les bords) ;
+ * - gloss : yeux, truffe humide (brillant) ;
+ * - matte : décor (tapis, panier…).
+ */
+export type Finish = 'fur' | 'gloss' | 'matte';
+
+const materials = new Map<string, THREE.Material>();
+/** Matériau par couleur / opacité / rendu (mis en cache). */
+export function mat(color: string, opacity = 1, finish: Finish = 'matte'): THREE.Material {
+  const key = `${color}-${opacity}-${finish}`;
   let m = materials.get(key);
   if (!m) {
-    m = new THREE.MeshStandardMaterial({
-      color,
-      roughness: 0.85,
-      metalness: 0,
-      transparent: opacity < 1,
-      opacity,
-    });
+    const transparent = opacity < 1;
+    if (finish === 'fur') {
+      m = new THREE.MeshPhysicalMaterial({
+        color,
+        roughness: 0.92,
+        metalness: 0,
+        sheen: 0.9,
+        sheenRoughness: 0.55,
+        sheenColor: new THREE.Color(color).lerp(new THREE.Color('#FFFFFF'), 0.55),
+        transparent,
+        opacity,
+      });
+    } else if (finish === 'gloss') {
+      m = new THREE.MeshPhysicalMaterial({
+        color,
+        roughness: 0.18,
+        metalness: 0,
+        clearcoat: 1,
+        clearcoatRoughness: 0.08,
+        transparent,
+        opacity,
+      });
+    } else {
+      m = new THREE.MeshStandardMaterial({
+        color,
+        roughness: 0.85,
+        metalness: 0,
+        transparent,
+        opacity,
+      });
+    }
     materials.set(key, m);
   }
   return m;
@@ -36,13 +68,25 @@ type PartProps = {
   scale?: V3 | number;
   rotation?: V3;
   opacity?: number;
+  /** Par défaut : pelage. */
+  finish?: Finish;
 };
 
-export function Ball({ color, position, scale = 1, rotation, opacity }: PartProps) {
+function Part({
+  geometry,
+  color,
+  position,
+  scale = 1,
+  rotation,
+  opacity,
+  finish = 'fur',
+}: PartProps & {
+  geometry: THREE.BufferGeometry;
+}) {
   return (
     <mesh
-      geometry={GEO.sphere}
-      material={mat(color, opacity)}
+      geometry={geometry}
+      material={mat(color, opacity, finish)}
       position={position}
       scale={scale}
       rotation={rotation}
@@ -50,20 +94,20 @@ export function Ball({ color, position, scale = 1, rotation, opacity }: PartProp
   );
 }
 
-export function Cone({ color, position, scale = 1, rotation }: PartProps) {
-  return <mesh geometry={GEO.cone} material={mat(color)} position={position} scale={scale} rotation={rotation} />;
+export function Ball(props: PartProps) {
+  return <Part geometry={GEO.sphere} {...props} />;
 }
 
-export function Capsule({ color, position, scale = 1, rotation }: PartProps) {
-  return (
-    <mesh geometry={GEO.capsule} material={mat(color)} position={position} scale={scale} rotation={rotation} />
-  );
+export function Cone(props: PartProps) {
+  return <Part geometry={GEO.cone} {...props} />;
 }
 
-export function Cylinder({ color, position, scale = 1, rotation }: PartProps) {
-  return (
-    <mesh geometry={GEO.cylinder} material={mat(color)} position={position} scale={scale} rotation={rotation} />
-  );
+export function Capsule(props: PartProps) {
+  return <Part geometry={GEO.capsule} {...props} />;
+}
+
+export function Cylinder(props: PartProps) {
+  return <Part geometry={GEO.cylinder} {...props} />;
 }
 
 /** Noms des parties animées par la scène (retrouvées avec getObjectByName). */
@@ -81,98 +125,262 @@ export const PART = {
   legBackRight: 'pet-leg-br',
 } as const;
 
-/** Deux yeux brillants + joues roses, posés à l'avant de la tête (rayon ~0.5). */
-export function Face({
-  spread = 0.19,
-  height = 0.06,
-  depth = 0.44,
-  eyeSize = 0.075,
-  blush = '#F29BAE',
-}: {
+/** Hauteur de la hanche (pattes de longueur 1) : la scène s'en sert pour le coucher. */
+const HIP = 0.46;
+/** Taille de la tête : les détails de chaque espèce sont dessinés pour une tête de rayon ~0.5, puis réduits. */
+const HEAD_K = 0.56;
+
+export type EyeStyle = {
+  /** Couleur de l'iris. */
+  iris?: string;
+  /** Pupille fendue (chat, renard) ou ronde. */
+  pupil?: 'slit' | 'round';
   spread?: number;
   height?: number;
   depth?: number;
-  eyeSize?: number;
-  blush?: string;
-}) {
+  size?: number;
+  /** Couleur de la paupière (= pelage de la tête). */
+  lid?: string;
+};
+
+/**
+ * Deux yeux « vrais » : iris coloré brillant, pupille (ronde ou fendue) et reflet.
+ */
+export function Face({
+  iris = '#6B4A2B',
+  pupil = 'round',
+  spread = 0.2,
+  height = 0.06,
+  depth = 0.41,
+  size = 0.085,
+  lid = '#000000',
+}: EyeStyle) {
   return (
-    <>
-      <group name={PART.eyes} position={[0, height, depth]}>
-        {[-spread, spread].map((x) => (
-          <group key={x} position={[x, 0, 0]}>
-            <Ball color="#2B211C" scale={[eyeSize, eyeSize * 1.15, eyeSize * 0.7]} />
-            <Ball color="#FFFFFF" position={[eyeSize * 0.35, eyeSize * 0.4, eyeSize * 0.5]} scale={eyeSize * 0.32} />
-          </group>
-        ))}
-      </group>
+    <group name={PART.eyes} position={[0, height, depth]}>
       {[-1, 1].map((side) => (
-        <Ball
-          key={side}
-          color={blush}
-          opacity={0.7}
-          position={[side * (spread + 0.1), height - 0.12, depth - 0.06]}
-          scale={[0.08, 0.05, 0.03]}
-        />
+        // yeux légèrement tournés vers l'extérieur, comme sur un vrai museau
+        <group key={side} position={[side * spread, 0, 0]} rotation={[0, side * 0.32, side * -0.12]}>
+          <Ball color={iris} finish="gloss" scale={[size, size * 0.92, size * 0.62]} />
+          <Ball
+            color="#120C0A"
+            finish="gloss"
+            position={[0, 0, size * 0.42]}
+            scale={pupil === 'slit' ? [size * 0.22, size * 0.78, size * 0.25] : [size * 0.5, size * 0.5, size * 0.25]}
+          />
+          <Ball color="#FFFFFF" finish="gloss" position={[size * 0.3, size * 0.32, size * 0.55]} scale={size * 0.16} />
+        </group>
       ))}
-    </>
+    </group>
   );
 }
 
 /**
- * Silhouette commune « chibi » : grosse tête, petit corps, 4 pattes.
- * Chaque espèce fournit ses oreilles, son museau, sa queue et ses détails.
+ * Silhouette commune : corps allongé (poitrail, dos, arrière-train), cou, tête au bout,
+ * 4 pattes avec cuisses et coussinets. Chaque espèce fournit oreilles, museau, queue et détails.
+ * Les éléments de tête sont dessinés pour une tête de rayon ~0.5 (réduite ensuite).
  */
+export type Torso = {
+  /** Largeur (1 = chat). */
+  width?: number;
+  /** Hauteur du tronc. */
+  height?: number;
+  /** Hauteur du cou (0 = la tête prolonge le dos, comme l'axolotl). */
+  neck?: number;
+  /** Arrière-train plus fort (lapin). */
+  rump?: number;
+};
+
+// Colonne du tronc, de la croupe à la tête : [z, y (au-dessus de 0.5), rayon x, rayon y].
+// Le cou commence vers z = 0.3 (sa hauteur est multipliée par `neck`).
+const SPINE: [number, number, number, number][] = [
+  [-0.57, 0.04, 0.02, 0.02],
+  [-0.54, 0.04, 0.13, 0.13],
+  [-0.46, 0.04, 0.21, 0.21],
+  [-0.3, 0.04, 0.235, 0.23],
+  [-0.05, 0.0, 0.215, 0.205],
+  [0.2, 0.03, 0.225, 0.24],
+  [0.34, 0.12, 0.18, 0.2],
+  [0.45, 0.26, 0.14, 0.15],
+  [0.51, 0.36, 0.12, 0.12],
+  [0.54, 0.4, 0.02, 0.02],
+];
+
+const torsoCache = new Map<string, THREE.BufferGeometry>();
+/**
+ * Tronc + cou d'un seul tenant (tube à rayon variable le long de la colonne) :
+ * pas de jointures entre les formes. Couleurs par sommet : dos `body`, dessous et plastron `belly`.
+ */
+function torsoGeometry(body: string, belly: string, t: Required<Torso>): THREE.BufferGeometry {
+  const key = JSON.stringify([body, belly, t]);
+  const cached = torsoCache.get(key);
+  if (cached) return cached;
+
+  const neckFrom = 0.3;
+  const pts = SPINE.map(([z, y, rx, ry]) => {
+    const neckY = z > neckFrom ? y * t.neck : y;
+    const rump = z < -0.1 ? 1 + (t.rump - 1) * Math.min(1, (-0.1 - z) / 0.25) : 1;
+    return {
+      c: new THREE.Vector3(0, 0.5 + neckY, z),
+      r: new THREE.Vector3(rx * t.width * rump, ry * t.height * rump, 0),
+    };
+  });
+  const center = new THREE.CatmullRomCurve3(pts.map((p) => p.c));
+  const radius = new THREE.CatmullRomCurve3(pts.map((p) => p.r));
+  const RINGS = 56;
+  const SEG = 36;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const side = new THREE.Vector3(1, 0, 0);
+  const up = new THREE.Vector3();
+  for (let i = 0; i <= RINGS; i++) {
+    const u = i / RINGS;
+    const c = center.getPoint(u);
+    const r = radius.getPoint(u);
+    up.crossVectors(center.getTangent(u), side).normalize().negate();
+    for (let j = 0; j <= SEG; j++) {
+      const a = (j / SEG) * Math.PI * 2;
+      positions.push(c.x + side.x * Math.cos(a) * r.x, c.y + up.y * Math.sin(a) * r.y, c.z + up.z * Math.sin(a) * r.y);
+    }
+  }
+  for (let i = 0; i < RINGS; i++) {
+    for (let j = 0; j < SEG; j++) {
+      const a = i * (SEG + 1) + j;
+      const b = a + SEG + 1;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+
+  // dessous et plastron plus clairs, avec un fondu doux
+  const top = new THREE.Color(body);
+  const low = new THREE.Color(belly);
+  const normals = g.getAttribute('normal');
+  const pos = g.getAttribute('position');
+  const colors: number[] = [];
+  const mix = new THREE.Color();
+  for (let v = 0; v < pos.count; v++) {
+    const ny = normals.getY(v);
+    const nz = normals.getZ(v);
+    const z = pos.getZ(v);
+    const under = THREE.MathUtils.smoothstep(-ny, 0.15, 0.6);
+    const chest =
+      THREE.MathUtils.smoothstep(z, 0.18, 0.32) * THREE.MathUtils.smoothstep(nz, 0.2, 0.7) * (ny < 0.55 ? 1 : 0);
+    mix.copy(top).lerp(low, Math.min(1, under + chest));
+    colors.push(mix.r, mix.g, mix.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  torsoCache.set(key, g);
+  return g;
+}
+
+/** Pelage à couleurs par sommet (tronc), reflet teinté comme le reste du pelage. */
+function furVertexColors(body: string): THREE.Material {
+  const key = `${body}-torso`;
+  let m = materials.get(key);
+  if (!m) {
+    m = new THREE.MeshPhysicalMaterial({
+      vertexColors: true,
+      roughness: 0.92,
+      metalness: 0,
+      sheen: 0.9,
+      sheenRoughness: 0.55,
+      sheenColor: new THREE.Color(body).lerp(new THREE.Color('#FFFFFF'), 0.55),
+    });
+    materials.set(key, m);
+  }
+  return m;
+}
+
+/** Taille d'ensemble de l'animal dans la scène. */
+const SIZE = 1.2;
+
 export function Quadruped(props: {
   body: string;
   belly: string;
   legs?: string;
+  paws?: string;
   headScale?: V3;
-  bodyScale?: V3;
+  /** Proportions du tronc et du cou. */
+  torso?: Torso;
+  /** Longueur des pattes (1 = chat ; < 1 = bas sur pattes). */
+  legLength?: number;
+  /** Tête un peu plus grosse (lapin, axolotl). */
+  headSize?: number;
   ears?: { left: ReactNode; right: ReactNode };
   snout?: ReactNode;
   tail?: ReactNode;
   headExtras?: ReactNode;
-  face?: Partial<Parameters<typeof Face>[0]>;
+  bodyExtras?: ReactNode;
+  eyes?: EyeStyle;
 }) {
   const { body, belly } = props;
   const legs = props.legs ?? body;
+  const paws = props.paws ?? legs;
+  const len = props.legLength ?? 1;
+  const hip = HIP * len;
+  // tout le haut du corps suit la hauteur des pattes
+  const lift = hip - HIP;
+  const k = HEAD_K * (props.headSize ?? 1);
+  const torso: Required<Torso> = { width: 1, height: 1, neck: 1, rump: 1, ...props.torso };
+  // la tête est au bout du cou
+  const headY = 0.5 + lift + 0.38 * torso.neck;
   return (
-    <group name={PART.root}>
-      {/* corps + ventre : groupe « tummy » que la scène arrondit selon la rondeur */}
-      <group name={PART.tummy} position={[0, 0.52, -0.05]}>
-        <Ball color={body} scale={props.bodyScale ?? [0.42, 0.38, 0.5]} />
-        {/* ventre : bien en avant du corps pour éviter que les surfaces se chevauchent (scintillement) */}
-        <Ball color={belly} position={[0, -0.05, 0.35]} scale={[0.27, 0.25, 0.17]} />
-      </group>
-      {/* pattes : articulées à la hanche (y = 0.3) pour marcher, s'asseoir, lever la patte */}
-      {(
-        [
-          [PART.legFrontLeft, -0.17, 0.22],
-          [PART.legFrontRight, 0.17, 0.22],
-          [PART.legBackLeft, -0.17, -0.24],
-          [PART.legBackRight, 0.17, -0.24],
-        ] as const
-      ).map(([name, x, z]) => (
-        <group key={name} name={name} position={[x, 0.3, z]}>
-          <Capsule color={legs} position={[0, -0.14, 0]} scale={[0.1, 0.08, 0.1]} />
+    // userData.lie : de combien descendre pour qu'il soit couché (pattes repliées)
+    <group scale={SIZE}>
+      <group name={PART.root} userData={{ lie: hip - 0.2 }}>
+        {/* tronc et cou d'un seul tenant */}
+        <mesh geometry={torsoGeometry(body, belly, torso)} material={furVertexColors(body)} position={[0, lift, 0]} />
+        {props.bodyExtras ? <group position={[0, 0.5 + lift, -0.02]}>{props.bodyExtras}</group> : null}
+        {/* ventre : caché dans le tronc, il ressort quand la scène l'arrondit (rondeur) */}
+        <group name={PART.tummy} position={[0, 0.47 + lift, -0.06]}>
+          <Ball color={body} scale={[0.2 * torso.width, 0.18 * torso.height, 0.3]} />
+          <Ball color={belly} position={[0, -0.04, 0]} scale={[0.17 * torso.width, 0.16 * torso.height, 0.28]} />
         </group>
-      ))}
-      {/* queue */}
-      <group name={PART.tail} position={[0, 0.55, -0.5]}>
-        {props.tail}
-      </group>
-      {/* tête */}
-      <group name={PART.head} position={[0, 1.08, 0.16]}>
-        <Ball color={body} scale={props.headScale ?? [0.52, 0.47, 0.47]} />
-        <group name={PART.earLeft} position={[-0.28, 0.32, -0.02]}>
-          {props.ears?.left}
+        {/* pattes : articulées à la hanche pour marcher, s'asseoir, lever la patte */}
+        {(
+          [
+            [PART.legFrontLeft, -0.13, 0.27, false],
+            [PART.legFrontRight, 0.13, 0.27, false],
+            [PART.legBackLeft, -0.14, -0.3, true],
+            [PART.legBackRight, 0.14, -0.3, true],
+          ] as const
+        ).map(([name, x, z, back]) => (
+          <group key={name} name={name} position={[x, hip, z]}>
+            <group scale={[1, len, 1]}>
+              {/* cuisse (arrière) ou épaule (avant), en partie dans le tronc */}
+              {back ? (
+                <Ball color={body} position={[0, -0.02, -0.02]} scale={[0.095, 0.17, 0.14]} />
+              ) : (
+                <Capsule color={body} position={[0, -0.06, 0]} scale={[0.072, 0.07, 0.075]} />
+              )}
+              <Capsule color={legs} position={[0, -0.255, 0]} scale={[0.056, 0.11, 0.056]} />
+            </group>
+            {/* patte : coussinet posé au sol, un peu vers l'avant */}
+            <Ball color={paws} position={[0, -hip + 0.04, 0.03]} scale={[0.07, 0.045, 0.09]} />
+          </group>
+        ))}
+        {/* queue */}
+        <group name={PART.tail} position={[0, 0.58 + lift, -0.5]}>
+          {props.tail}
         </group>
-        <group name={PART.earRight} position={[0.28, 0.32, -0.02]}>
-          {props.ears?.right}
+        {/* tête, au bout du cou */}
+        <group name={PART.head} position={[0, headY, 0.52]}>
+          <group scale={k}>
+            <Ball color={body} scale={props.headScale ?? [0.5, 0.44, 0.46]} />
+            <group name={PART.earLeft} position={[-0.27, 0.3, -0.04]}>
+              {props.ears?.left}
+            </group>
+            <group name={PART.earRight} position={[0.27, 0.3, -0.04]}>
+              {props.ears?.right}
+            </group>
+            {props.snout}
+            {props.headExtras}
+            <Face lid={body} {...props.eyes} />
+          </group>
         </group>
-        {props.snout}
-        {props.headExtras}
-        <Face {...props.face} />
       </group>
     </group>
   );

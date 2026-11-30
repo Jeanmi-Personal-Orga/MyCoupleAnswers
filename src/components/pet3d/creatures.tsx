@@ -2,216 +2,398 @@ import type { PetSpecies } from '@/lib/pet';
 
 import { Ball, Capsule, Cone, Cylinder, Quadruped } from './parts';
 
-const NOSE = '#3A2A24';
-const PINK = '#F2A7B5';
+const NOSE = '#2E211C';
+const PINK = '#E9A3AE';
 
-function Chat() {
-  const body = '#F2BE87';
-  const ear = (side: 1 | -1) => (
-    <>
-      <Cone color={body} position={[0, 0.1, 0]} scale={[0.18, 0.32, 0.12]} rotation={[0, 0, side * -0.22]} />
-      <Cone color={PINK} position={[0, 0.08, 0.04]} scale={[0.1, 0.21, 0.06]} rotation={[0, 0, side * -0.22]} />
-    </>
-  );
+type V3 = [number, number, number];
+
+/**
+ * Queue en chapelet de boules le long d'une courbe (repère de la queue : +z = vers la tête).
+ * `at(u)` donne la position pour u ∈ [0, 1] ; le rayon va de `r0` (base) à `r1` (bout).
+ */
+function Tail({
+  color,
+  tip,
+  tipFrom = 1,
+  n = 9,
+  r0,
+  r1,
+  at,
+}: {
+  color: string;
+  tip?: string;
+  tipFrom?: number;
+  n?: number;
+  r0: number;
+  r1: number;
+  at: (u: number) => V3;
+}) {
   return (
-    <Quadruped
-      body={body}
-      belly="#FFF4E3"
-      ears={{ left: ear(-1), right: ear(1) }}
-      snout={
-        <>
-          <Ball color="#FFF4E3" position={[0, -0.12, 0.4]} scale={[0.15, 0.1, 0.08]} />
-          <Ball color={PINK} position={[0, -0.07, 0.48]} scale={[0.04, 0.03, 0.03]} />
-          {[-1, 1].map((s) =>
-            [-0.12, 0.08].map((tilt) => (
-              <Cylinder
-                key={`${s}${tilt}`}
-                color="#FFFFFF"
-                position={[s * 0.26, -0.1 + tilt * 0.2, 0.36]}
-                scale={[0.006, 0.18, 0.006]}
-                rotation={[0, 0, Math.PI / 2 + s * tilt]}
-              />
-            )),
-          )}
-        </>
-      }
-      headExtras={
-        // rayures du front
-        [-0.1, 0, 0.1].map((x) => (
-          <Ball key={x} color="#D9935A" position={[x, 0.33, 0.28]} scale={[0.025, 0.08, 0.02]} />
-        ))
-      }
-      tail={<Capsule color={body} position={[0, 0.22, -0.08]} scale={[0.07, 0.28, 0.07]} rotation={[-0.5, 0, 0]} />}
-    />
+    <>
+      {Array.from({ length: n }, (_, i) => {
+        const u = i / (n - 1);
+        return <Ball key={i} color={tip && u >= tipFrom ? tip : color} position={at(u)} scale={r0 + (r1 - r0) * u} />;
+      })}
+    </>
   );
 }
 
-function Renard() {
-  const body = '#E2763A';
-  const cream = '#FFF4E6';
+/** Moustaches : 3 de chaque côté, en éventail. */
+function Whiskers({ y = -0.12, z = 0.42, spread = 0.1, length = 0.2 }) {
+  return (
+    <>
+      {[-1, 1].map((s) =>
+        [-0.18, 0, 0.18].map((tilt) => (
+          <Cylinder
+            key={`${s}${tilt}`}
+            color="#FFFDF8"
+            finish="matte"
+            position={[s * (spread + length * 0.45), y + tilt * 0.12, z]}
+            scale={[0.005, length, 0.005]}
+            rotation={[0, s * 0.25, Math.PI / 2 + s * tilt]}
+          />
+        )),
+      )}
+    </>
+  );
+}
+
+/** Chat tigré roux : oreilles triangulaires, coussinets de moustaches, yeux verts aux pupilles fendues. */
+function Chat() {
+  const body = '#E9A867';
+  const stripe = '#C9813F';
+  const cream = '#FFF2E0';
   const ear = (side: 1 | -1) => (
-    <group rotation={[0, 0, side * -0.18]}>
-      <Cone color={body} position={[0, 0.13, 0]} scale={[0.18, 0.4, 0.12]} />
-      <Cone color="#FFE3CC" position={[0, 0.1, 0.04]} scale={[0.1, 0.27, 0.06]} />
-      <Cone color="#4A3328" position={[0, 0.29, 0]} scale={[0.075, 0.12, 0.06]} />
+    <group rotation={[-0.1, side * 0.25, side * -0.2]}>
+      <Cone color={body} position={[0, 0.12, 0]} scale={[0.2, 0.34, 0.1]} />
+      <Cone color={PINK} position={[0, 0.1, 0.035]} scale={[0.12, 0.24, 0.05]} />
+      {/* touffe claire à l'intérieur */}
+      <Cone color={cream} position={[0, 0.05, 0.05]} scale={[0.06, 0.12, 0.03]} />
     </group>
   );
   return (
     <Quadruped
       body={body}
       belly={cream}
-      legs="#4A3328"
+      paws={cream}
+      headScale={[0.52, 0.44, 0.46]}
       ears={{ left: ear(-1), right: ear(1) }}
+      eyes={{ iris: '#9BB54A', pupil: 'slit', size: 0.085, spread: 0.19 }}
       snout={
         <>
-          <Ball color={cream} position={[-0.17, -0.12, 0.33]} scale={[0.17, 0.14, 0.12]} />
-          <Ball color={cream} position={[0.17, -0.12, 0.33]} scale={[0.17, 0.14, 0.12]} />
-          <Cone color={cream} position={[0, -0.12, 0.48]} scale={[0.13, 0.22, 0.1]} rotation={[Math.PI / 2, 0, 0]} />
-          <Ball color={NOSE} position={[0, -0.12, 0.6]} scale={[0.045, 0.04, 0.04]} />
+          {[-1, 1].map((s) => (
+            <Ball key={s} color={cream} position={[s * 0.075, -0.15, 0.39]} scale={[0.1, 0.08, 0.08]} />
+          ))}
+          <Ball color={cream} position={[0, -0.22, 0.36]} scale={[0.08, 0.05, 0.06]} />
+          <Ball color="#D98C8C" finish="gloss" position={[0, -0.09, 0.45]} scale={[0.04, 0.028, 0.03]} />
+          <Whiskers />
+        </>
+      }
+      headExtras={
+        // « M » tigré du front + joues
+        <>
+          {[-0.11, 0, 0.11].map((x) => (
+            <Ball
+              key={x}
+              color={stripe}
+              position={[x, 0.3, 0.3]}
+              scale={[0.022, 0.08, 0.02]}
+              rotation={[0.6, 0, x * 2]}
+            />
+          ))}
+          {[-1, 1].map((s) => (
+            <Ball
+              key={s}
+              color={stripe}
+              position={[s * 0.4, -0.02, 0.18]}
+              scale={[0.02, 0.04, 0.08]}
+              rotation={[0, s * 0.8, 0]}
+            />
+          ))}
         </>
       }
       tail={
-        <>
-          <Ball color={body} position={[0, 0.12, -0.2]} scale={[0.17, 0.17, 0.32]} rotation={[0.6, 0, 0]} />
-          <Ball color={cream} position={[0, 0.29, -0.45]} scale={0.12} />
-        </>
+        <Tail
+          color={body}
+          tip={stripe}
+          tipFrom={0.8}
+          r0={0.06}
+          r1={0.045}
+          n={18}
+          at={(u) => [0, Math.sin(u * 1.4) * 0.42, -0.05 - u * 0.3 + Math.max(0, u - 0.6) * 0.35]}
+        />
       }
     />
   );
 }
 
-function Lapin() {
-  const body = '#F4EEE6';
+/** Renard roux : museau long et fin, oreilles noires au bout, « chaussettes » noires, queue touffue au bout blanc. */
+function Renard() {
+  const body = '#D9692E';
+  const cream = '#FFF3E6';
+  const dark = '#3B2A22';
   const ear = (side: 1 | -1) => (
-    <group position={[-side * 0.1, 0.02, 0]} rotation={[-0.1, 0, side * -0.12]}>
-      <Capsule color={body} position={[0, 0.3, 0]} scale={[0.08, 0.28, 0.05]} />
-      <Capsule color={PINK} position={[0, 0.3, 0.035]} scale={[0.045, 0.22, 0.02]} />
+    <group rotation={[-0.05, side * 0.2, side * -0.16]}>
+      <Cone color={body} position={[0, 0.15, 0]} scale={[0.19, 0.42, 0.1]} />
+      <Cone color={cream} position={[0, 0.12, 0.035]} scale={[0.11, 0.3, 0.05]} />
+      <Cone color={dark} position={[0, 0.31, 0.005]} scale={[0.08, 0.12, 0.09]} />
     </group>
   );
   return (
     <Quadruped
       body={body}
-      belly="#FFFFFF"
+      belly={cream}
+      legs={dark}
+      headScale={[0.5, 0.42, 0.46]}
       ears={{ left: ear(-1), right: ear(1) }}
+      eyes={{
+        iris: '#D9A030',
+        pupil: 'slit',
+        size: 0.085,
+        spread: 0.2,
+        height: 0.08,
+      }}
       snout={
         <>
-          <Ball color="#FFFFFF" position={[0, -0.12, 0.4]} scale={[0.14, 0.1, 0.08]} />
-          <Ball color={PINK} position={[0, -0.07, 0.48]} scale={[0.04, 0.03, 0.03]} />
-          <Ball color="#FFFFFF" position={[-0.02, -0.2, 0.45]} scale={[0.02, 0.035, 0.01]} />
-          <Ball color="#FFFFFF" position={[0.02, -0.2, 0.45]} scale={[0.02, 0.035, 0.01]} />
+          {/* joues blanches et long museau */}
+          {[-1, 1].map((s) => (
+            <Ball key={s} color={cream} position={[s * 0.2, -0.13, 0.27]} scale={[0.17, 0.14, 0.14]} />
+          ))}
+          <Cone
+            color={body}
+            position={[0, -0.04, 0.55]}
+            scale={[0.15, 0.36, 0.12]}
+            rotation={[Math.PI / 2 + 0.12, 0, 0]}
+          />
+          <Cone
+            color={cream}
+            position={[0, -0.13, 0.53]}
+            scale={[0.13, 0.32, 0.08]}
+            rotation={[Math.PI / 2 + 0.05, 0, 0]}
+          />
+          <Ball color={NOSE} finish="gloss" position={[0, -0.09, 0.72]} scale={[0.05, 0.04, 0.04]} />
         </>
       }
-      tail={<Ball color="#FFFFFF" position={[0, 0, 0]} scale={0.13} />}
+      tail={
+        <Tail
+          color={body}
+          tip={cream}
+          tipFrom={0.85}
+          n={14}
+          r0={0.11}
+          r1={0.13}
+          at={(u) => [0, 0.02 - Math.sin(u * 2.2) * 0.12 + u * 0.05, -0.08 - u * 0.48]}
+        />
+      }
     />
   );
 }
 
-function PandaRoux() {
-  const body = '#C4532D';
-  const dark = '#3B2420';
-  const light = '#FBEBD8';
+/** Lapin : longues oreilles, gros arrière-train, pattes avant courtes, queue en pompon. */
+function Lapin() {
+  const body = '#CDB9A3';
+  const light = '#F7F1E9';
   const ear = (side: 1 | -1) => (
-    <group rotation={[0, 0, side * -0.2]}>
-      <Cone color={light} position={[0, 0.05, 0]} scale={[0.16, 0.22, 0.1]} />
-      <Cone color={body} position={[0, 0.04, 0.03]} scale={[0.1, 0.15, 0.05]} />
+    <group position={[-side * 0.1, 0.0, -0.04]} rotation={[-0.35, side * 0.2, side * -0.14]}>
+      <Capsule color={body} position={[0, 0.34, 0]} scale={[0.085, 0.3, 0.045]} />
+      <Capsule color={PINK} position={[0, 0.34, 0.03]} scale={[0.05, 0.25, 0.02]} />
     </group>
   );
-  const rings = [0, 1, 2, 3, 4];
+  return (
+    <Quadruped
+      body={body}
+      belly={light}
+      paws={light}
+      legLength={0.8}
+      headSize={1.08}
+      headScale={[0.46, 0.44, 0.5]}
+      torso={{ width: 1.08, height: 1.05, rump: 1.25, neck: 0.75 }}
+      ears={{ left: ear(-1), right: ear(1) }}
+      eyes={{
+        iris: '#3A2418',
+        size: 0.095,
+        spread: 0.27,
+        height: 0.07,
+        depth: 0.33,
+      }}
+      snout={
+        <>
+          {[-1, 1].map((s) => (
+            <Ball key={s} color={light} position={[s * 0.07, -0.15, 0.42]} scale={[0.09, 0.08, 0.07]} />
+          ))}
+          <Ball color={PINK} finish="gloss" position={[0, -0.09, 0.48]} scale={[0.035, 0.025, 0.025]} />
+          <Whiskers y={-0.14} z={0.44} length={0.14} />
+        </>
+      }
+      tail={<Ball color={light} position={[0, 0.0, 0.05]} scale={0.1} />}
+    />
+  );
+}
+
+/** Panda roux : masque blanc, pattes et ventre noirs, longue queue annelée. */
+function PandaRoux() {
+  const body = '#B9502A';
+  const dark = '#33201C';
+  const light = '#FBEBD8';
+  const ear = (side: 1 | -1) => (
+    <group rotation={[0, side * 0.2, side * -0.3]}>
+      <Ball color={light} position={[0, 0.05, 0]} scale={[0.15, 0.15, 0.06]} />
+      <Ball color={body} position={[0, 0.04, 0.025]} scale={[0.1, 0.1, 0.04]} />
+    </group>
+  );
   return (
     <Quadruped
       body={body}
       belly={dark}
       legs={dark}
+      legLength={0.85}
+      headScale={[0.54, 0.44, 0.44]}
       ears={{ left: ear(-1), right: ear(1) }}
+      eyes={{ iris: '#3B2218', size: 0.08, spread: 0.2, height: 0.05 }}
       snout={
         <>
-          <Ball color={light} position={[0, -0.13, 0.38]} scale={[0.22, 0.13, 0.11]} />
-          <Ball color={NOSE} position={[0, -0.08, 0.49]} scale={[0.045, 0.035, 0.035]} />
+          <Ball color={light} position={[0, -0.14, 0.34]} scale={[0.22, 0.13, 0.13]} />
+          <Ball color={NOSE} finish="gloss" position={[0, -0.09, 0.46]} scale={[0.045, 0.035, 0.035]} />
         </>
       }
       headExtras={
         <>
-          {/* « sourcils » et taches blanches du masque */}
-          <Ball color={light} position={[-0.18, 0.18, 0.4]} scale={[0.07, 0.04, 0.03]} />
-          <Ball color={light} position={[0.18, 0.18, 0.4]} scale={[0.07, 0.04, 0.03]} />
-          <Ball color="#8E3A20" position={[-0.2, -0.04, 0.42]} scale={[0.05, 0.09, 0.02]} rotation={[0, 0, 0.3]} />
-          <Ball color="#8E3A20" position={[0.2, -0.04, 0.42]} scale={[0.05, 0.09, 0.02]} rotation={[0, 0, -0.3]} />
+          {/* sourcils blancs et larmes rousses du masque */}
+          {[-1, 1].map((s) => (
+            <group key={s}>
+              <Ball color={light} position={[s * 0.18, 0.18, 0.37]} scale={[0.08, 0.045, 0.04]} />
+              <Ball color={light} position={[s * 0.36, -0.08, 0.25]} scale={[0.09, 0.12, 0.08]} />
+              <Ball
+                color="#7E2F1A"
+                position={[s * 0.2, -0.06, 0.4]}
+                scale={[0.045, 0.1, 0.02]}
+                rotation={[0, 0, s * -0.3]}
+              />
+            </group>
+          ))}
         </>
       }
-      tail={rings.map((i) => (
-        <Ball
-          key={i}
-          color={i % 2 === 0 ? body : '#EDC9A1'}
-          position={[0, 0.05 + i * 0.07, -0.08 - i * 0.1]}
-          scale={0.15 - i * 0.012}
-        />
-      ))}
-      face={{ blush: '#E9A07F' }}
+      tail={
+        <>
+          {Array.from({ length: 9 }, (_, i) => {
+            const u = i / 8;
+            return (
+              <Ball
+                key={i}
+                color={Math.floor(i / 2) % 2 === 0 ? body : '#E3B98A'}
+                position={[0, -0.02 + Math.sin(u * 2) * 0.06, -0.08 - u * 0.62]}
+                scale={0.12 - u * 0.025}
+              />
+            );
+          })}
+        </>
+      }
     />
   );
 }
 
+/** Chien (golden) : museau carré, oreilles tombantes, queue en panache. */
 function Chien() {
-  const body = '#D9A066';
-  const cream = '#F6E3C5';
+  const body = '#D49A55';
+  const cream = '#F3DDB8';
   const ear = (side: 1 | -1) => (
     <Ball
-      color="#9C6B3E"
-      position={[side * 0.17, -0.16, 0]}
-      scale={[0.12, 0.25, 0.08]}
-      rotation={[0, 0, side * 0.3]}
+      color="#B67A3C"
+      position={[side * 0.1, -0.2, 0.02]}
+      scale={[0.1, 0.24, 0.07]}
+      rotation={[0.1, 0, side * 0.25]}
     />
   );
   return (
     <Quadruped
       body={body}
       belly={cream}
+      legLength={1.08}
+      headScale={[0.48, 0.44, 0.46]}
       ears={{ left: ear(-1), right: ear(1) }}
+      eyes={{ iris: '#5A3618', size: 0.07, spread: 0.19, height: 0.09 }}
       snout={
         <>
-          <Ball color={cream} position={[0, -0.12, 0.4]} scale={[0.18, 0.13, 0.13]} />
-          <Ball color={NOSE} position={[0, -0.06, 0.52]} scale={[0.065, 0.045, 0.04]} />
-          <Ball color="#EE7D8E" position={[0, -0.22, 0.47]} scale={[0.05, 0.03, 0.04]} />
+          <Ball color={cream} position={[0, -0.12, 0.42]} scale={[0.19, 0.15, 0.2]} />
+          <Ball color={body} position={[0, -0.03, 0.42]} scale={[0.16, 0.08, 0.17]} />
+          <Ball color={NOSE} finish="gloss" position={[0, -0.05, 0.6]} scale={[0.07, 0.05, 0.045]} />
+          <Ball
+            color="#E37583"
+            finish="gloss"
+            position={[0, -0.25, 0.5]}
+            scale={[0.05, 0.02, 0.06]}
+            rotation={[0.4, 0, 0]}
+          />
         </>
       }
-      tail={<Capsule color={body} position={[0, 0.14, -0.05]} scale={[0.06, 0.16, 0.06]} rotation={[-0.7, 0, 0]} />}
+      tail={
+        <Tail
+          color={body}
+          tip={cream}
+          tipFrom={0.75}
+          n={13}
+          r0={0.06}
+          r1={0.07}
+          at={(u) => [0, Math.sin(u * 1.3) * 0.3, -0.06 - u * 0.25]}
+        />
+      }
     />
   );
 }
 
+/** Axolotl : bas sur pattes, tête large et plate, branchies roses, longue queue à nageoire. */
 function Axolotl() {
-  const body = '#F7B6C8';
-  const gill = '#E8638F';
+  const body = '#F2AFC2';
+  const gill = '#DE5A86';
   const gills = (side: 1 | -1) =>
-    [0.16, 0.04, -0.08].map((y, i) => (
-      <Capsule
-        key={y}
-        color={gill}
-        position={[side * 0.62, y, -0.05]}
-        scale={[0.04, 0.13, 0.04]}
-        rotation={[0, 0, side * -(0.9 + i * 0.4)]}
-      />
+    [0.18, 0.05, -0.08].map((y, i) => (
+      <group key={y} position={[side * 0.5, y, -0.12]} rotation={[0, 0, side * -(0.7 + i * 0.45)]}>
+        <Capsule color={gill} position={[0, 0.15, 0]} scale={[0.035, 0.12, 0.035]} />
+        {/* petites franges */}
+        {[0.06, 0.14, 0.22].map((f) => (
+          <Ball key={f} color="#EC86A6" position={[side * 0.03, f, 0]} scale={[0.04, 0.018, 0.02]} />
+        ))}
+      </group>
     ));
   return (
     <Quadruped
       body={body}
-      belly="#FBD3DF"
-      headScale={[0.62, 0.42, 0.45]}
-      bodyScale={[0.36, 0.3, 0.55]}
+      belly="#FAD3DE"
+      legLength={0.5}
+      headSize={1.12}
+      headScale={[0.62, 0.36, 0.48]}
+      torso={{ width: 0.95, height: 0.75, neck: 0.15 }}
       headExtras={
         <>
           {gills(-1)}
           {gills(1)}
-          <Ball color="#9C3E5E" position={[0, -0.14, 0.43]} scale={[0.08, 0.015, 0.01]} />
+          {/* petit sourire */}
+          <Ball color="#A8486A" position={[0, -0.13, 0.44]} scale={[0.12, 0.012, 0.01]} />
         </>
+      }
+      bodyExtras={
+        // crête dorsale
+        <Ball color="#F49AB4" opacity={0.85} position={[0, 0.17, -0.1]} scale={[0.015, 0.07, 0.4]} />
       }
       tail={
         <>
-          <Ball color={body} position={[0, -0.02, -0.22]} scale={[0.09, 0.15, 0.38]} rotation={[0.15, 0, 0]} />
-          <Ball color="#F49AB4" position={[0, 0.06, -0.3]} scale={[0.02, 0.2, 0.36]} rotation={[0.15, 0, 0]} />
+          <Ball color={body} position={[0, -0.08, -0.25]} scale={[0.1, 0.13, 0.4]} rotation={[0.1, 0, 0]} />
+          <Ball
+            color="#F49AB4"
+            opacity={0.85}
+            position={[0, -0.04, -0.33]}
+            scale={[0.015, 0.2, 0.4]}
+            rotation={[0.1, 0, 0]}
+          />
         </>
       }
-      face={{ spread: 0.27, eyeSize: 0.06, depth: 0.42 }}
+      eyes={{
+        iris: '#1E1416',
+        size: 0.055,
+        spread: 0.3,
+        height: 0.08,
+        depth: 0.37,
+      }}
     />
   );
 }
