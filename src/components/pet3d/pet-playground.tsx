@@ -1,7 +1,8 @@
 import * as Haptics from 'expo-haptics';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Animated,
+  Pressable,
   StyleSheet,
   Text,
   View,
@@ -14,6 +15,7 @@ import type { MoodTier, PetSpecies, TreatKind } from '@/lib/pet';
 import { colors, fonts, radius, spacing } from '@/theme';
 
 import { createPetControls, PetScene, type PetReaction } from './pet-scene';
+import { usePetSounds, VOICE_TEXT } from './pet-sounds';
 
 /** Friandise préférée de chaque animal. */
 const FAVORITE: Record<PetSpecies, string> = {
@@ -36,8 +38,11 @@ const MOVE_THRESHOLD = 6;
 const DOUBLE_TAP_MS = 320;
 /** Distance parcourue sous le doigt entre deux cœurs pendant une caresse. */
 const CARESS_HEART_EVERY_PX = 45;
+/** Ronron dans le téléphone : petite vibration douce à ce rythme pendant la caresse. */
+const PURR_HAPTIC_MS = 110;
 
 type Heart = { id: number; x: number; y: number; progress: Animated.Value; emoji: string };
+type Bubble = { id: number; text: string; x: number; y: number };
 
 /**
  * Le compagnon en 3D, avec qui on joue :
@@ -58,6 +63,18 @@ export function PetPlayground(props: {
   const controlsRef = useRef(createPetControls());
   const [hearts, setHearts] = useState<Heart[]>([]);
   const [toast, setToast] = useState<string | null>(null);
+  const [bubble, setBubble] = useState<Bubble | null>(null);
+  const [soundOn, setSoundOn] = useState(true);
+  const sounds = usePetSounds(props.species, soundOn);
+  const voice = VOICE_TEXT[props.species];
+  const purrTimer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
+  const bubbleId = useRef(0);
+
+  // Quitter l'écran en pleine caresse : on arrête les vibrations du ronron.
+  useEffect(() => {
+    const timer = purrTimer;
+    return () => clearInterval(timer.current);
+  }, []);
   const stage = useRef<ViewInstance>(null);
   const stageRect = useRef<LayoutRectangle | null>(null);
   const heartId = useRef(0);
@@ -83,6 +100,27 @@ export function PetPlayground(props: {
         useNativeDriver: true,
       }).start(() => setHearts((h) => h.filter((x) => x.id !== heart.id)));
     });
+  }
+
+  /** Bulle de BD au-dessus de sa tête (« Miaou ! », « Rrrrr… »…). */
+  function speak(text: string) {
+    const { petScreen } = controlsRef.current;
+    const id = ++bubbleId.current;
+    setBubble({ id, text, x: petScreen.x, y: Math.max(8, petScreen.y - petScreen.r * 1.35) });
+    setTimeout(() => setBubble((b) => (b?.id === id ? null : b)), 1500);
+  }
+
+  /** Ronron : son en boucle + petites vibrations douces dans le téléphone. */
+  function setPurring(on: boolean) {
+    sounds.purr(on);
+    if (on && !purrTimer.current) {
+      purrTimer.current = setInterval(() => {
+        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Soft).catch(() => {});
+      }, PURR_HAPTIC_MS);
+    } else if (!on && purrTimer.current) {
+      clearInterval(purrTimer.current);
+      purrTimer.current = undefined;
+    }
   }
 
   function say(message: string) {
@@ -116,16 +154,13 @@ export function PetPlayground(props: {
   function endStageGesture() {
     clearTimeout(gesture.current.timer);
     controlsRef.current.caressing = false;
+    setPurring(false);
     props.onInteractionChange?.(false);
   }
 
-  /** Est-ce qu'on touche l'animal (là où il se trouve en ce moment) ? */
+  /** Le doigt est-il vraiment sur l'animal ? (rayon lancé sur ses formes 3D) */
   function isOnPet(x: number, y: number) {
-    const { petScreen } = controlsRef.current;
-    if (petScreen.r <= 0) return false;
-    const dx = (x - petScreen.x) / petScreen.r;
-    const dy = (y - petScreen.y) / (petScreen.r * 1.5);
-    return dx * dx + dy * dy < 1;
+    return controlsRef.current.hitTest?.(x, y) ?? false;
   }
 
   function callTo(x: number, y: number) {
@@ -159,7 +194,8 @@ export function PetPlayground(props: {
       props.onInteractionChange?.(true);
       if (g.mode === 'call') {
         callTo(locationX, locationY);
-        say('Viens ! 🐾');
+        speak(voice.hello);
+        sounds.play('voice');
         return;
       }
       g.timer = setTimeout(() => {
@@ -168,7 +204,9 @@ export function PetPlayground(props: {
         react('love');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         burst(locationX, locationY, 7, '💕');
-        say('Gros câlin 🤗');
+        speak(voice.happy);
+        sounds.play('voice');
+        setPurring(true);
       }, LONG_PRESS_MS);
     },
     onResponderMove: (e: GestureResponderEvent) => {
@@ -178,27 +216,31 @@ export function PetPlayground(props: {
       if (!g.moved && Math.hypot(locationX - g.startX, locationY - g.startY) > MOVE_THRESHOLD) {
         g.moved = true;
         clearTimeout(g.timer);
-        if (g.mode === 'pet') c.caressing = true;
       }
       if (!g.moved) return;
 
       if (g.mode === 'call') {
         // Il suit le doigt sur le sol.
         callTo(locationX, locationY);
-      } else {
-        // Caresse : un cœur et une petite vibration régulièrement le long du geste.
+      } else if (isOnPet(locationX, locationY)) {
+        // Caresse (seulement si le doigt est vraiment sur lui) : cœurs le long du geste + ronron.
+        c.caressing = true;
+        setPurring(true);
         const r = c.petScreen.r || 1;
         c.caressX = Math.max(-1, Math.min(1, (locationX - c.petScreen.x) / r));
         g.travelled += Math.hypot(locationX - g.lastX, locationY - g.lastY);
         if (g.travelled >= CARESS_HEART_EVERY_PX) {
           g.travelled = 0;
           burst(locationX, locationY, 1);
-          Haptics.selectionAsync().catch(() => {});
         }
         if (!g.purred) {
           g.purred = true;
-          say('Il adore ça 😌');
+          speak(voice.purr);
         }
+      } else {
+        // Le doigt a glissé dans le vide : la caresse s'arrête.
+        c.caressing = false;
+        setPurring(false);
       }
       g.lastX = locationX;
       g.lastY = locationY;
@@ -214,12 +256,15 @@ export function PetPlayground(props: {
         react('spin');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
         burst(locationX, locationY, 5, '✨');
-        say('Pirouette ! 🌀');
+        speak('Youpi ! 🌀');
+        sounds.play('whoosh');
       } else {
         g.lastTapAt = timestamp;
         react('pat');
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
         burst(locationX, locationY, 3);
+        speak(voice.happy);
+        sounds.play('voice');
       }
     },
     onResponderTerminate: endStageGesture,
@@ -244,13 +289,18 @@ export function PetPlayground(props: {
       if (refused) {
         react('refuse');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
-        say('Il n’a plus faim 🙅 Laisse-le digérer');
+        speak('Hmm-mm… 🙅');
+        sounds.play('nope');
+        say('Il n’a plus faim, laisse-le digérer');
         return false;
       }
       react('eat');
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       burst(cx, cy, favorite ? 8 : 4, favorite ? '💖' : '💛');
-      say(favorite ? 'Miam ! C’est sa friandise préférée 😋' : kind === 'sucre' ? 'Miam… ça fait grossir 😋' : 'Miam 😋');
+      speak(favorite ? 'Miam miam ! 😋' : 'Miam !');
+      sounds.play('crunch');
+      if (favorite) say('C’est sa friandise préférée 💖');
+      else if (kind === 'sucre') say('Ça fait grossir 🍪');
       return true;
     } catch (e) {
       console.warn('Friandise non enregistrée', e);
@@ -296,12 +346,29 @@ export function PetPlayground(props: {
               {h.emoji}
             </Animated.Text>
           ))}
+          {bubble ? (
+            <View style={[styles.bubble, { left: bubble.x - 70, top: bubble.y - 30 }]}>
+              <Text style={styles.bubbleText} numberOfLines={1}>
+                {bubble.text}
+              </Text>
+              <View style={styles.bubbleTail} />
+            </View>
+          ) : null}
           {toast ? (
             <View style={styles.toast}>
               <Text style={styles.toastText}>{toast}</Text>
             </View>
           ) : null}
         </View>
+        {/* son : activé / coupé */}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={soundOn ? 'Couper le son' : 'Activer le son'}
+          hitSlop={10}
+          onPress={() => setSoundOn((on) => !on)}
+          style={styles.soundButton}>
+          <Text style={styles.soundIcon}>{soundOn ? '🔊' : '🔇'}</Text>
+        </Pressable>
       </View>
 
       <Text style={styles.hint}>
@@ -406,6 +473,41 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   toastText: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
+  bubble: {
+    position: 'absolute',
+    width: 140,
+    alignItems: 'center',
+    backgroundColor: colors.white,
+    borderRadius: radius.md,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+    shadowColor: colors.ink,
+    shadowOpacity: 0.12,
+    shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 },
+  },
+  bubbleText: { fontFamily: fonts.extraBold, fontSize: 15, color: colors.ink },
+  bubbleTail: {
+    position: 'absolute',
+    bottom: -6,
+    width: 12,
+    height: 12,
+    backgroundColor: colors.white,
+    transform: [{ rotate: '45deg' }],
+  },
+  soundButton: {
+    position: 'absolute',
+    top: spacing.sm,
+    right: spacing.sm,
+    width: 36,
+    height: 36,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+    alignItems: 'center',
+    justifyContent: 'center',
+    opacity: 0.9,
+  },
+  soundIcon: { fontSize: 18 },
   hint: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkSoft, textAlign: 'center' },
   tray: { flexDirection: 'row', justifyContent: 'center', gap: spacing.md, zIndex: 10 },
   snack: {

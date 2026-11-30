@@ -23,12 +23,17 @@ export type PetControls = {
   pending: PetReaction | null;
   /** Point du sol où l'appeler, en coordonnées normalisées de l'écran (−1…1). */
   callTo: { x: number; y: number } | null;
-  /** Où il se trouve à l'écran (px dans la scène) : sert à savoir si on le touche. */
+  /** Où il se trouve à l'écran (px dans la scène) : sert à placer ses bulles. */
   petScreen: { x: number; y: number; r: number };
+  /**
+   * Le doigt (px dans la scène) touche-t-il vraiment l'animal ? Rayon lancé sur ses formes 3D,
+   * avec une petite tolérance. Fourni par la scène dès la première image.
+   */
+  hitTest: ((x: number, y: number) => boolean) | null;
 };
 
 export function createPetControls(): PetControls {
-  return { caressing: false, caressX: 0, pending: null, callTo: null, petScreen: { x: 0, y: 0, r: 0 } };
+  return { caressing: false, caressX: 0, pending: null, callTo: null, petScreen: { x: 0, y: 0, r: 0 }, hitTest: null };
 }
 
 const REACTION_DURATION: Record<PetReaction, number> = { pat: 0.9, love: 1.6, eat: 1.5, refuse: 1.1, spin: 1.0 };
@@ -128,7 +133,11 @@ function AnimatedCreature({ species, mood, chubby, controlsRef }: Parameters<typ
     ndc: new THREE.Vector2(),
     ray: new THREE.Raycaster(),
     ground: new THREE.Plane(new THREE.Vector3(0, 1, 0), 0),
+    hitNdc: new THREE.Vector2(),
+    hitRay: new THREE.Raycaster(),
   }));
+  // Taille de la scène et caméra, lues par le test de contact appelé depuis les gestes.
+  const viewRef = useRef({ width: 1, height: 1, camera: null as THREE.Camera | null });
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
@@ -139,6 +148,26 @@ function AnimatedCreature({ species, mood, chubby, controlsRef }: Parameters<typ
     if (!m || !w) return;
     const { camera, size } = state;
     const part = (name: string) => w.getObjectByName(name);
+
+    // Test de contact précis (utilisé par les gestes, hors de la boucle d'images).
+    viewRef.current.width = size.width;
+    viewRef.current.height = size.height;
+    viewRef.current.camera = camera;
+    if (!c.hitTest) {
+      const TOLERANCE_PX = 10;
+      const offsets = [[0, 0], [TOLERANCE_PX, 0], [-TOLERANCE_PX, 0], [0, TOLERANCE_PX], [0, -TOLERANCE_PX]];
+      c.hitTest = (x, y) => {
+        const view = viewRef.current;
+        const target = body.current;
+        if (!view.camera || !target) return false;
+        const cam = view.camera;
+        return offsets.some(([ox, oy]) => {
+          tools.hitNdc.set(((x + ox) / view.width) * 2 - 1, -((y + oy) / view.height) * 2 + 1);
+          tools.hitRay.setFromCamera(tools.hitNdc, cam);
+          return tools.hitRay.intersectObject(target, true).length > 0;
+        });
+      };
+    }
 
     // --- Ordres venus des gestes ---------------------------------------------------------
     if (c.pending) {

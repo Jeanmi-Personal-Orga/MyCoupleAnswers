@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Génère les petits sons du compagnon par synthèse (aucun fichier sous licence).
+
+Usage : python3 scripts/generate-sounds.py   → écrit assets/sounds/*.wav
+Mono, 22 050 Hz, 16 bits. Bibliothèque standard uniquement.
+"""
+import math
+import os
+import random
+import struct
+import wave
+
+RATE = 22050
+OUT = os.path.join(os.path.dirname(__file__), '..', 'assets', 'sounds')
+random.seed(42)  # sons identiques à chaque génération
+
+
+def write(name, samples, volume=0.8):
+    peak = max(1e-9, max(abs(s) for s in samples))
+    data = b''.join(struct.pack('<h', int(max(-1, min(1, s / peak * volume)) * 32767)) for s in samples)
+    with wave.open(os.path.join(OUT, f'{name}.wav'), 'wb') as f:
+        f.setnchannels(1)
+        f.setsampwidth(2)
+        f.setframerate(RATE)
+        f.writeframes(data)
+
+
+def env(i, n, attack=0.02, release=0.08):
+    """Enveloppe douce (montée / descente en secondes)."""
+    a, r = int(attack * RATE), int(release * RATE)
+    if i < a:
+        return i / max(1, a)
+    if i > n - r:
+        return max(0.0, (n - i) / max(1, r))
+    return 1.0
+
+
+def tone(freq_fn, duration, harmonics=(1.0, 0.3, 0.1), attack=0.01, release=0.06, vibrato=0.0):
+    n = int(duration * RATE)
+    out, phase = [], 0.0
+    for i in range(n):
+        t = i / RATE
+        f = freq_fn(t / duration) * (1 + vibrato * math.sin(2 * math.pi * 7 * t))
+        phase += 2 * math.pi * f / RATE
+        s = sum(a * math.sin(phase * (k + 1)) for k, a in enumerate(harmonics))
+        out.append(s * env(i, n, attack, release))
+    return out
+
+
+def silence(duration):
+    return [0.0] * int(duration * RATE)
+
+
+def noise(duration, smooth=0.0):
+    """Bruit (smooth proche de 1 = plus sourd)."""
+    out, last = [], 0.0
+    for _ in range(int(duration * RATE)):
+        last = last * smooth + random.uniform(-1, 1) * (1 - smooth)
+        out.append(last)
+    return out
+
+
+def purr():
+    # Ronron en boucle : bruit sourd pulsé à 24 Hz, souffle inspiration/expiration.
+    duration = 1.6
+    base = noise(duration, smooth=0.93)
+    out = []
+    for i, s in enumerate(base):
+        t = i / RATE
+        pulse = 0.55 + 0.45 * math.sin(2 * math.pi * 24 * t)
+        breath = 0.6 + 0.4 * math.sin(2 * math.pi * t / duration - math.pi / 2) ** 2
+        out.append(s * pulse * breath)
+    write('purr', out, volume=0.55)
+
+
+def chirp(name, base, up=1.35):
+    # « Voix » mignonne : deux petites notes qui montent, avec vibrato.
+    a = tone(lambda p: base * (1 + 0.25 * p), 0.12, vibrato=0.02)
+    b = tone(lambda p: base * up * (1 + 0.15 * math.sin(math.pi * p)), 0.16, vibrato=0.03)
+    write(name, a + silence(0.03) + b, volume=0.6)
+
+
+def blub():
+    # Axolotl : bulles qui remontent.
+    bubble = lambda: tone(lambda p: 250 + 900 * p**2, 0.07, harmonics=(1.0,), release=0.03)
+    write('voice-axolotl', bubble() + silence(0.05) + bubble() + silence(0.04) + bubble(), volume=0.6)
+
+
+def crunch():
+    out = []
+    for k in range(3):
+        burst = noise(0.06, smooth=0.3)
+        out += [s * math.exp(-i / (0.012 * RATE)) for i, s in enumerate(burst)] + silence(0.12)
+    write('crunch', out, volume=0.7)
+
+
+def nope():
+    # « mm-mm » : deux notes graves qui descendent.
+    a = tone(lambda p: 330, 0.16, harmonics=(1.0, 0.5, 0.2), attack=0.02)
+    b = tone(lambda p: 260 - 30 * p, 0.2, harmonics=(1.0, 0.5, 0.2), attack=0.02)
+    write('nope', a + silence(0.06) + b, volume=0.5)
+
+
+def pop():
+    write('pop', tone(lambda p: 500 + 1200 * p, 0.05, harmonics=(1.0,), attack=0.002, release=0.03), volume=0.35)
+
+
+def whoosh():
+    base = noise(0.55, smooth=0.6)
+    n = len(base)
+    write('whoosh', [s * math.sin(math.pi * i / n) ** 2 for i, s in enumerate(base)], volume=0.45)
+
+
+if __name__ == '__main__':
+    os.makedirs(OUT, exist_ok=True)
+    purr()
+    chirp('voice-chat', 720)
+    chirp('voice-renard', 900, up=1.5)
+    chirp('voice-lapin', 1150, up=1.2)
+    chirp('voice-panda_roux', 1000, up=1.4)
+    chirp('voice-chien', 420, up=1.25)
+    blub()
+    crunch()
+    nope()
+    pop()
+    whoosh()
+    print('ok :', sorted(os.listdir(OUT)))

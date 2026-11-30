@@ -1,0 +1,85 @@
+import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
+import { useEffect, useRef } from 'react';
+
+import type { PetSpecies } from '@/lib/pet';
+
+// Sons synthétisés par scripts/generate-sounds.py (aucun fichier sous licence).
+const SOUNDS = {
+  purr: require('@/assets/sounds/purr.wav'),
+  crunch: require('@/assets/sounds/crunch.wav'),
+  nope: require('@/assets/sounds/nope.wav'),
+  pop: require('@/assets/sounds/pop.wav'),
+  whoosh: require('@/assets/sounds/whoosh.wav'),
+};
+const VOICES: Record<PetSpecies, number> = {
+  chat: require('@/assets/sounds/voice-chat.wav'),
+  renard: require('@/assets/sounds/voice-renard.wav'),
+  lapin: require('@/assets/sounds/voice-lapin.wav'),
+  panda_roux: require('@/assets/sounds/voice-panda_roux.wav'),
+  chien: require('@/assets/sounds/voice-chien.wav'),
+  axolotl: require('@/assets/sounds/voice-axolotl.wav'),
+};
+
+export type PetSound = keyof typeof SOUNDS | 'voice';
+
+/** Ce que dit chaque animal dans ses bulles. */
+export const VOICE_TEXT: Record<PetSpecies, { hello: string; happy: string; purr: string }> = {
+  chat: { hello: 'Miaou !', happy: 'Miaou ♡', purr: 'Rrrrr…' },
+  renard: { hello: 'Yip yip !', happy: 'Yip ♡', purr: 'Rrr… ♡' },
+  lapin: { hello: 'Pouic !', happy: 'Pouic ♡', purr: '*frétille* ♡' },
+  panda_roux: { hello: 'Hiii !', happy: 'Hii ♡', purr: 'Mmmh… ♡' },
+  chien: { hello: 'Wouf !', happy: 'Wouf wouf ♡', purr: 'Hmmm… ♡' },
+  axolotl: { hello: 'Blub !', happy: 'Blub ♡', purr: 'Blub blub… ♡' },
+};
+
+/**
+ * Petits sons du compagnon. Les lecteurs sont créés une fois par animal et libérés ensuite.
+ * Suit le bouton « silencieux » de l'iPhone.
+ */
+export function usePetSounds(species: PetSpecies, enabled: boolean) {
+  const players = useRef<Partial<Record<PetSound, AudioPlayer>>>({});
+
+  useEffect(() => {
+    const created: Partial<Record<PetSound, AudioPlayer>> = {
+      purr: createAudioPlayer(SOUNDS.purr),
+      crunch: createAudioPlayer(SOUNDS.crunch),
+      nope: createAudioPlayer(SOUNDS.nope),
+      pop: createAudioPlayer(SOUNDS.pop),
+      whoosh: createAudioPlayer(SOUNDS.whoosh),
+      voice: createAudioPlayer(VOICES[species]),
+    };
+    if (created.purr) {
+      created.purr.loop = true;
+      created.purr.volume = 0.8;
+    }
+    players.current = created;
+    return () => {
+      Object.values(created).forEach((p) => p?.remove());
+      players.current = {};
+    };
+  }, [species]);
+
+  // Couper le son arrête aussi un ronron en cours.
+  useEffect(() => {
+    if (!enabled) players.current.purr?.pause();
+  }, [enabled]);
+
+  function play(name: PetSound) {
+    const player = players.current[name];
+    if (!enabled || !player) return;
+    player.seekTo(0).catch(() => {});
+    player.play();
+  }
+
+  function purr(on: boolean) {
+    const player = players.current.purr;
+    if (!player) return;
+    if (on && enabled) {
+      if (!player.playing) player.play();
+    } else if (player.playing) {
+      player.pause();
+    }
+  }
+
+  return { play, purr };
+}
