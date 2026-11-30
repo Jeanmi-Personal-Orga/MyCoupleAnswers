@@ -1,126 +1,399 @@
-import { Ball, Cone, Cylinder, GEO, mat, Ring } from './parts';
+import { useFrame } from '@react-three/fiber/native';
+import { useRef } from 'react';
+import * as THREE from 'three';
 
-/** Couleurs de chaque lieu (fond de la scène et sol). */
-export const PLACES: Record<string, { sky: string; ground: string; rim: string }> = {
-  salon: { sky: '#FBF5EC', ground: '#EFE2CC', rim: '#E3D2B6' },
-  jardin: { sky: '#E6F1DE', ground: '#A9C99A', rim: '#8FB47F' },
-  plage: { sky: '#DDEFF6', ground: '#F1DDB0', rim: '#E5CB93' },
-  nuit: { sky: '#2D3352', ground: '#4C5480', rim: '#3D4470' },
-  noel: { sky: '#EAF1F7', ground: '#FBFDFF', rim: '#DCE7F0' },
+import { Ball, Capsule, Cone, Cylinder, GEO, mat, Ring } from './parts';
+
+type V3 = [number, number, number];
+
+/**
+ * Ambiance de chaque lieu : ciel en dégradé (haut → horizon), sol jusqu'à l'horizon,
+ * brume de la couleur de l'horizon et lumières.
+ */
+type PlaceLook = {
+  skyTop: string;
+  horizon: string;
+  floor: string;
+  /** Zone de jeu (tapis, carré d'herbe…), un peu plus claire que le sol. */
+  patch: string;
+  light: { sky: string; ground: string; hemi: number; sun: string; sunI: number; fill: number };
 };
 
-export function placeColors(id: string) {
+export const PLACES: Record<string, PlaceLook> = {
+  salon: {
+    skyTop: '#F3E4D0',
+    horizon: '#FBF3E6',
+    floor: '#D7B18A',
+    patch: '#EFE2CC',
+    light: { sky: '#FFF6E8', ground: '#D8C3A5', hemi: 1.1, sun: '#FFF1DE', sunI: 1.5, fill: 0.4 },
+  },
+  jardin: {
+    skyTop: '#7FBDE6',
+    horizon: '#E6F3F8',
+    floor: '#93BF7F',
+    patch: '#A8CF94',
+    light: { sky: '#FFFBEA', ground: '#8DB57A', hemi: 1.15, sun: '#FFF3D6', sunI: 1.8, fill: 0.35 },
+  },
+  plage: {
+    skyTop: '#5FB4E3',
+    horizon: '#FCE9CC',
+    floor: '#EFD9A7',
+    patch: '#F4E3BC',
+    light: { sky: '#FFF8EC', ground: '#E8D2A0', hemi: 1.15, sun: '#FFE9C4', sunI: 1.9, fill: 0.35 },
+  },
+  nuit: {
+    skyTop: '#0E1433',
+    horizon: '#3A4678',
+    floor: '#2C3A4E',
+    patch: '#364761',
+    light: { sky: '#B7C6F0', ground: '#3A4A6A', hemi: 1.15, sun: '#E2E8FF', sunI: 1.7, fill: 0.4 },
+  },
+  noel: {
+    skyTop: '#A9C0DA',
+    horizon: '#EEF3F9',
+    floor: '#E9EFF6',
+    patch: '#F6F9FC',
+    light: { sky: '#F4F8FF', ground: '#D9E3EE', hemi: 1.05, sun: '#FFF4E6', sunI: 1.3, fill: 0.45 },
+  },
+};
+
+export function placeLook(id: string): PlaceLook {
   return PLACES[id] ?? PLACES.salon;
 }
 
-/** Sol du lieu (tapis, herbe, sable…) et ses petits détails autour. */
-export function Ground({ id }: { id: string }) {
-  const c = placeColors(id);
+const skyCache = new Map<string, THREE.BufferGeometry>();
+/** Grande sphère vue de l'intérieur, couleurs par sommet : `top` au zénith, `horizon` en bas. */
+function skyGeometry(top: string, horizon: string) {
+  const key = `${top}-${horizon}`;
+  let g = skyCache.get(key);
+  if (!g) {
+    g = new THREE.SphereGeometry(40, 32, 16);
+    const pos = g.getAttribute('position');
+    const a = new THREE.Color(horizon);
+    const b = new THREE.Color(top);
+    const c = new THREE.Color();
+    const colors: number[] = [];
+    for (let i = 0; i < pos.count; i++) {
+      const t = THREE.MathUtils.smoothstep(pos.getY(i) / 40, -0.02, 0.45);
+      c.copy(a).lerp(b, t);
+      colors.push(c.r, c.g, c.b);
+    }
+    g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+    skyCache.set(key, g);
+  }
+  return g;
+}
+
+const skyMaterial = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false });
+
+/** Lumières et brume du lieu (dans le Canvas). */
+export function PlaceLights({ id }: { id: string }) {
+  const { light, horizon } = placeLook(id);
   return (
     <>
-      <mesh geometry={GEO.disc} material={mat(c.rim)} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.002, 0]} scale={1.32} />
-      <mesh geometry={GEO.disc} material={mat(c.ground)} rotation={[-Math.PI / 2, 0, 0]} scale={1.25} />
-      {id === 'jardin' ? <GardenBits /> : null}
-      {id === 'plage' ? <BeachBits /> : null}
-      {id === 'nuit' ? <NightBits /> : null}
-      {id === 'noel' ? <SnowBits /> : null}
+      <fog attach="fog" args={[horizon, id === 'salon' ? 30 : 9, id === 'salon' ? 60 : 26]} />
+      <hemisphereLight args={[light.sky, light.ground, light.hemi]} />
+      <directionalLight position={[2.5, 4, 3]} intensity={light.sunI} color={light.sun} />
+      <directionalLight position={[-3, 2, -2]} intensity={light.fill} color="#DCE6D6" />
     </>
   );
 }
 
-// Points au bord du sol, répartis autour (évite le centre où il se promène).
-function around(n: number, radius: number, offset = 0): [number, number][] {
-  return Array.from({ length: n }, (_, i) => {
-    const a = offset + (i / n) * Math.PI * 2;
-    return [Math.cos(a) * radius, Math.sin(a) * radius];
-  });
-}
-
-function GardenBits() {
-  const flowers = ['#F4A7C0', '#F6CF4E', '#FFFFFF', '#C9A7F4'];
+/** Tout le décor du lieu : ciel, sol, zone de jeu et paysage de fond. */
+export function Backdrop({ id }: { id: string }) {
+  const look = placeLook(id);
   return (
     <>
-      {around(14, 1.12, 0.2).map(([x, z], i) => (
-        <group key={i} position={[x, 0, z]}>
-          <Cone color="#6E9E5E" finish="matte" position={[0, 0.06, 0]} scale={[0.03, 0.12, 0.03]} rotation={[0, 0, 0.2]} />
-          <Cone color="#7FAE6A" finish="matte" position={[0.03, 0.05, 0]} scale={[0.025, 0.1, 0.025]} rotation={[0, 0, -0.3]} />
-          {i % 2 === 0 ? (
-            <Ball color={flowers[i % flowers.length]} finish="matte" position={[0, 0.13, 0]} scale={0.035} />
-          ) : null}
-        </group>
+      <mesh geometry={skyGeometry(look.skyTop, look.horizon)} material={skyMaterial} />
+      {/* sol jusqu'à l'horizon */}
+      <mesh geometry={GEO.disc} material={mat(look.floor)} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.004, 0]} scale={35} />
+      {id === 'salon' ? <Living /> : null}
+      {id === 'jardin' ? <Garden patch={look.patch} /> : null}
+      {id === 'plage' ? <Beach patch={look.patch} /> : null}
+      {id === 'nuit' ? <Night patch={look.patch} /> : null}
+      {id === 'noel' ? <Snow patch={look.patch} /> : null}
+    </>
+  );
+}
+
+function Patch({ color, scale = 1.25 }: { color: string; scale?: number }) {
+  return <mesh geometry={GEO.disc} material={mat(color)} rotation={[-Math.PI / 2, 0, 0]} scale={scale} />;
+}
+
+// Petit nombre pseudo-aléatoire stable (même décor à chaque ouverture).
+function rand(i: number, salt = 1) {
+  const x = Math.sin(i * 127.1 + salt * 311.7) * 43758.5453;
+  return x - Math.floor(x);
+}
+
+/** Salon : parquet, tapis rond à motifs, mur crème avec fenêtre, rideaux et cadre. */
+function Living() {
+  return (
+    <>
+      {/* lames de parquet */}
+      {Array.from({ length: 14 }, (_, i) => (
+        <mesh
+          key={i}
+          geometry={GEO.box}
+          material={mat(i % 2 ? '#CFA77F' : '#DDB893')}
+          position={[-6.5 + i, -0.003, -1]}
+          scale={[0.98, 0.004, 12]}
+        />
       ))}
-    </>
-  );
-}
-
-function BeachBits() {
-  return (
-    <>
-      {/* coquillages et étoile de mer */}
-      <Ball color="#F7D9CF" finish="matte" position={[0.95, 0.02, 0.45]} scale={[0.07, 0.03, 0.06]} />
-      <Ball color="#FBE9E1" finish="matte" position={[-0.9, 0.02, 0.55]} scale={[0.05, 0.025, 0.07]} />
-      <group position={[0.75, 0.015, -0.75]}>
-        {[0, 1, 2, 3, 4].map((i) => (
-          <Cone
-            key={i}
-            color="#E98A5B"
-            finish="matte"
-            rotation={[Math.PI / 2, 0, (i / 5) * Math.PI * 2]}
-            position={[Math.sin((i / 5) * Math.PI * 2) * -0.05, 0, Math.cos((i / 5) * Math.PI * 2) * 0.05]}
-            scale={[0.035, 0.1, 0.012]}
-          />
+      {/* tapis rond : bordure terracotta, motif, centre crème */}
+      <Patch color="#C96F4A" scale={1.32} />
+      <mesh geometry={GEO.disc} material={mat('#F3E6D0')} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]} scale={1.22} />
+      <mesh geometry={GEO.torus} material={mat('#E7C9A6')} rotation={[Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} scale={[0.9, 0.9, 0.05]} />
+      {/* mur */}
+      <mesh geometry={GEO.box} material={mat('#F4E5D2')} position={[0, 2, -3.2]} scale={[18, 4, 0.1]} />
+      <mesh geometry={GEO.box} material={mat('#E6CFB3')} position={[0, 0.35, -3.13]} scale={[18, 0.7, 0.06]} />
+      <mesh geometry={GEO.box} material={mat('#FFFFFF')} position={[0, 0.72, -3.1]} scale={[18, 0.05, 0.08]} />
+      {/* fenêtre */}
+      <group position={[1.3, 1.9, -3.1]}>
+        <mesh geometry={GEO.box} material={mat('#FFFFFF')} scale={[1.5, 1.15, 0.06]} />
+        <mesh geometry={GEO.box} material={mat('#BFE0F2', 1, 'glow')} position={[0, 0, 0.02]} scale={[1.35, 1.0, 0.04]} />
+        <mesh geometry={GEO.box} material={mat('#FFFFFF')} position={[0, 0, 0.05]} scale={[0.05, 1.0, 0.04]} />
+        <mesh geometry={GEO.box} material={mat('#FFFFFF')} position={[0, 0, 0.05]} scale={[1.35, 0.05, 0.04]} />
+        {[-1, 1].map((s) => (
+          <Capsule key={s} color="#C96F4A" finish="matte" position={[s * 0.72, -0.05, 0.12]} scale={[0.14, 0.45, 0.06]} />
         ))}
       </group>
-      {/* vaguelettes au fond */}
-      {around(5, 1.2, Math.PI * 1.25).slice(0, 3).map(([x, z], i) => (
-        <Ball key={i} color="#9FD3E6" finish="gloss" opacity={0.8} position={[x, 0.005, z]} scale={[0.3, 0.01, 0.08]} />
-      ))}
+      {/* cadre avec un cœur */}
+      <group position={[-1.5, 2.0, -3.1]}>
+        <mesh geometry={GEO.box} material={mat('#B9875A')} scale={[0.7, 0.55, 0.05]} />
+        <mesh geometry={GEO.box} material={mat('#FBF5EC')} position={[0, 0, 0.02]} scale={[0.58, 0.44, 0.04]} />
+        <Ball color="#C96F4A" finish="matte" position={[-0.06, 0.03, 0.05]} scale={[0.08, 0.08, 0.02]} />
+        <Ball color="#C96F4A" finish="matte" position={[0.06, 0.03, 0.05]} scale={[0.08, 0.08, 0.02]} />
+        <Cone color="#C96F4A" finish="matte" position={[0, -0.07, 0.05]} scale={[0.13, 0.13, 0.02]} rotation={[0, 0, Math.PI]} />
+      </group>
     </>
   );
 }
 
-function NightBits() {
+function Tree({ at, size = 1 }: { at: V3; size?: number }) {
+  return (
+    <group position={at} scale={size}>
+      <Cylinder color="#8A6343" finish="matte" position={[0, 0.45, 0]} scale={[0.09, 0.9, 0.09]} />
+      <Ball color="#6FA25D" finish="matte" position={[0, 1.15, 0]} scale={[0.5, 0.45, 0.5]} />
+      <Ball color="#7DB06A" finish="matte" position={[0.25, 1.35, 0.1]} scale={0.32} />
+      <Ball color="#649656" finish="matte" position={[-0.25, 1.3, -0.05]} scale={0.34} />
+    </group>
+  );
+}
+
+function Cloud({ at, size = 1 }: { at: V3; size?: number }) {
+  return (
+    <group position={at} scale={size}>
+      <Ball color="#FFFFFF" finish="glow" scale={[0.6, 0.35, 0.3]} />
+      <Ball color="#FFFFFF" finish="glow" position={[0.45, -0.08, 0]} scale={[0.4, 0.26, 0.25]} />
+      <Ball color="#FFFFFF" finish="glow" position={[-0.45, -0.1, 0]} scale={[0.38, 0.22, 0.25]} />
+    </group>
+  );
+}
+
+/** Jardin : herbe, fleurs, collines, arbres, nuages et soleil. */
+function Garden({ patch }: { patch: string }) {
+  const flowers = ['#F4A7C0', '#F6CF4E', '#FFFFFF', '#C9A7F4', '#F08A6A'];
   return (
     <>
-      {/* étoiles et lune dans le fond */}
-      {[
-        [-1.6, 1.9, -2.5],
-        [-0.7, 2.3, -2.5],
-        [0.4, 2.1, -2.5],
-        [1.3, 2.4, -2.5],
-        [1.9, 1.7, -2.5],
-        [-2.1, 1.4, -2.5],
-        [0.9, 1.6, -2.5],
-      ].map((p, i) => (
-        <Ball key={i} color="#FFF6C8" finish="gloss" position={p as [number, number, number]} scale={0.03 + (i % 3) * 0.01} />
+      <Patch color={patch} />
+      {/* collines au loin */}
+      <Ball color="#86B472" finish="matte" position={[-5, -1.4, -9]} scale={[5, 2.6, 2]} />
+      <Ball color="#7AA968" finish="matte" position={[4, -1.6, -10]} scale={[6, 3, 2]} />
+      <Ball color="#8FBD7B" finish="matte" position={[0, -2.2, -12]} scale={[7, 3.2, 2]} />
+      <Tree at={[-2.3, 0, -2.6]} size={1.1} />
+      <Tree at={[2.4, 0, -3.2]} size={1.25} />
+      <Tree at={[-3.4, 0, -4.5]} size={1.3} />
+      {/* haie basse */}
+      {Array.from({ length: 9 }, (_, i) => (
+        <Ball key={i} color={i % 2 ? '#6E9E5E' : '#78A866'} finish="matte" position={[-4 + i, 0.18, -2.1 - rand(i) * 0.3]} scale={[0.55, 0.3, 0.3]} />
       ))}
-      <Ball color="#FFF1B8" finish="matte" position={[-1.4, 2.2, -2.6]} scale={0.22} />
-      {/* lucioles */}
-      {around(6, 1.0, 0.5).map(([x, z], i) => (
-        <Ball key={i} color="#F6E27A" finish="gloss" position={[x, 0.25 + (i % 3) * 0.12, z]} scale={0.018} />
-      ))}
+      {/* fleurs et touffes d'herbe autour */}
+      {Array.from({ length: 26 }, (_, i) => {
+        const a = rand(i, 2) * Math.PI * 2;
+        const r = 1.35 + rand(i, 3) * 0.8;
+        return (
+          <group key={i} position={[Math.cos(a) * r, 0, Math.sin(a) * r * 0.8]}>
+            <Cone color="#6E9E5E" finish="matte" position={[0, 0.06, 0]} scale={[0.03, 0.13, 0.03]} rotation={[0, 0, 0.2]} />
+            <Cone color="#7FAE6A" finish="matte" position={[0.03, 0.05, 0]} scale={[0.025, 0.1, 0.025]} rotation={[0, 0, -0.3]} />
+            {i % 2 === 0 ? <Ball color={flowers[i % flowers.length]} finish="matte" position={[0, 0.14, 0]} scale={0.04} /> : null}
+          </group>
+        );
+      })}
+      <Ball color="#FFE89A" finish="glow" position={[3.2, 3.6, -10]} scale={0.6} />
+      <Cloud at={[-2.2, 2.9, -8]} size={1.1} />
+      <Cloud at={[1.2, 3.4, -9]} size={0.8} />
     </>
   );
 }
 
-function SnowBits() {
+/** Plage : sable, mer avec écume, palmier, parasol et serviette, soleil bas. */
+function Beach({ patch }: { patch: string }) {
   return (
     <>
-      {around(12, 1.15, 0.1).map(([x, z], i) => (
-        <Ball key={i} color="#FFFFFF" finish="matte" position={[x, 0.02, z]} scale={[0.12, 0.05, 0.1]} />
+      <Patch color={patch} />
+      {/* mer jusqu'à l'horizon + écume */}
+      <mesh geometry={GEO.box} material={mat('#4FB0D3', 1, 'gloss')} position={[0, 0.0, -19]} scale={[80, 0.02, 30]} />
+      <mesh geometry={GEO.box} material={mat('#8ED3E6', 1, 'gloss')} position={[0, 0.005, -3.6]} scale={[80, 0.02, 1.2]} />
+      <mesh geometry={GEO.box} material={mat('#FFFFFF')} position={[0, 0.01, -2.95]} scale={[80, 0.02, 0.18]} />
+      {/* palmier */}
+      <group position={[-2.1, 0, -1.8]}>
+        {Array.from({ length: 9 }, (_, i) => (
+          <Ball key={i} color={i % 2 ? '#A97C52' : '#B98B5F'} finish="matte" position={[i * 0.05 + i * i * 0.006, 0.12 + i * 0.2, 0]} scale={[0.11, 0.12, 0.11]} />
+        ))}
+        {Array.from({ length: 6 }, (_, i) => {
+          const a = (i / 6) * Math.PI * 2;
+          return (
+            <Capsule
+              key={i}
+              color={i % 2 ? '#4F9A55' : '#5DAE62'}
+              finish="matte"
+              position={[0.9 + Math.cos(a) * 0.45, 1.85, Math.sin(a) * 0.45]}
+              scale={[0.12, 0.3, 0.03]}
+              rotation={[Math.sin(a) * 1.1, 0, -Math.cos(a) * 1.1]}
+            />
+          );
+        })}
+        <Ball color="#6B4A2B" finish="matte" position={[0.85, 1.75, 0.08]} scale={0.07} />
+      </group>
+      {/* parasol et serviette */}
+      <group position={[2.3, 0, -2.0]} scale={0.8}>
+        <Cylinder color="#FFFFFF" finish="matte" position={[0, 0.6, 0]} scale={[0.025, 1.2, 0.025]} />
+        {Array.from({ length: 8 }, (_, i) => (
+          <Cone
+            key={i}
+            color={i % 2 ? '#FFFFFF' : '#E2574C'}
+            finish="matte"
+            position={[0, 1.25, 0]}
+            scale={[0.75, 0.3, 0.75]}
+            rotation={[0, (i / 8) * Math.PI * 2, 0]}
+          />
+        ))}
+        <mesh geometry={GEO.box} material={mat('#4FA3D9')} position={[-0.3, 0.01, 0.5]} rotation={[0, 0.3, 0]} scale={[0.8, 0.01, 1.4]} />
+      </group>
+      <Ball color="#FFE0A0" finish="glow" position={[-2.5, 1.4, -14]} scale={1} />
+      <Cloud at={[2.5, 3.2, -10]} size={0.9} />
+    </>
+  );
+}
+
+/** Nuit étoilée : ciel profond, lune, étoiles, collines sombres et lucioles qui clignotent. */
+function Night({ patch }: { patch: string }) {
+  return (
+    <>
+      <Patch color={patch} />
+      <Ball color="#1F2A44" finish="matte" position={[-5, -1.5, -9]} scale={[5, 2.6, 2]} />
+      <Ball color="#1A2440" finish="matte" position={[4, -1.7, -10]} scale={[6, 3, 2]} />
+      <Ball color="#FFF4C8" finish="glow" position={[-2.2, 3.4, -10]} scale={0.55} />
+      <Ball color="#FFF4C8" finish="glow" opacity={0.18} position={[-2.2, 3.4, -10.2]} scale={0.95} />
+      {Array.from({ length: 45 }, (_, i) => (
+        <Ball
+          key={i}
+          color={i % 5 === 0 ? '#CFE0FF' : '#FFF8DC'}
+          finish="glow"
+          position={[(rand(i, 4) - 0.5) * 14, 1.6 + rand(i, 5) * 4, -10 - rand(i, 6) * 2]}
+          scale={0.025 + rand(i, 7) * 0.035}
+        />
       ))}
-      {/* cadeaux */}
-      {[
-        [0.95, -0.55, '#D33A3A'],
-        [1.05, -0.3, '#3F7FBF'],
-      ].map(([x, z, color], i) => (
-        <group key={i} position={[x as number, 0.07, z as number]} rotation={[0, 0.4 * i, 0]}>
-          <mesh geometry={GEO.cylinder} material={mat(color as string)} scale={[0.09, 0.14, 0.09]} />
-          <Cylinder color="#F6CF4E" finish="matte" scale={[0.092, 0.03, 0.092]} />
-          <Ball color="#F6CF4E" finish="matte" position={[0, 0.08, 0]} scale={0.03} />
+      <Tree at={[-2.4, 0, -2.8]} size={1.1} />
+      <Tree at={[2.5, 0, -3.4]} size={1.25} />
+      <Fireflies />
+    </>
+  );
+}
+
+/** Lucioles : petites lumières qui flottent et clignotent. */
+function Fireflies() {
+  const group = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    group.current?.children.forEach((child, i) => {
+      child.position.y = 0.35 + rand(i, 8) * 0.8 + Math.sin(t * (0.6 + rand(i, 9)) + i) * 0.12;
+      child.position.x = Math.cos(i * 1.7) * (1.3 + rand(i, 10) * 0.9) + Math.sin(t * 0.4 + i) * 0.1;
+      const s = 0.02 + Math.max(0, Math.sin(t * 2 + i * 1.3)) * 0.025;
+      child.scale.setScalar(s);
+    });
+  });
+  return (
+    <group ref={group}>
+      {Array.from({ length: 14 }, (_, i) => (
+        <Ball key={i} color="#F6E27A" finish="glow" position={[0, 0.5, Math.sin(i * 1.7) * 1.4 - 0.3]} scale={0.03} />
+      ))}
+    </group>
+  );
+}
+
+function SnowyPine({ at, size = 1 }: { at: V3; size?: number }) {
+  return (
+    <group position={at} scale={size}>
+      <Cylinder color="#6B4A2B" finish="matte" position={[0, 0.12, 0]} scale={[0.07, 0.24, 0.07]} />
+      {[0, 1, 2].map((i) => (
+        <group key={i} position={[0, 0.45 + i * 0.32, 0]}>
+          <Cone color="#3E7A4E" finish="matte" scale={[0.55 - i * 0.14, 0.5, 0.55 - i * 0.14]} />
+          <Cone color="#FFFFFF" finish="matte" position={[0, 0.12, 0]} scale={[0.36 - i * 0.1, 0.27, 0.36 - i * 0.1]} />
         </group>
       ))}
+    </group>
+  );
+}
+
+/** Noël sous la neige : sapins enneigés, bonhomme de neige, cadeaux et neige qui tombe. */
+function Snow({ patch }: { patch: string }) {
+  return (
+    <>
+      <Patch color={patch} />
+      <Ball color="#E8EEF6" finish="matte" position={[-5, -1.4, -9]} scale={[5, 2.6, 2]} />
+      <Ball color="#DFE7F1" finish="matte" position={[4, -1.6, -10]} scale={[6, 3, 2]} />
+      <SnowyPine at={[-2.3, 0, -2.5]} size={1.2} />
+      <SnowyPine at={[-3.3, 0, -4]} size={1.5} />
+      <SnowyPine at={[2.6, 0, -3]} size={1.4} />
+      <SnowyPine at={[1.4, 0, -4.6]} size={1.1} />
+      {/* bonhomme de neige */}
+      <group position={[1.9, 0, -1.5]}>
+        <Ball color="#FFFFFF" position={[0, 0.25, 0]} scale={0.27} />
+        <Ball color="#FFFFFF" position={[0, 0.62, 0]} scale={0.19} />
+        <Ball color="#FFFFFF" position={[0, 0.9, 0]} scale={0.13} />
+        <Cone color="#F08A3A" finish="matte" position={[0, 0.9, 0.16]} scale={[0.025, 0.12, 0.025]} rotation={[Math.PI / 2, 0, 0]} />
+        <Ball color="#2B2B33" finish="gloss" position={[-0.045, 0.94, 0.11]} scale={0.018} />
+        <Ball color="#2B2B33" finish="gloss" position={[0.045, 0.94, 0.11]} scale={0.018} />
+        <Ring color="#D33A3A" finish="matte" position={[0, 0.77, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.15, 0.15, 0.4]} />
+        <Cylinder color="#2B2B33" finish="matte" position={[0, 1.05, 0]} scale={[0.11, 0.12, 0.11]} />
+      </group>
+      {/* cadeaux */}
+      {(
+        [
+          [-1.7, -1.4, '#D33A3A'],
+          [-1.45, -1.65, '#3F7FBF'],
+        ] as const
+      ).map(([x, z, color], i) => (
+        <group key={i} position={[x, 0.09, z]} rotation={[0, 0.5 * i, 0]}>
+          <mesh geometry={GEO.cylinder} material={mat(color)} scale={[0.12, 0.18, 0.12]} />
+          <Cylinder color="#F6CF4E" finish="matte" scale={[0.122, 0.04, 0.122]} />
+          <Ball color="#F6CF4E" finish="matte" position={[0, 0.1, 0]} scale={0.035} />
+        </group>
+      ))}
+      <Snowfall />
     </>
+  );
+}
+
+/** Flocons qui tombent doucement en boucle. */
+function Snowfall() {
+  const group = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime;
+    group.current?.children.forEach((child, i) => {
+      const fall = (t * (0.18 + rand(i, 11) * 0.12) + rand(i, 12) * 3) % 3;
+      child.position.y = 3 - fall;
+      child.position.x = (rand(i, 13) - 0.5) * 6 + Math.sin(t * 0.8 + i) * 0.12;
+    });
+  });
+  return (
+    <group ref={group}>
+      {Array.from({ length: 60 }, (_, i) => (
+        <Ball key={i} color="#FFFFFF" finish="glow" position={[0, 2, -0.5 - rand(i, 14) * 3]} scale={0.018 + rand(i, 15) * 0.015} />
+      ))}
+    </group>
   );
 }
 

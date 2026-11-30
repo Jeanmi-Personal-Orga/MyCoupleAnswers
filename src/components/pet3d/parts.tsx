@@ -8,6 +8,8 @@ export const GEO = {
   capsule: new THREE.CapsuleGeometry(1, 1, 16, 32),
   cylinder: new THREE.CylinderGeometry(1, 1, 1, 16),
   disc: new THREE.CircleGeometry(1, 40),
+  /** Boîte de 1 × 1 × 1 (murs, mer, parquet) : `scale` = dimensions. */
+  box: new THREE.BoxGeometry(1, 1, 1),
   /** Anneau (rayon 1, épaisseur 0.14) : colliers, montures, bords de panier. */
   torus: new THREE.TorusGeometry(1, 0.14, 14, 40),
 };
@@ -16,9 +18,10 @@ export const GEO = {
  * Rendu d'une surface :
  * - fur : pelage (mat, avec un léger reflet velouté sur les bords) ;
  * - gloss : yeux, truffe humide (brillant) ;
- * - matte : décor (tapis, panier…).
+ * - matte : décor (tapis, panier…) ;
+ * - glow : lumineux, sans ombre (étoiles, lune, lucioles, soleil).
  */
-export type Finish = 'fur' | 'gloss' | 'matte';
+export type Finish = 'fur' | 'gloss' | 'matte' | 'glow';
 
 const materials = new Map<string, THREE.Material>();
 /** Matériau par couleur / opacité / rendu (mis en cache). */
@@ -27,7 +30,9 @@ export function mat(color: string, opacity = 1, finish: Finish = 'matte'): THREE
   let m = materials.get(key);
   if (!m) {
     const transparent = opacity < 1;
-    if (finish === 'fur') {
+    if (finish === 'glow') {
+      m = new THREE.MeshBasicMaterial({ color, transparent, opacity, fog: false });
+    } else if (finish === 'fur') {
       m = new THREE.MeshPhysicalMaterial({
         color,
         roughness: 0.92,

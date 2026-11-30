@@ -7,7 +7,7 @@ import { DEFAULT_OUTFIT, type Outfit } from '@/lib/progress';
 
 import { CREATURES } from './creatures';
 import { Ball, GEO, mat, PART } from './parts';
-import { BedModel, Decoration, Ground, placeColors } from './place';
+import { Backdrop, BedModel, Decoration, placeLook, PlaceLights } from './place';
 
 export type PetReaction = 'pat' | 'love' | 'eat' | 'refuse' | 'spin' | 'yawn';
 
@@ -137,13 +137,11 @@ export function PetScene(props: {
   const outfit = props.outfit ?? DEFAULT_OUTFIT;
   return (
     <Canvas camera={{ position: [0, 1.35, 4.1], fov: 36 }} style={{ flex: 1 }}>
-      <color attach="background" args={[placeColors(outfit.lieu).sky]} />
-      <hemisphereLight args={['#FFF6E8', '#C9D8C2', 1.1]} />
-      <directionalLight position={[2.5, 4, 3]} intensity={1.6} color="#FFF1DE" />
-      <directionalLight position={[-3, 2, -2]} intensity={0.4} color="#DCE6D6" />
+      <color attach="background" args={[placeLook(outfit.lieu).horizon]} />
+      <PlaceLights id={outfit.lieu} />
       <LookAt />
       {/* sol du lieu, panier, décorations */}
-      <Ground id={outfit.lieu} />
+      <Backdrop id={outfit.lieu} />
       <group position={[BED.x, 0, BED.z]}>
         <BedModel id={outfit.panier} />
       </group>
@@ -736,7 +734,7 @@ function AnimatedCreature({
       {/* ombre douce qui le suit */}
       <mesh
         geometry={GEO.disc}
-        material={mat('#C9B79C', 0.45)}
+        material={mat('#3A2A20', 0.16)}
         rotation={[-Math.PI / 2, 0, 0]}
         position={[0, 0.002, 0]}
         scale={[0.42, 0.72, 1]}
