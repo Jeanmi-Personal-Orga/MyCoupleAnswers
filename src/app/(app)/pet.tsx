@@ -1,13 +1,13 @@
-import { router } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { GaugeBar } from '@/components/pet-card';
+import { MoodHearts } from '@/components/pet-card';
 import { PetPlayground } from '@/components/pet3d/pet-playground';
-import { Body, Card, Screen } from '@/components/ui';
+import { Card, Screen } from '@/components/ui';
 import { usePet } from '@/hooks/use-pet';
 import { useAuth } from '@/lib/auth';
-import { FEED_RULES, moodText, renamePet, speciesInfo } from '@/lib/pet';
+import { chubbyTier, giveTreat, moodText, moodTier, renamePet, speciesInfo, type TreatKind } from '@/lib/pet';
 import { colors, fonts, radius, spacing } from '@/theme';
 
 export default function PetScreen() {
@@ -35,6 +35,12 @@ export default function PetScreen() {
     }
   }
 
+  async function onTreat(kind: TreatKind) {
+    const result = await giveTreat(kind);
+    reload();
+    return result;
+  }
+
   if (!pet || !info) {
     return (
       <Screen style={styles.centered}>
@@ -44,38 +50,69 @@ export default function PetScreen() {
   }
 
   const petName = pet.name || info.label;
-  const sick = pet.state === 'malade';
+  const tier = moodTier(pet);
+  const roundness = chubbyTier(pet.chubby);
 
   return (
     <Screen>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Comment ça marche"
+              hitSlop={12}
+              onPress={() => router.push('/pet-info')}
+              style={styles.infoButton}>
+              <Text style={styles.infoText}>i</Text>
+            </Pressable>
+          ),
+        }}
+      />
       <ScrollView
         contentContainerStyle={styles.scroll}
         keyboardShouldPersistTaps="handled"
         scrollEnabled={!playing}>
-        <PetPlayground species={info.id} mood={pet.state} onInteractionChange={setPlaying} />
-        <View style={styles.hero}>
-          <TextInput
-            value={name ?? pet.name ?? ''}
-            onChangeText={setName}
-            onEndEditing={saveName}
-            placeholder={`Donne-lui un nom (${info.label})`}
-            placeholderTextColor={colors.inkSoft}
-            maxLength={30}
-            returnKeyType="done"
-            style={styles.name}
-          />
-          <Body style={styles.center}>{moodText(pet, petName)}</Body>
-        </View>
+        <PetPlayground
+          species={info.id}
+          mood={tier.id}
+          chubby={pet.chubby}
+          onTreat={onTreat}
+          onInteractionChange={setPlaying}
+        />
+
+        <TextInput
+          value={name ?? pet.name ?? ''}
+          onChangeText={setName}
+          onEndEditing={saveName}
+          placeholder={`Donne-lui un nom (${info.label})`}
+          placeholderTextColor={colors.inkSoft}
+          maxLength={30}
+          returnKeyType="done"
+          style={styles.name}
+        />
 
         <Card>
-          <View style={styles.statRow}>
-            <Text style={styles.statLabel}>Énergie</Text>
-            <Text style={styles.statValue}>{Math.round(pet.gauge)} / 100</Text>
+          <View style={styles.row}>
+            <Text style={styles.label}>Humeur</Text>
+            <Text style={styles.value}>{tier.label}</Text>
           </View>
-          <GaugeBar value={pet.gauge} sick={sick} />
-          <View style={styles.statRow}>
-            <Text style={styles.statLabel}>Série « vous deux »</Text>
-            <Text style={styles.statValue}>⭐ {pet.streak} jour{pet.streak > 1 ? 's' : ''}</Text>
+          <MoodHearts pet={pet} size={22} />
+          <Text style={styles.hint}>{moodText(pet, petName)}</Text>
+        </Card>
+
+        <Card>
+          <View style={styles.row}>
+            <Text style={styles.label}>Rondeur</Text>
+            <Text style={styles.value}>{roundness.label}</Text>
+          </View>
+          <Text style={styles.hint}>{roundness.text}</Text>
+        </Card>
+
+        <Card>
+          <View style={styles.row}>
+            <Text style={styles.label}>Série « vous deux »</Text>
+            <Text style={styles.value}>⭐ {pet.streak} jour{pet.streak > 1 ? 's' : ''}</Text>
           </View>
           <Text style={styles.hint}>
             {pet.both_today
@@ -84,21 +121,9 @@ export default function PetScreen() {
           </Text>
         </Card>
 
-        <Card>
-          <Text style={styles.section}>Comment le nourrir</Text>
-          {FEED_RULES.map((r) => (
-            <View key={r.label} style={styles.rule}>
-              <Text style={styles.ruleText}>
-                {r.emoji} {r.label}
-              </Text>
-              <Text style={styles.points}>+{r.points}</Text>
-            </View>
-          ))}
-          <Text style={styles.hint}>
-            Il perd un peu d’énergie chaque heure (vide en 3 jours environ). À zéro, il tombe malade : il
-            guérit quand vous vous envoyez chacun quelque chose dans la même heure.
-          </Text>
-        </Card>
+        <Pressable onPress={() => router.push('/pet-info')}>
+          <Text style={styles.link}>Comment le rendre heureux ? ⓘ</Text>
+        </Pressable>
       </ScrollView>
     </Screen>
   );
@@ -106,10 +131,9 @@ export default function PetScreen() {
 
 const styles = StyleSheet.create({
   centered: { justifyContent: 'center' },
-  center: { textAlign: 'center' },
   scroll: { gap: spacing.md, paddingBottom: spacing.lg },
-  hero: { alignItems: 'center', gap: spacing.sm },
   name: {
+    alignSelf: 'center',
     fontFamily: fonts.extraBold,
     fontSize: 26,
     color: colors.ink,
@@ -118,14 +142,20 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
     borderBottomWidth: 2,
     borderBottomColor: colors.creamDark,
-    borderRadius: radius.sm,
   },
-  statRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  statLabel: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
-  statValue: { fontFamily: fonts.bold, fontSize: 15, color: colors.terracotta },
+  row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  label: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
+  value: { fontFamily: fonts.bold, fontSize: 15, color: colors.terracotta },
   hint: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
-  section: { fontFamily: fonts.extraBold, fontSize: 17, color: colors.ink },
-  rule: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  ruleText: { fontFamily: fonts.regular, fontSize: 15, color: colors.ink, flex: 1 },
-  points: { fontFamily: fonts.bold, fontSize: 15, color: colors.sage },
+  link: { fontFamily: fonts.bold, fontSize: 15, color: colors.terracotta, textAlign: 'center' },
+  infoButton: {
+    width: 28,
+    height: 28,
+    borderRadius: radius.pill,
+    borderWidth: 2,
+    borderColor: colors.terracotta,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  infoText: { fontFamily: fonts.extraBold, fontSize: 15, color: colors.terracotta },
 });

@@ -74,6 +74,7 @@ export const PART = {
   earLeft: 'pet-ear-left',
   earRight: 'pet-ear-right',
   eyes: 'pet-eyes',
+  tummy: 'pet-tummy',
 } as const;
 
 /** Deux yeux brillants + joues roses, posés à l'avant de la tête (rayon ~0.5). */
@@ -133,10 +134,12 @@ export function Quadruped(props: {
   const legs = props.legs ?? body;
   return (
     <group name={PART.root}>
-      {/* corps */}
-      <Ball color={body} position={[0, 0.52, -0.05]} scale={props.bodyScale ?? [0.42, 0.38, 0.5]} />
-      {/* ventre : bien en avant du corps pour éviter que les surfaces se chevauchent (scintillement) */}
-      <Ball color={belly} position={[0, 0.47, 0.3]} scale={[0.27, 0.25, 0.17]} />
+      {/* corps + ventre : groupe « tummy » que la scène arrondit selon la rondeur */}
+      <group name={PART.tummy} position={[0, 0.52, -0.05]}>
+        <Ball color={body} scale={props.bodyScale ?? [0.42, 0.38, 0.5]} />
+        {/* ventre : bien en avant du corps pour éviter que les surfaces se chevauchent (scintillement) */}
+        <Ball color={belly} position={[0, -0.05, 0.35]} scale={[0.27, 0.25, 0.17]} />
+      </group>
       {/* pattes */}
       {[
         [-0.17, 0.22],

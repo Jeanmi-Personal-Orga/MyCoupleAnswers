@@ -1,0 +1,111 @@
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
+
+import { Card, Screen } from '@/components/ui';
+import { CHUBBY_TIERS, FEED_RULES, MOOD_TIERS, TREAT_RULES } from '@/lib/pet';
+import { colors, fonts, spacing } from '@/theme';
+
+const PLAY = [
+  { emoji: '🫳', label: 'Caresse', text: 'Glisse le doigt sur lui : il ferme les yeux de plaisir.' },
+  { emoji: '👆', label: 'Petite tape', text: 'Touche-le : il saute de joie.' },
+  { emoji: '🤗', label: 'Câlin', text: 'Appuie longtemps sur lui.' },
+  { emoji: '🔄', label: 'Le faire tourner', text: 'Glisse sur les côtés de la scène.' },
+  { emoji: '🍪', label: 'Friandise', text: 'Glisse-la jusqu’à lui. Chacun a sa préférée (entourée) !' },
+];
+
+function range(i: number, mins: number[], max = 100) {
+  const upper = i === 0 ? max : mins[i - 1] - 1;
+  return `${Math.ceil(mins[i])}–${upper}`;
+}
+
+export default function PetInfoScreen() {
+  const moodMins = MOOD_TIERS.filter((t) => t.id !== 'malade').map((t) => Math.ceil(t.min));
+  const chubbyMins = CHUBBY_TIERS.map((t) => t.min);
+
+  return (
+    <Screen>
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <Card>
+          <Text style={styles.section}>Son humeur</Text>
+          <Text style={styles.hint}>
+            Elle va de 0 à 100 et baisse d’environ 1,5 point par heure. Seuls vos vrais échanges la font
+            monter.
+          </Text>
+          {MOOD_TIERS.map((t, i) => (
+            <View key={t.id} style={styles.tier}>
+              <Text style={styles.tierEmoji}>{t.emoji}</Text>
+              <View style={styles.tierText}>
+                <Text style={styles.tierLabel}>
+                  {t.label} <Text style={styles.range}>{t.id === 'malade' ? '0' : range(i, moodMins)}</Text>
+                </Text>
+                <Text style={styles.hint}>{t.behavior}</Text>
+              </View>
+            </View>
+          ))}
+        </Card>
+
+        <Card>
+          <Text style={styles.section}>Ce qui le rend heureux</Text>
+          {FEED_RULES.map((r) => (
+            <View key={r.label} style={styles.rule}>
+              <Text style={styles.ruleText}>
+                {r.emoji} {r.label}
+              </Text>
+              <Text style={styles.points}>+{r.points}</Text>
+            </View>
+          ))}
+        </Card>
+
+        <Card>
+          <Text style={styles.section}>Sa rondeur</Text>
+          <Text style={styles.hint}>
+            Les friandises le font grossir (sans changer son humeur). Il s’affine tout seul d’environ 2 points par
+            heure.
+          </Text>
+          {TREAT_RULES.map((r) => (
+            <View key={r.label} style={styles.rule}>
+              <Text style={styles.ruleText}>
+                {r.emoji} {r.label}
+              </Text>
+              <Text style={styles.points}>+{r.points}</Text>
+            </View>
+          ))}
+          {CHUBBY_TIERS.map((t, i) => (
+            <View key={t.label} style={styles.tierText}>
+              <Text style={styles.tierLabel}>
+                {t.label} <Text style={styles.range}>{range(i, chubbyMins)}</Text>
+              </Text>
+              <Text style={styles.hint}>{t.text}</Text>
+            </View>
+          ))}
+        </Card>
+
+        <Card>
+          <Text style={styles.section}>Jouer avec lui</Text>
+          {PLAY.map((p) => (
+            <View key={p.label} style={styles.tier}>
+              <Text style={styles.tierEmoji}>{p.emoji}</Text>
+              <View style={styles.tierText}>
+                <Text style={styles.tierLabel}>{p.label}</Text>
+                <Text style={styles.hint}>{p.text}</Text>
+              </View>
+            </View>
+          ))}
+        </Card>
+      </ScrollView>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  scroll: { gap: spacing.md, paddingBottom: spacing.lg },
+  section: { fontFamily: fonts.extraBold, fontSize: 18, color: colors.ink },
+  hint: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+  tier: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
+  tierEmoji: { fontSize: 24, width: 32, textAlign: 'center' },
+  tierText: { flex: 1, gap: 2 },
+  tierLabel: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
+  range: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkSoft },
+  rule: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  ruleText: { fontFamily: fonts.regular, fontSize: 15, color: colors.ink, flex: 1 },
+  points: { fontFamily: fonts.bold, fontSize: 15, color: colors.sage },
+});

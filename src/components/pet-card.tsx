@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { moodText, speciesInfo, type PetStatus } from '@/lib/pet';
+import { moodText, moodTier, speciesInfo, type PetStatus } from '@/lib/pet';
 import { colors, fonts, radius, spacing } from '@/theme';
 
 export function PetCard({ pet }: { pet: PetStatus }) {
@@ -37,7 +37,7 @@ export function PetCard({ pet }: { pet: PetStatus }) {
           </Text>
           {pet.streak > 0 ? <Text style={styles.streak}>⭐ {pet.streak}</Text> : null}
         </View>
-        <GaugeBar value={pet.gauge} sick={pet.state === 'malade'} />
+        <MoodHearts pet={pet} size={16} />
         <Text style={styles.sub} numberOfLines={2}>
           {moodText(pet, petName)}
         </Text>
@@ -55,15 +55,22 @@ export function PetAvatar({ emoji, sick, size }: { emoji: string; sick: boolean;
   );
 }
 
-export function GaugeBar({ value, sick }: { value: number; sick: boolean }) {
-  const pct = Math.max(0, Math.min(100, value));
-  const color = sick || pct < 30 ? colors.terracotta : colors.sage;
+/** Humeur en 5 cœurs (un cœur par tranche de 20 points) + l'emoji du palier. */
+export function MoodHearts({ pet, size = 18 }: { pet: Pick<PetStatus, 'gauge' | 'state'>; size?: number }) {
+  const tier = moodTier(pet);
+  const full = pet.state === 'malade' ? 0 : Math.ceil(Math.max(0, Math.min(100, pet.gauge)) / 20);
   return (
     <View
-      style={styles.gauge}
+      style={styles.hearts}
       accessibilityRole="progressbar"
-      accessibilityValue={{ min: 0, max: 100, now: Math.round(pct) }}>
-      <View style={[styles.gaugeFill, { width: `${pct}%`, backgroundColor: color }]} />
+      accessibilityLabel={`Humeur : ${tier.label}`}
+      accessibilityValue={{ min: 0, max: 5, now: full }}>
+      {[0, 1, 2, 3, 4].map((i) => (
+        <Text key={i} style={{ fontSize: size, opacity: i < full ? 1 : 0.35 }}>
+          {i < full ? '💛' : '🤍'}
+        </Text>
+      ))}
+      <Text style={{ fontSize: size }}> {tier.emoji}</Text>
     </View>
   );
 }
@@ -88,6 +95,5 @@ const styles = StyleSheet.create({
   sub: { fontFamily: fonts.regular, fontSize: 14, color: colors.inkSoft },
   streak: { fontFamily: fonts.bold, fontSize: 15, color: colors.terracotta },
   sickBadge: { position: 'absolute', right: -6, bottom: -4 },
-  gauge: { height: 10, borderRadius: radius.pill, backgroundColor: colors.creamDark, overflow: 'hidden' },
-  gaugeFill: { height: '100%', borderRadius: radius.pill },
+  hearts: { flexDirection: 'row', alignItems: 'center', gap: 2 },
 });
