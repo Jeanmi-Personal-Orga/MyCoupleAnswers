@@ -21,7 +21,7 @@ export default function HomeScreen() {
   const { partner, partnerName, inviteCode } = usePartner(coupleId, myId);
   const { item: lastItem, loading } = useLastPartnerItem(coupleId, myId);
   const { question } = useDailyQuestion(coupleId, myId);
-  const { pet } = usePet(coupleId);
+  const { pet, messes } = usePet(coupleId);
 
   // Le widget suit le dernier envoi reçu (à l'ouverture de l'app et en temps réel).
   useEffect(() => {
@@ -46,7 +46,7 @@ export default function HomeScreen() {
           </Card>
         )}
 
-        {pet && partner ? <PetCard pet={pet} /> : null}
+        {pet && partner ? <PetCard pet={pet} messes={messes} /> : null}
 
         {question ? <DailyQuestionCard question={question} partnerName={partnerName} /> : null}
 

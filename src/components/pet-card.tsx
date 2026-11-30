@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { moodText, moodTier, speciesInfo, type PetStatus } from '@/lib/pet';
+import { currentEmotion, moodText, moodTier, speciesInfo, type Mess, type PetStatus } from '@/lib/pet';
 import { colors, fonts, radius, spacing } from '@/theme';
 
-export function PetCard({ pet }: { pet: PetStatus }) {
+export function PetCard({ pet, messes = [] }: { pet: PetStatus; messes?: Mess[] }) {
   const info = speciesInfo(pet.species);
 
   if (!info) {
@@ -24,6 +24,8 @@ export function PetCard({ pet }: { pet: PetStatus }) {
   }
 
   const petName = pet.name || info.label;
+  const emotion = currentEmotion(pet, messes);
+  const showEmotion = messes.length > 0 || emotion.id === 'calin';
   return (
     <Pressable
       accessibilityRole="button"
@@ -39,7 +41,7 @@ export function PetCard({ pet }: { pet: PetStatus }) {
         </View>
         <MoodHearts pet={pet} size={16} />
         <Text style={styles.sub} numberOfLines={2}>
-          {moodText(pet, petName)}
+          {showEmotion ? `${emotion.emoji} ${emotion.label}` : moodText(pet, petName)}
         </Text>
       </View>
     </Pressable>

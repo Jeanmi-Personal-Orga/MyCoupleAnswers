@@ -1,7 +1,7 @@
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Card, Screen } from '@/components/ui';
-import { CHUBBY_TIERS, FEED_RULES, MOOD_TIERS, TREAT_RULES } from '@/lib/pet';
+import { CHUBBY_TIERS, EMOTIONS, FEED_RULES, MOOD_TIERS, TREAT_RULES } from '@/lib/pet';
 import { colors, fonts, spacing } from '@/theme';
 
 const PLAY = [
@@ -79,6 +79,45 @@ export default function PetInfoScreen() {
               <Text style={styles.hint}>{t.text}</Text>
             </View>
           ))}
+        </Card>
+
+        <Card>
+          <Text style={styles.section}>Ses émotions</Text>
+          <Text style={styles.hint}>
+            Elles changent dans la journée et décident de ce qu’il a envie de faire. Il les dit parfois dans une bulle
+            💭.
+          </Text>
+          {Object.entries(EMOTIONS).map(([id, e]) => (
+            <View key={id} style={styles.tier}>
+              <Text style={styles.tierEmoji}>{e.emoji}</Text>
+              <View style={styles.tierText}>
+                <Text style={styles.tierLabel}>{e.label}</Text>
+                <Text style={styles.hint}>{e.text}</Text>
+              </View>
+            </View>
+          ))}
+        </Card>
+
+        <Card>
+          <Text style={styles.section}>Caca, pipi et ménage</Text>
+          <Text style={styles.hint}>
+            Il fait caca toutes les 6 h environ (ou après 3 friandises) et pipi toutes les 4 h, quand l’un de vous le
+            regarde. Les traces restent pour vous deux tant que personne ne nettoie, et ça le gêne.
+          </Text>
+          <View style={styles.tier}>
+            <Text style={styles.tierEmoji}>🛍️</Text>
+            <View style={styles.tierText}>
+              <Text style={styles.tierLabel}>Le caca</Text>
+              <Text style={styles.hint}>Glisse un sac dessus, puis jette le sac plein dans la poubelle 🗑️.</Text>
+            </View>
+          </View>
+          <View style={styles.tier}>
+            <Text style={styles.tierEmoji}>🧹</Text>
+            <View style={styles.tierText}>
+              <Text style={styles.tierLabel}>Le pipi</Text>
+              <Text style={styles.hint}>Glisse le balai sur la flaque.</Text>
+            </View>
+          </View>
         </Card>
 
         <Card>

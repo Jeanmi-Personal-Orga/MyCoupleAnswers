@@ -11,7 +11,7 @@ import {
   type ViewInstance,
 } from 'react-native';
 
-import type { MoodTier, PetSpecies, TreatKind } from '@/lib/pet';
+import { EMOTIONS, type EmotionId, type Mess, type MessKind, type MoodTier, type PetSpecies, type TreatKind } from '@/lib/pet';
 import { colors, fonts, radius, spacing } from '@/theme';
 
 import { createPetControls, PetScene, type PetReaction } from './pet-scene';
@@ -40,6 +40,12 @@ const DOUBLE_TAP_MS = 320;
 const CARESS_HEART_EVERY_PX = 45;
 /** Ronron dans le téléphone : petite vibration douce à ce rythme pendant la caresse. */
 const PURR_HAPTIC_MS = 110;
+/** Distance max (px) entre l'outil lâché et une trace pour la nettoyer. */
+const CLEAN_RADIUS_PX = 55;
+/** Une caresse plus longue que ça compte comme un câlin (partagé). */
+const CUDDLE_MIN_MS = 1500;
+/** Rythme des bulles de pensée. */
+const THOUGHT_EVERY_MS = 25000;
 
 type Heart = { id: number; x: number; y: number; progress: Animated.Value; emoji: string };
 type Bubble = { id: number; text: string; x: number; y: number };
@@ -54,9 +60,18 @@ type Bubble = { id: number; text: string; x: number; y: number };
 export function PetPlayground(props: {
   species: PetSpecies;
   mood: MoodTier['id'];
+  emotion: EmotionId;
   chubby: number;
+  messes: Mess[];
+  needs: { caca: boolean; pipi: boolean };
   /** Donne la friandise côté serveur ; refused = il n'a plus faim. */
   onTreat: (kind: TreatKind) => Promise<{ refused: boolean }>;
+  /** Il a fait ses besoins à cet endroit. */
+  onRelieve: (kind: MessKind, x: number, z: number) => void;
+  /** Nettoie une trace côté serveur. */
+  onClean: (id: string) => Promise<boolean>;
+  /** Une vraie caresse vient d'avoir lieu. */
+  onCuddle: () => void;
   /** Prévient le parent pour bloquer le défilement pendant qu'on joue. */
   onInteractionChange?: (active: boolean) => void;
 }) {
@@ -69,6 +84,25 @@ export function PetPlayground(props: {
   const voice = VOICE_TEXT[props.species];
   const purrTimer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const bubbleId = useRef(0);
+
+  const [bagFull, setBagFull] = useState(false);
+  const bin = useRef<ViewInstance>(null);
+  const binRect = useRef<LayoutRectangle | null>(null);
+  const caressStartedAt = useRef<number | null>(null);
+
+  // Bulles de pensée selon l'émotion du moment (« 💭 Un câlin ? »).
+  useEffect(() => {
+    const thoughts = EMOTIONS[props.emotion].thoughts;
+    const timer = setInterval(() => {
+      const { petScreen, caressing } = controlsRef.current;
+      if (caressing || petScreen.r <= 0) return;
+      const id = ++bubbleId.current;
+      const text = thoughts[Math.floor(Math.random() * thoughts.length)];
+      setBubble({ id, text, x: petScreen.x, y: Math.max(8, petScreen.y - petScreen.r * 1.35) });
+      setTimeout(() => setBubble((b) => (b?.id === id ? null : b)), 2200);
+    }, THOUGHT_EVERY_MS);
+    return () => clearInterval(timer);
+  }, [props.emotion]);
 
   // Quitter l'écran en pleine caresse : on arrête les vibrations du ronron.
   useEffect(() => {
@@ -151,10 +185,14 @@ export function PetPlayground(props: {
     timer: undefined as ReturnType<typeof setTimeout> | undefined,
   });
 
-  function endStageGesture() {
+  function endStageGesture(timestamp?: number) {
     clearTimeout(gesture.current.timer);
     controlsRef.current.caressing = false;
     setPurring(false);
+    if (caressStartedAt.current !== null && timestamp !== undefined && timestamp - caressStartedAt.current > CUDDLE_MIN_MS) {
+      props.onCuddle();
+    }
+    caressStartedAt.current = null;
     props.onInteractionChange?.(false);
   }
 
@@ -225,6 +263,7 @@ export function PetPlayground(props: {
       } else if (isOnPet(locationX, locationY)) {
         // Caresse (seulement si le doigt est vraiment sur lui) : cœurs le long du geste + ronron.
         c.caressing = true;
+        caressStartedAt.current ??= e.nativeEvent.timestamp;
         setPurring(true);
         const r = c.petScreen.r || 1;
         c.caressX = Math.max(-1, Math.min(1, (locationX - c.petScreen.x) / r));
@@ -247,8 +286,8 @@ export function PetPlayground(props: {
     },
     onResponderRelease: (e: GestureResponderEvent) => {
       const g = gesture.current;
-      endStageGesture();
       const { locationX, locationY, timestamp } = e.nativeEvent;
+      endStageGesture(timestamp);
       if (g.mode !== 'pet' || g.moved || g.longPressed || timestamp - g.startTime >= TAP_MAX_MS) return;
       if (timestamp - g.lastTapAt < DOUBLE_TAP_MS) {
         // Double tape : pirouette !
@@ -267,7 +306,7 @@ export function PetPlayground(props: {
         sounds.play('voice');
       }
     },
-    onResponderTerminate: endStageGesture,
+    onResponderTerminate: () => endStageGesture(),
   };
 
   // ---------------------------------------------------------------------------
@@ -309,6 +348,78 @@ export function PetPlayground(props: {
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Ménage : sac à caca → poubelle, balai pour le pipi
+  // ---------------------------------------------------------------------------
+  function messUnder(pageX: number, pageY: number) {
+    const rect = stageRect.current;
+    if (!rect) return null;
+    const x = pageX - rect.x;
+    const y = pageY - rect.y;
+    let best: { id: string; kind: MessKind; d: number } | null = null;
+    for (const m of controlsRef.current.messScreens) {
+      const d = Math.hypot(m.x - x, m.y - y);
+      if (d < CLEAN_RADIUS_PX && (!best || d < best.d)) best = { id: m.id, kind: m.kind, d };
+    }
+    return best;
+  }
+
+  function isOverBin(pageX: number, pageY: number) {
+    const r = binRect.current;
+    return !!r && pageX >= r.x - 10 && pageX <= r.x + r.width + 10 && pageY >= r.y - 10 && pageY <= r.y + r.height + 10;
+  }
+
+  async function applyTool(tool: 'sac' | 'balai', pageX: number, pageY: number): Promise<boolean> {
+    // Sac plein lâché sur la poubelle : on le jette.
+    if (tool === 'sac' && bagFull && isOverBin(pageX, pageY)) {
+      setBagFull(false);
+      sounds.play('trash');
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+      say('Hop, à la poubelle ! ✨');
+      return true;
+    }
+    const mess = messUnder(pageX, pageY);
+    if (!mess) return false;
+    if (tool === 'sac' && mess.kind === 'pipi') {
+      say('Pour le pipi, prends le balai 🧹');
+      return false;
+    }
+    if (tool === 'balai' && mess.kind === 'caca') {
+      say('Pour le caca, prends un sac 🛍️');
+      return false;
+    }
+    if (tool === 'sac' && bagFull) {
+      say('Jette d’abord le sac plein à la poubelle 🗑️');
+      return false;
+    }
+    try {
+      const cleaned = await props.onClean(mess.id);
+      if (!cleaned) return false;
+      sounds.play('swish');
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+      const rect = stageRect.current;
+      if (rect) burst(pageX - rect.x, pageY - rect.y, 4, '✨');
+      if (tool === 'sac') {
+        setBagFull(true);
+        say('Ramassé ! Maintenant, à la poubelle 🗑️');
+      } else {
+        say('Tout propre ✨');
+      }
+      react('pat');
+      speak('Merci ♡');
+      return true;
+    } catch (e) {
+      console.warn('Nettoyage non enregistré', e);
+      say('Oups, réessaie 🙈');
+      return false;
+    }
+  }
+
+  const measureBin = () =>
+    bin.current?.measureInWindow((x, y, width, height) => {
+      binRect.current = { x, y, width, height };
+    });
+
   const measureStage = () =>
     stage.current?.measureInWindow((x, y, width, height) => {
       stageRect.current = { x, y, width, height };
@@ -323,7 +434,20 @@ export function PetPlayground(props: {
   return (
     <View style={styles.wrap}>
       <View ref={stage} style={styles.stage} onLayout={measureStage}>
-        <PetScene species={props.species} mood={props.mood} chubby={props.chubby} controlsRef={controlsRef} />
+        <PetScene
+          species={props.species}
+          mood={props.mood}
+          emotion={props.emotion}
+          chubby={props.chubby}
+          messes={props.messes}
+          needs={props.needs}
+          onRelieve={(kind, x, z) => {
+            props.onRelieve(kind, x, z);
+            sounds.play(kind === 'caca' ? 'plop' : 'swish');
+            speak(kind === 'caca' ? 'Oups… 💩' : 'Oups… 💦');
+          }}
+          controlsRef={controlsRef}
+        />
         {/* calque des gestes (sans enfant) */}
         <View style={StyleSheet.absoluteFill} {...stageHandlers} />
         {/* calque des cœurs : ne capte aucun toucher */}
@@ -377,10 +501,10 @@ export function PetPlayground(props: {
 
       <View style={styles.tray}>
         {tray.map((t) => (
-          <Snack
+          <Draggable
             key={t.emoji}
             emoji={t.emoji}
-            favorite={t.favorite}
+            highlighted={t.favorite}
             onDragStart={() => {
               measureStage();
               props.onInteractionChange?.(true);
@@ -393,15 +517,54 @@ export function PetPlayground(props: {
         ))}
       </View>
       <Text style={styles.hint}>Glisse une friandise jusqu’à lui (ça le fait grossir 🍪)</Text>
+
+      <View style={styles.tray}>
+        <Draggable
+          emoji={bagFull ? '💩' : '🛍️'}
+          highlighted={bagFull}
+          onDragStart={() => {
+            measureStage();
+            measureBin();
+            props.onInteractionChange?.(true);
+          }}
+          onDrop={(x, y) => {
+            props.onInteractionChange?.(false);
+            return applyTool('sac', x, y);
+          }}
+        />
+        <Draggable
+          emoji="🧹"
+          highlighted={false}
+          onDragStart={() => {
+            measureStage();
+            props.onInteractionChange?.(true);
+          }}
+          onDrop={(x, y) => {
+            props.onInteractionChange?.(false);
+            return applyTool('balai', x, y);
+          }}
+        />
+        <View ref={bin} style={[styles.snack, styles.bin, bagFull && styles.binActive]} onLayout={measureBin}>
+          <Text style={styles.snackEmoji}>🗑️</Text>
+        </View>
+      </View>
+      <Text style={styles.hint}>
+        {bagFull
+          ? 'Sac plein : glisse-le dans la poubelle 🗑️'
+          : props.messes.length > 0
+            ? 'Un petit accident ! Sac 🛍️ pour le caca, balai 🧹 pour le pipi'
+            : 'Sac 🛍️ pour le caca, balai 🧹 pour le pipi'}
+      </Text>
     </View>
   );
 }
 
-function Snack(props: {
+/** Objet du plateau qu'on glisse dans la scène (friandise, sac, balai). */
+function Draggable(props: {
   emoji: string;
-  favorite: boolean;
+  highlighted: boolean;
   onDragStart: () => void;
-  /** Résout true si la friandise a été mangée. */
+  /** Résout true si l'objet a servi (mangé, ramassé, jeté…). */
   onDrop: (pageX: number, pageY: number) => Promise<boolean>;
 }) {
   const [position] = useState(() => new Animated.ValueXY());
@@ -433,7 +596,7 @@ function Snack(props: {
     onResponderRelease: (e: GestureResponderEvent) => {
       props.onDrop(e.nativeEvent.pageX, e.nativeEvent.pageY).then((eaten) => {
         if (!eaten) return springBack();
-        // Mangée : elle disparaît, puis une nouvelle revient dans le plateau.
+        // A servi : il disparaît, puis revient dans le plateau.
         Animated.timing(scale, { toValue: 0, duration: 250, useNativeDriver: true }).start(() => {
           position.setValue({ x: 0, y: 0 });
           Animated.spring(scale, { toValue: 1, useNativeDriver: true }).start();
@@ -451,7 +614,7 @@ function Snack(props: {
       {...handlers}
       style={[
         styles.snack,
-        props.favorite && styles.snackFavorite,
+        props.highlighted && styles.snackFavorite,
         { transform: [{ translateX: position.x }, { translateY: position.y }, { scale }] },
       ]}>
       <Text style={styles.snackEmoji}>{props.emoji}</Text>
@@ -524,4 +687,6 @@ const styles = StyleSheet.create({
   },
   snackFavorite: { borderWidth: 2, borderColor: colors.terracotta },
   snackEmoji: { fontSize: 30 },
+  bin: { backgroundColor: colors.creamDark },
+  binActive: { borderWidth: 2, borderColor: colors.sage, transform: [{ scale: 1.08 }] },
 });

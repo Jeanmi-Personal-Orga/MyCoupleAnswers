@@ -2,11 +2,11 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber/native';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 
-import type { MoodTier, PetSpecies } from '@/lib/pet';
+import type { EmotionId, Mess, MessKind, MoodTier, PetSpecies } from '@/lib/pet';
 import { colors } from '@/theme';
 
 import { CREATURES } from './creatures';
-import { GEO, mat, PART } from './parts';
+import { Ball, GEO, mat, PART } from './parts';
 
 export type PetReaction = 'pat' | 'love' | 'eat' | 'refuse' | 'spin';
 
@@ -30,15 +30,29 @@ export type PetControls = {
    * avec une petite tolérance. Fourni par la scène dès la première image.
    */
   hitTest: ((x: number, y: number) => boolean) | null;
+  /** Où sont les traces à l'écran (px), pour les nettoyer avec le sac ou le balai. */
+  messScreens: { id: string; kind: MessKind; x: number; y: number }[];
 };
 
 export function createPetControls(): PetControls {
-  return { caressing: false, caressX: 0, pending: null, callTo: null, petScreen: { x: 0, y: 0, r: 0 }, hitTest: null };
+  return { caressing: false, caressX: 0, pending: null, callTo: null, petScreen: { x: 0, y: 0, r: 0 }, hitTest: null, messScreens: [] };
 }
 
 const REACTION_DURATION: Record<PetReaction, number> = { pat: 0.9, love: 1.6, eat: 1.5, refuse: 1.1, spin: 1.0 };
 
-type Behavior = 'idle' | 'walk' | 'run' | 'look' | 'sit' | 'sniff' | 'sleep' | 'zoomies' | 'dance' | 'attend';
+type Behavior =
+  | 'idle'
+  | 'walk'
+  | 'run'
+  | 'look'
+  | 'sit'
+  | 'sniff'
+  | 'sleep'
+  | 'zoomies'
+  | 'dance'
+  | 'attend'
+  | 'approach'
+  | 'squat';
 type CaressVariant = 'lean' | 'wiggle' | 'melt' | 'paw' | 'purr';
 const CARESS_VARIANTS: CaressVariant[] = ['lean', 'wiggle', 'melt', 'paw', 'purr'];
 
@@ -49,6 +63,15 @@ const WISHES: Record<MoodTier['id'], Partial<Record<Behavior, number>>> = {
   creux: { walk: 25, sniff: 35, sit: 25, look: 15 },
   affame: { sit: 50, sniff: 30, walk: 20 },
   malade: { sleep: 75, sit: 25 },
+};
+/** Envies selon l'émotion du moment (prioritaires sur l'humeur, sauf maladie). */
+const EMOTION_WISHES: Partial<Record<EmotionId, Partial<Record<Behavior, number>>>> = {
+  endormi: { sleep: 65, sit: 20, look: 15 },
+  gene: { look: 30, sit: 30, walk: 40 },
+  calin: { approach: 55, attend: 20, sit: 25 },
+  joueur: { walk: 35, zoomies: 18, dance: 17, look: 15, sit: 15 },
+  curieux: { sniff: 35, look: 35, walk: 30 },
+  paresseux: { sit: 45, sleep: 25, look: 20, walk: 10 },
 };
 const WALK_SPEED: Record<MoodTier['id'], number> = { anges: 0.6, content: 0.45, creux: 0.4, affame: 0.25, malade: 0.15 };
 /** Il reste sur son tapis. */
@@ -85,8 +108,15 @@ function lerpAngle(from: number, to: number, k: number) {
 export function PetScene(props: {
   species: PetSpecies;
   mood: MoodTier['id'];
+  emotion: EmotionId;
   /** Rondeur 0–100 (friandises). */
   chubby: number;
+  /** Traces à nettoyer. */
+  messes: Mess[];
+  /** C'est le moment de faire caca / pipi. */
+  needs: { caca: boolean; pipi: boolean };
+  /** Appelé quand il a fini de faire ses besoins, avec l'endroit. */
+  onRelieve: (kind: MessKind, x: number, z: number) => void;
   controlsRef: RefObject<PetControls>;
 }) {
   return (
@@ -98,8 +128,38 @@ export function PetScene(props: {
       <LookAt />
       {/* tapis */}
       <mesh geometry={GEO.disc} material={mat('#EFE2CC')} rotation={[-Math.PI / 2, 0, 0]} scale={1.25} />
+      {props.messes.map((m) =>
+        m.kind === 'caca' ? (
+          <Poop key={m.id} x={Number(m.x)} z={Number(m.z)} />
+        ) : (
+          <Puddle key={m.id} x={Number(m.x)} z={Number(m.z)} />
+        ),
+      )}
       <AnimatedCreature {...props} />
     </Canvas>
+  );
+}
+
+/** Petit caca tout rond (trois boules qui tournent). */
+export function Poop({ x, z }: { x: number; z: number }) {
+  const brown = '#7A4B2A';
+  return (
+    <group position={[x, 0, z]} scale={0.9}>
+      <Ball color={brown} position={[0, 0.05, 0]} scale={[0.11, 0.06, 0.11]} />
+      <Ball color={brown} position={[0.01, 0.11, 0]} scale={[0.08, 0.05, 0.08]} />
+      <Ball color={brown} position={[0, 0.16, 0.01]} scale={[0.05, 0.04, 0.05]} />
+      <Ball color="#8E5A35" position={[0.005, 0.2, 0.01]} scale={[0.02, 0.03, 0.02]} />
+    </group>
+  );
+}
+
+/** Flaque de pipi (deux disques jaunes translucides). */
+export function Puddle({ x, z }: { x: number; z: number }) {
+  return (
+    <group position={[x, 0.004, z]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh geometry={GEO.disc} material={mat('#E6B820', 0.8)} scale={[0.24, 0.16, 1]} />
+      <mesh geometry={GEO.disc} material={mat('#E6B820', 0.8)} position={[0.13, 0.07, 0.001]} scale={0.11} />
+    </group>
   );
 }
 
@@ -111,7 +171,16 @@ function LookAt() {
   return null;
 }
 
-function AnimatedCreature({ species, mood, chubby, controlsRef }: Parameters<typeof PetScene>[0]) {
+function AnimatedCreature({
+  species,
+  mood,
+  emotion,
+  chubby,
+  messes,
+  needs,
+  onRelieve,
+  controlsRef,
+}: Parameters<typeof PetScene>[0]) {
   const mover = useRef<THREE.Group>(null);
   const body = useRef<THREE.Group>(null);
   const reaction = useRef<{ kind: PetReaction; start: number } | null>(null);
@@ -127,6 +196,9 @@ function AnimatedCreature({ species, mood, chubby, controlsRef }: Parameters<typ
     caressVariant: 'lean' as CaressVariant,
     variantUntil: 0,
     caressStart: -1,
+    /** Besoin en cours (accroupi) et ceux déjà faits tant que la base ne l'a pas noté. */
+    squatKind: null as MessKind | null,
+    relieved: { caca: false, pipi: false } as Record<MessKind, boolean>,
   });
   const [tools] = useState(() => ({
     vec: new THREE.Vector3(),
@@ -214,12 +286,38 @@ function AnimatedCreature({ species, mood, chubby, controlsRef }: Parameters<typ
 
     // --- Ce qu'il a envie de faire --------------------------------------------------------
     const busy = c.caressing || reaction.current !== null;
+    // Besoins satisfaits côté base : on peut de nouveau en avoir.
+    if (!needs.caca) b.relieved.caca = false;
+    if (!needs.pipi) b.relieved.pipi = false;
+    if (b.behavior === 'squat' && t > b.until && b.squatKind) {
+      // Fini : la trace apparaît juste derrière lui.
+      const back = 0.28;
+      const x = m.position.x - Math.sin(b.heading) * back;
+      const z = m.position.z - Math.cos(b.heading) * back;
+      b.relieved[b.squatKind] = true;
+      onRelieve(b.squatKind, Math.round(x * 1000) / 1000, Math.round(z * 1000) / 1000);
+      b.squatKind = null;
+      b.behavior = 'walk';
+      randomSpot(m.position, b.target);
+      b.until = t + 5;
+    }
     if (!busy && t > b.until) {
-      const next = pickWeighted(WISHES[mood]);
+      const wantsPoop = needs.caca && !b.relieved.caca;
+      const wantsPee = needs.pipi && !b.relieved.pipi;
+      const wishes = mood === 'malade' ? WISHES.malade : (EMOTION_WISHES[emotion] ?? WISHES[mood]);
+      const next: Behavior =
+        (wantsPoop || wantsPee) && Math.random() < 0.5 ? 'squat' : pickWeighted(wishes);
       b.behavior = next;
       b.started = t;
       b.speed = WALK_SPEED[mood];
-      if (next === 'walk') {
+      if (next === 'squat') {
+        b.squatKind = wantsPoop ? 'caca' : 'pipi';
+        b.until = t + 2.4;
+      } else if (next === 'approach') {
+        // Il vient vers toi (devant, près de la caméra).
+        b.target.set((Math.random() - 0.5) * 0.3, 0, 0.55);
+        b.until = t + 6;
+      } else if (next === 'walk') {
         randomSpot(m.position, b.target);
         b.until = t + 7;
       } else if (next === 'zoomies') b.until = t + 2.6;
@@ -236,7 +334,7 @@ function AnimatedCreature({ species, mood, chubby, controlsRef }: Parameters<typ
     const faceCamera = busy || b.behavior === 'attend';
     if (faceCamera) {
       desiredHeading = Math.atan2(camera.position.x - m.position.x, camera.position.z - m.position.z);
-    } else if (b.behavior === 'walk' || b.behavior === 'run' || b.behavior === 'zoomies') {
+    } else if (b.behavior === 'walk' || b.behavior === 'run' || b.behavior === 'zoomies' || b.behavior === 'approach') {
       if (b.behavior === 'zoomies') {
         const a = (t - b.started) * 2.6;
         b.target.set(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55);
@@ -257,6 +355,10 @@ function AnimatedCreature({ species, mood, chubby, controlsRef }: Parameters<typ
           moving = true;
           stride = speed;
         }
+      } else if (b.behavior === 'approach') {
+        // Arrivé devant toi : il te regarde en attendant un câlin.
+        b.behavior = 'attend';
+        b.until = t + 3;
       } else if (b.behavior !== 'zoomies') {
         b.behavior = 'look';
         b.until = t + 1.5 + Math.random() * 2;
@@ -273,6 +375,17 @@ function AnimatedCreature({ species, mood, chubby, controlsRef }: Parameters<typ
       y: ((1 - tools.vec.y) / 2) * size.height,
       r: size.width * 0.2 * (4.1 / depth),
     };
+
+    // Traces à l'écran (pour le sac et le balai).
+    c.messScreens = messes.map((mess) => {
+      tools.vec.set(Number(mess.x), 0.05, Number(mess.z)).project(camera);
+      return {
+        id: mess.id,
+        kind: mess.kind,
+        x: ((tools.vec.x + 1) / 2) * size.width,
+        y: ((1 - tools.vec.y) / 2) * size.height,
+      };
+    });
 
     // --- Animation du corps ---------------------------------------------------------------
     const root = part(PART.root);
@@ -369,6 +482,20 @@ function AnimatedCreature({ species, mood, chubby, controlsRef }: Parameters<typ
         case 'attend':
           if (head) head.rotation.x = -0.1;
           break;
+        case 'squat': {
+          // accroupi, queue levée, petit frisson d'effort
+          const tremble = Math.sin(t * 38) * 0.01;
+          if (root) {
+            root.rotation.x = -0.32;
+            root.position.y = -0.06 + tremble;
+          }
+          if (bl) bl.rotation.x = -1.0;
+          if (br) br.rotation.x = -1.0;
+          if (tail) tail.rotation.set(-0.9, 0, 0);
+          eyes?.scale.set(1, 0.3, 1);
+          if (head) head.rotation.x = -0.05;
+          break;
+        }
         default:
           break;
       }

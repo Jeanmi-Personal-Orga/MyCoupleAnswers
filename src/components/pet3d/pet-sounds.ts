@@ -10,6 +10,9 @@ const SOUNDS = {
   nope: require('@/assets/sounds/nope.wav'),
   pop: require('@/assets/sounds/pop.wav'),
   whoosh: require('@/assets/sounds/whoosh.wav'),
+  plop: require('@/assets/sounds/plop.wav'),
+  swish: require('@/assets/sounds/swish.wav'),
+  trash: require('@/assets/sounds/trash.wav'),
 };
 const VOICES: Record<PetSpecies, number> = {
   chat: require('@/assets/sounds/voice-chat.wav'),
@@ -46,6 +49,9 @@ export function usePetSounds(species: PetSpecies, enabled: boolean) {
       nope: createAudioPlayer(SOUNDS.nope),
       pop: createAudioPlayer(SOUNDS.pop),
       whoosh: createAudioPlayer(SOUNDS.whoosh),
+      plop: createAudioPlayer(SOUNDS.plop),
+      swish: createAudioPlayer(SOUNDS.swish),
+      trash: createAudioPlayer(SOUNDS.trash),
       voice: createAudioPlayer(VOICES[species]),
     };
     if (created.purr) {

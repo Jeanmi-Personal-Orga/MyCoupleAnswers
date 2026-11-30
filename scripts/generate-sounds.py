@@ -111,6 +111,29 @@ def whoosh():
     write('whoosh', [s * math.sin(math.pi * i / n) ** 2 for i, s in enumerate(base)], volume=0.45)
 
 
+def plop():
+    # Caca : petit « plop » grave qui descend.
+    write('plop', tone(lambda p: 220 - 140 * p, 0.18, harmonics=(1.0, 0.4), attack=0.003, release=0.1), volume=0.7)
+
+
+def swish():
+    # Coup de balai : souffle bref.
+    base = noise(0.35, smooth=0.75)
+    n = len(base)
+    write('swish', [s * math.sin(math.pi * i / n) ** 3 for i, s in enumerate(base)], volume=0.5)
+
+
+def trash():
+    # Poubelle : « clong » métallique qui s'éteint.
+    n = int(0.5 * RATE)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        s = math.sin(2 * math.pi * 640 * t) + 0.6 * math.sin(2 * math.pi * 1270 * t) + 0.3 * math.sin(2 * math.pi * 2110 * t)
+        out.append(s * math.exp(-t * 9) * env(i, n, 0.002, 0.05))
+    write('trash', out, volume=0.5)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     purr()
@@ -124,4 +147,7 @@ if __name__ == '__main__':
     nope()
     pop()
     whoosh()
+    plop()
+    swish()
+    trash()
     print('ok :', sorted(os.listdir(OUT)))

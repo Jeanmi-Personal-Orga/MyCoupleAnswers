@@ -1,5 +1,5 @@
 import { router, Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { MoodHearts } from '@/components/pet-card';
@@ -7,12 +7,26 @@ import { PetPlayground } from '@/components/pet3d/pet-playground';
 import { Card, Screen } from '@/components/ui';
 import { usePet } from '@/hooks/use-pet';
 import { useAuth } from '@/lib/auth';
-import { chubbyTier, giveTreat, moodText, moodTier, renamePet, speciesInfo, type TreatKind } from '@/lib/pet';
+import {
+  chubbyTier,
+  cleanMess,
+  currentEmotion,
+  giveTreat,
+  moodText,
+  moodTier,
+  petCuddled,
+  relieve,
+  renamePet,
+  speciesInfo,
+  type MessKind,
+  type TreatKind,
+} from '@/lib/pet';
 import { colors, fonts, radius, spacing } from '@/theme';
 
 export default function PetScreen() {
   const { profile } = useAuth();
-  const { pet, loading, reload } = usePet(profile?.couple_id);
+  const { pet, messes, loading, reload } = usePet(profile?.couple_id);
+  const lastCuddleSaved = useRef(0);
   const [name, setName] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const info = speciesInfo(pet?.species);
@@ -41,6 +55,30 @@ export default function PetScreen() {
     return result;
   }
 
+  async function onRelieve(kind: MessKind, x: number, z: number) {
+    try {
+      await relieve(kind, x, z);
+    } catch (e) {
+      console.warn('Besoin non enregistré', e);
+    }
+    reload();
+  }
+
+  async function onClean(id: string) {
+    const cleaned = await cleanMess(id);
+    reload();
+    return cleaned;
+  }
+
+  // Un câlin compte au plus une fois par minute (« il réclame des câlins » se calme pour les deux).
+  function onCuddle() {
+    if (Date.now() - lastCuddleSaved.current < 60_000) return;
+    lastCuddleSaved.current = Date.now();
+    petCuddled()
+      .then(reload)
+      .catch((e) => console.warn('Câlin non enregistré', e));
+  }
+
   if (!pet || !info) {
     return (
       <Screen style={styles.centered}>
@@ -52,6 +90,7 @@ export default function PetScreen() {
   const petName = pet.name || info.label;
   const tier = moodTier(pet);
   const roundness = chubbyTier(pet.chubby);
+  const emotion = currentEmotion(pet, messes);
 
   return (
     <Screen>
@@ -76,8 +115,14 @@ export default function PetScreen() {
         <PetPlayground
           species={info.id}
           mood={tier.id}
+          emotion={emotion.id}
           chubby={pet.chubby}
+          messes={messes}
+          needs={{ caca: pet.poop_due, pipi: pet.pee_due }}
           onTreat={onTreat}
+          onRelieve={onRelieve}
+          onClean={onClean}
+          onCuddle={onCuddle}
           onInteractionChange={setPlaying}
         />
 
@@ -91,6 +136,16 @@ export default function PetScreen() {
           returnKeyType="done"
           style={styles.name}
         />
+
+        <Card>
+          <View style={styles.row}>
+            <Text style={styles.label}>Émotion du moment</Text>
+            <Text style={styles.value}>
+              {emotion.emoji} {emotion.label}
+            </Text>
+          </View>
+          <Text style={styles.hint}>{emotion.text}</Text>
+        </Card>
 
         <Card>
           <View style={styles.row}>
