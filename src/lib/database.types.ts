@@ -123,14 +123,14 @@ isOneToOne: false
                   ]
                 },"pet": {
                   Row: {
-                    "couple_id": string,"gauge": number,"last_both_day": string | null,"last_fed_at": string,"name": string | null,"species": Database["public"]['Enums']["pet_species"] | null,"stage": number,"state": Database["public"]['Enums']["pet_state"],"streak": number,"updated_at": string
+                    "chubby": number,"chubby_at": string,"couple_id": string,"gauge": number,"last_both_day": string | null,"last_fed_at": string,"name": string | null,"species": Database["public"]['Enums']["pet_species"] | null,"stage": number,"state": Database["public"]['Enums']["pet_state"],"streak": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "couple_id": string,"gauge"?: number,"last_both_day"?: string | null,"last_fed_at"?: string,"name"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"updated_at"?: string
+                    "chubby"?: number,"chubby_at"?: string,"couple_id": string,"gauge"?: number,"last_both_day"?: string | null,"last_fed_at"?: string,"name"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "couple_id"?: string,"gauge"?: number,"last_both_day"?: string | null,"last_fed_at"?: string,"name"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"updated_at"?: string
+                    "chubby"?: number,"chubby_at"?: string,"couple_id"?: string,"gauge"?: number,"last_both_day"?: string | null,"last_fed_at"?: string,"name"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -245,7 +245,12 @@ isOneToOne: false
                            },
 "get_pet":
 { Args: Record<PropertyKey, never>; Returns: {
-              "both_today": boolean,"gauge": number,"i_break_ties": boolean,"my_vote": Database["public"]['Enums']["pet_species"],"name": string,"partner_vote": Database["public"]['Enums']["pet_species"],"species": Database["public"]['Enums']["pet_species"],"stage": number,"state": Database["public"]['Enums']["pet_state"],"streak": number
+              "both_today": boolean,"chubby": number,"gauge": number,"i_break_ties": boolean,"my_vote": Database["public"]['Enums']["pet_species"],"name": string,"partner_vote": Database["public"]['Enums']["pet_species"],"species": Database["public"]['Enums']["pet_species"],"stage": number,"state": Database["public"]['Enums']["pet_state"],"streak": number
+            }[]
+                           },
+"give_treat":
+{ Args: { "kind": Database["public"]['Enums']["treat_kind"] }; Returns: {
+              "chubby": number,"refused": boolean
             }[]
                            },
 "has_answered":
@@ -275,7 +280,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "item_type": "photo"|"note"|"music","pet_species": "chat"|"renard"|"lapin"|"panda_roux"|"chien"|"axolotl","pet_state": "content"|"affame"|"malade"
+            "item_type": "photo"|"note"|"music","pet_species": "chat"|"renard"|"lapin"|"panda_roux"|"chien"|"axolotl","pet_state": "content"|"affame"|"malade","treat_kind": "sucre"|"fruit"|"favori"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -395,7 +400,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "item_type": ["photo", "note", "music"],"pet_species": ["chat", "renard", "lapin", "panda_roux", "chien", "axolotl"],"pet_state": ["content", "affame", "malade"]
+            "item_type": ["photo", "note", "music"],"pet_species": ["chat", "renard", "lapin", "panda_roux", "chien", "axolotl"],"pet_state": ["content", "affame", "malade"],"treat_kind": ["sucre", "fruit", "favori"]
           }
         }
 } as const
