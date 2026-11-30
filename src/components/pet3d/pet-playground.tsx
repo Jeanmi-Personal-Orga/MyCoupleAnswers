@@ -58,7 +58,27 @@ const SNORE_EVERY_MS = 5500;
 const EFFORT = { pat: 1, spin: 3, call: 2 };
 
 type Heart = { id: number; x: number; y: number; progress: Animated.Value; emoji: string };
-type Bubble = { id: number; text: string; x: number; y: number };
+/** Bulle de BD : `left` = bord gauche (gardée dans la scène), `tail` = position de la pointe sous lui. */
+type Bubble = { id: number; text: string; left: number; bottom: number; tail: number; align: 'flex-start' | 'center' | 'flex-end' };
+/** Largeur max d'une bulle ; elle s'adapte au texte (jusqu'à 3 lignes). */
+const BUBBLE_W = 230;
+/** Hauteur réservée au-dessus du point d'ancrage pour qu'une bulle de 3 lignes tienne. */
+const BUBBLE_ROOM = 110;
+
+/** Place la bulle au-dessus de sa tête sans sortir de la scène (largeur `stageW`). */
+function placeBubble(id: number, text: string, pet: { x: number; y: number; r: number }, stageW: number): Bubble {
+  const x = pet.x;
+  const left = Math.min(Math.max(8, x - BUBBLE_W / 2), Math.max(8, stageW - BUBBLE_W - 8));
+  const align = x - BUBBLE_W / 2 < 8 ? 'flex-start' : x + BUBBLE_W / 2 > stageW - 8 ? 'flex-end' : 'center';
+  const tail = Math.min(Math.max(16, x - left - 6), BUBBLE_W - 28);
+  const bottom = Math.max(BUBBLE_ROOM - 30, pet.y - pet.r * 1.35);
+  return { id, text, left, bottom, tail, align };
+}
+
+/** Durée d'affichage : plus longue pour un texte long. */
+function bubbleMs(text: string, minMs: number) {
+  return Math.max(minMs, 900 + text.length * 55);
+}
 
 /**
  * Le compagnon en 3D, avec qui on joue :
@@ -105,6 +125,8 @@ export function PetPlayground(props: {
   const voice = VOICE_TEXT[props.species];
   const purrTimer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const bubbleId = useRef(0);
+  /** Largeur de la scène (pour garder les bulles dedans). */
+  const stageWidth = useRef(360);
 
   const [bagFull, setBagFull] = useState(false);
   const bin = useRef<ViewInstance>(null);
@@ -122,8 +144,8 @@ export function PetPlayground(props: {
       if (caressing || petScreen.r <= 0) return;
       const id = ++bubbleId.current;
       const text = thoughts[Math.floor(Math.random() * thoughts.length)];
-      setBubble({ id, text, x: petScreen.x, y: Math.max(8, petScreen.y - petScreen.r * 1.35) });
-      setTimeout(() => setBubble((b) => (b?.id === id ? null : b)), 2200);
+      setBubble(placeBubble(id, text, petScreen, stageWidth.current));
+      setTimeout(() => setBubble((b) => (b?.id === id ? null : b)), bubbleMs(text, 2200));
     }, THOUGHT_EVERY_MS);
     return () => clearInterval(timer);
   }, [props.emotion]);
@@ -193,10 +215,10 @@ export function PetPlayground(props: {
 
   /** Bulle de BD au-dessus de sa tête (« Miaou ! », « Rrrrr… »…). */
   function speak(text: string) {
-    const { petScreen } = controlsRef.current;
     const id = ++bubbleId.current;
-    setBubble({ id, text, x: petScreen.x, y: Math.max(8, petScreen.y - petScreen.r * 1.35) });
-    setTimeout(() => setBubble((b) => (b?.id === id ? null : b)), 1500);
+    const stageW = stageWidth.current;
+    setBubble(placeBubble(id, text, controlsRef.current.petScreen, stageW));
+    setTimeout(() => setBubble((b) => (b?.id === id ? null : b)), bubbleMs(text, 1500));
   }
 
   /** Ronron : son en boucle + petites vibrations douces dans le téléphone. */
@@ -268,6 +290,7 @@ export function PetPlayground(props: {
     onResponderTerminationRequest: () => false,
     onLayout: (e: { nativeEvent: { layout: LayoutRectangle } }) => {
       gesture.current.width = e.nativeEvent.layout.width;
+      stageWidth.current = e.nativeEvent.layout.width;
       gesture.current.height = e.nativeEvent.layout.height;
     },
     onResponderGrant: (e: GestureResponderEvent) => {
@@ -563,11 +586,15 @@ export function PetPlayground(props: {
             </Animated.Text>
           ))}
           {bubble ? (
-            <View style={[styles.bubble, { left: bubble.x - 70, top: bubble.y - 30 }]}>
-              <Text style={styles.bubbleText} numberOfLines={1}>
-                {bubble.text}
-              </Text>
-              <View style={styles.bubbleTail} />
+            <View
+              pointerEvents="none"
+              style={[styles.bubbleRoom, { left: bubble.left, top: bubble.bottom - BUBBLE_ROOM, alignItems: bubble.align }]}>
+              <View style={styles.bubble}>
+                <Text style={styles.bubbleText} numberOfLines={3}>
+                  {bubble.text}
+                </Text>
+              </View>
+              <View style={[styles.bubbleTail, { left: bubble.tail }]} />
             </View>
           ) : null}
           {toast ? (
@@ -728,9 +755,15 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.xs,
   },
   toastText: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
-  bubble: {
+  bubbleRoom: {
     position: 'absolute',
-    width: 140,
+    width: BUBBLE_W,
+    height: BUBBLE_ROOM,
+    justifyContent: 'flex-end',
+  },
+  bubble: {
+    maxWidth: BUBBLE_W,
+    minWidth: 44,
     alignItems: 'center',
     backgroundColor: colors.white,
     borderRadius: radius.md,
@@ -741,7 +774,7 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     shadowOffset: { width: 0, height: 2 },
   },
-  bubbleText: { fontFamily: fonts.extraBold, fontSize: 15, color: colors.ink },
+  bubbleText: { fontFamily: fonts.extraBold, fontSize: 15, lineHeight: 20, color: colors.ink, textAlign: 'center' },
   bubbleTail: {
     position: 'absolute',
     bottom: -6,
