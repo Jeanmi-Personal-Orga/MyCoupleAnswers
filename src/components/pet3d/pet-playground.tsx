@@ -33,6 +33,7 @@ const SNACKS: { emoji: string; kind: TreatKind }[] = [
 const TAP_MAX_MS = 250;
 const LONG_PRESS_MS = 500;
 const MOVE_THRESHOLD = 6;
+const DOUBLE_TAP_MS = 320;
 /** Distance parcourue sous le doigt entre deux cœurs pendant une caresse. */
 const CARESS_HEART_EVERY_PX = 45;
 
@@ -40,9 +41,9 @@ type Heart = { id: number; x: number; y: number; progress: Animated.Value; emoji
 
 /**
  * Le compagnon en 3D, avec qui on joue :
- * - caresser : glisser le doigt sur lui ;
- * - le faire tourner : glisser sur les côtés de la scène ;
- * - câlin : appui long ; petite tape : toucher bref ;
+ * - il vit sa vie (se promène, s'assoit, renifle, dort…) ;
+ * - caresser : glisser le doigt sur lui ; tape ; double tape = pirouette ; appui long = câlin ;
+ * - l'appeler : toucher le sol (il suit le doigt) ;
  * - friandise : la glisser jusqu'à lui (le fait grossir, n'affecte pas son humeur).
  */
 export function PetPlayground(props: {
@@ -92,18 +93,19 @@ export function PetPlayground(props: {
   // ---------------------------------------------------------------------------
   // Gestes sur la scène. Le calque des gestes n'a pas d'enfant : locationX/Y sont
   // donc toujours relatifs à la scène (les cœurs sont dans un calque à part).
+  // Sur lui : tape, double tape (pirouette), caresse, appui long (câlin).
+  // Sur le sol : on l'appelle, il vient (et suit le doigt).
   // ---------------------------------------------------------------------------
   const gesture = useRef({
-    mode: 'none' as 'none' | 'caress' | 'rotate',
+    mode: 'none' as 'none' | 'pet' | 'call',
     width: 1,
     height: 1,
     startTime: 0,
     startX: 0,
     startY: 0,
-    startRot: 0,
     lastX: 0,
     lastY: 0,
-    lastTime: 0,
+    lastTapAt: -1000,
     travelled: 0,
     moved: false,
     longPressed: false,
@@ -113,14 +115,22 @@ export function PetPlayground(props: {
 
   function endStageGesture() {
     clearTimeout(gesture.current.timer);
-    controlsRef.current.dragging = false;
     controlsRef.current.caressing = false;
     props.onInteractionChange?.(false);
   }
 
-  /** L'animal occupe le centre de la scène : c'est là qu'on le caresse. */
-  function isOnPet(x: number, y: number, width: number, height: number) {
-    return Math.abs(x - width / 2) < width * 0.24 && y > height * 0.12 && y < height * 0.9;
+  /** Est-ce qu'on touche l'animal (là où il se trouve en ce moment) ? */
+  function isOnPet(x: number, y: number) {
+    const { petScreen } = controlsRef.current;
+    if (petScreen.r <= 0) return false;
+    const dx = (x - petScreen.x) / petScreen.r;
+    const dy = (y - petScreen.y) / (petScreen.r * 1.5);
+    return dx * dx + dy * dy < 1;
+  }
+
+  function callTo(x: number, y: number) {
+    const g = gesture.current;
+    controlsRef.current.callTo = { x: (x / g.width) * 2 - 1, y: -(y / g.height) * 2 + 1 };
   }
 
   const stageHandlers = {
@@ -135,21 +145,23 @@ export function PetPlayground(props: {
       const g = gesture.current;
       const { locationX, locationY, timestamp } = e.nativeEvent;
       Object.assign(g, {
-        mode: isOnPet(locationX, locationY, g.width, g.height) ? 'caress' : 'rotate',
+        mode: isOnPet(locationX, locationY) ? 'pet' : 'call',
         startTime: timestamp,
         startX: locationX,
         startY: locationY,
         lastX: locationX,
         lastY: locationY,
-        lastTime: timestamp,
-        startRot: controlsRef.current.rotY,
         travelled: 0,
         moved: false,
         longPressed: false,
         purred: false,
       });
-      controlsRef.current.velY = 0;
       props.onInteractionChange?.(true);
+      if (g.mode === 'call') {
+        callTo(locationX, locationY);
+        say('Viens ! 🐾');
+        return;
+      }
       g.timer = setTimeout(() => {
         if (g.moved) return;
         g.longPressed = true;
@@ -162,24 +174,21 @@ export function PetPlayground(props: {
     onResponderMove: (e: GestureResponderEvent) => {
       const g = gesture.current;
       const c = controlsRef.current;
-      const { locationX, locationY, timestamp } = e.nativeEvent;
-      const dx = locationX - g.startX;
-      const dy = locationY - g.startY;
-      if (!g.moved && Math.hypot(dx, dy) > MOVE_THRESHOLD) {
+      const { locationX, locationY } = e.nativeEvent;
+      if (!g.moved && Math.hypot(locationX - g.startX, locationY - g.startY) > MOVE_THRESHOLD) {
         g.moved = true;
         clearTimeout(g.timer);
-        if (g.mode === 'rotate') c.dragging = true;
-        else c.caressing = true;
+        if (g.mode === 'pet') c.caressing = true;
       }
       if (!g.moved) return;
 
-      if (g.mode === 'rotate') {
-        const vx = (locationX - g.lastX) / Math.max(1, timestamp - g.lastTime); // px/ms
-        c.rotY = g.startRot + dx * 0.012;
-        c.tilt = Math.max(-0.3, Math.min(0.3, dy * 0.003));
-        c.velY = vx * 9;
+      if (g.mode === 'call') {
+        // Il suit le doigt sur le sol.
+        callTo(locationX, locationY);
       } else {
         // Caresse : un cœur et une petite vibration régulièrement le long du geste.
+        const r = c.petScreen.r || 1;
+        c.caressX = Math.max(-1, Math.min(1, (locationX - c.petScreen.x) / r));
         g.travelled += Math.hypot(locationX - g.lastX, locationY - g.lastY);
         if (g.travelled >= CARESS_HEART_EVERY_PX) {
           g.travelled = 0;
@@ -193,15 +202,24 @@ export function PetPlayground(props: {
       }
       g.lastX = locationX;
       g.lastY = locationY;
-      g.lastTime = timestamp;
     },
     onResponderRelease: (e: GestureResponderEvent) => {
       const g = gesture.current;
       endStageGesture();
-      if (!g.moved && !g.longPressed && e.nativeEvent.timestamp - g.startTime < TAP_MAX_MS) {
+      const { locationX, locationY, timestamp } = e.nativeEvent;
+      if (g.mode !== 'pet' || g.moved || g.longPressed || timestamp - g.startTime >= TAP_MAX_MS) return;
+      if (timestamp - g.lastTapAt < DOUBLE_TAP_MS) {
+        // Double tape : pirouette !
+        g.lastTapAt = -1000;
+        react('spin');
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+        burst(locationX, locationY, 5, '✨');
+        say('Pirouette ! 🌀');
+      } else {
+        g.lastTapAt = timestamp;
         react('pat');
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-        burst(e.nativeEvent.locationX, e.nativeEvent.locationY, 3);
+        burst(locationX, locationY, 3);
       }
     },
     onResponderTerminate: endStageGesture,
@@ -287,7 +305,7 @@ export function PetPlayground(props: {
       </View>
 
       <Text style={styles.hint}>
-        Caresse-le du doigt · glisse sur les côtés pour le faire tourner · appui long pour un câlin
+        Caresse-le du doigt · double-tape pour une pirouette · touche le sol pour l’appeler
       </Text>
 
       <View style={styles.tray}>

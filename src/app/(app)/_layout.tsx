@@ -36,7 +36,8 @@ export default function AppLayout() {
       <Stack.Screen name="send" options={{ headerShown: true, title: 'Envoyer', headerBackTitle: 'Accueil' }} />
       <Stack.Screen
         name="pet"
-        options={{ headerShown: true, title: 'Votre compagnon', headerBackTitle: 'Accueil' }}
+        // Pas de balayage « retour » : on joue avec le doigt dans la scène ; on sort par « Accueil ».
+        options={{ headerShown: true, title: 'Votre compagnon', headerBackTitle: 'Accueil', gestureEnabled: false }}
       />
       <Stack.Screen
         name="pet-info"

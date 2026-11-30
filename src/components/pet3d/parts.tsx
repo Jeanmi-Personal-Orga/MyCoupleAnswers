@@ -75,6 +75,10 @@ export const PART = {
   earRight: 'pet-ear-right',
   eyes: 'pet-eyes',
   tummy: 'pet-tummy',
+  legFrontLeft: 'pet-leg-fl',
+  legFrontRight: 'pet-leg-fr',
+  legBackLeft: 'pet-leg-bl',
+  legBackRight: 'pet-leg-br',
 } as const;
 
 /** Deux yeux brillants + joues roses, posés à l'avant de la tête (rayon ~0.5). */
@@ -140,14 +144,18 @@ export function Quadruped(props: {
         {/* ventre : bien en avant du corps pour éviter que les surfaces se chevauchent (scintillement) */}
         <Ball color={belly} position={[0, -0.05, 0.35]} scale={[0.27, 0.25, 0.17]} />
       </group>
-      {/* pattes */}
-      {[
-        [-0.17, 0.22],
-        [0.17, 0.22],
-        [-0.17, -0.24],
-        [0.17, -0.24],
-      ].map(([x, z]) => (
-        <Capsule key={`${x}${z}`} color={legs} position={[x, 0.16, z]} scale={[0.1, 0.08, 0.1]} />
+      {/* pattes : articulées à la hanche (y = 0.3) pour marcher, s'asseoir, lever la patte */}
+      {(
+        [
+          [PART.legFrontLeft, -0.17, 0.22],
+          [PART.legFrontRight, 0.17, 0.22],
+          [PART.legBackLeft, -0.17, -0.24],
+          [PART.legBackRight, 0.17, -0.24],
+        ] as const
+      ).map(([name, x, z]) => (
+        <group key={name} name={name} position={[x, 0.3, z]}>
+          <Capsule color={legs} position={[0, -0.14, 0]} scale={[0.1, 0.08, 0.1]} />
+        </group>
       ))}
       {/* queue */}
       <group name={PART.tail} position={[0, 0.55, -0.5]}>

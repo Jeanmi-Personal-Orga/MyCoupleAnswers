@@ -5,11 +5,13 @@ import { CHUBBY_TIERS, FEED_RULES, MOOD_TIERS, TREAT_RULES } from '@/lib/pet';
 import { colors, fonts, spacing } from '@/theme';
 
 const PLAY = [
-  { emoji: '🫳', label: 'Caresse', text: 'Glisse le doigt sur lui : il ferme les yeux de plaisir.' },
+  { emoji: '🫳', label: 'Caresse', text: 'Glisse le doigt sur lui : il se penche vers ta main, se trémousse, fond de plaisir, lève la patte ou ronronne. Après une longue caresse, il fait parfois une pirouette.' },
   { emoji: '👆', label: 'Petite tape', text: 'Touche-le : il saute de joie.' },
+  { emoji: '🌀', label: 'Pirouette', text: 'Double-tape sur lui.' },
   { emoji: '🤗', label: 'Câlin', text: 'Appuie longtemps sur lui.' },
-  { emoji: '🔄', label: 'Le faire tourner', text: 'Glisse sur les côtés de la scène.' },
+  { emoji: '🐾', label: 'L’appeler', text: 'Touche le sol : il vient vers toi et suit ton doigt.' },
   { emoji: '🍪', label: 'Friandise', text: 'Glisse-la jusqu’à lui. Chacun a sa préférée (entourée) !' },
+  { emoji: '🌿', label: 'Sa vie', text: 'Le reste du temps, il se promène, s’assoit, regarde autour de lui et renifle. Aux anges, il court et danse ; malade, il dort.' },
 ];
 
 function range(i: number, mins: number[], max = 100) {
