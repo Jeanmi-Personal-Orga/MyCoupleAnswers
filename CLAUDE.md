@@ -100,6 +100,9 @@ supabase/dev/       scripts DEV : faux partenaire « Test 💛 » (créer, envoy
 - Tant qu'il n'y a pas de compte Apple Developer payant, le couple utilise l'app dans **Expo Go**, chargée depuis
   EAS Update (branche `main`, runtime `exposdk:58.0.0` via `runtimeVersion.policy = "sdkVersion"`).
 - Publier une nouvelle version : `npm run publish:go -- --message "…"` (variables EAS `production`).
+- Lien stable (suit la dernière publication, canal `main`) :
+  `exp://u.expo.dev/ac08c36c-cca0-4ba7-b132-4b641b2e7575?channel-name=main&runtime-version=exposdk:58.0.0`
+  (un lien `exp://u.expo.dev/update/<groupId>` reste figé sur une publication).
 - Expo Go n'ouvre une app publiée que pour son propriétaire ou les membres de son organisation : le projet doit
   appartenir à une organisation dont les deux sont membres.
 - Quand Expo Go passe à un nouveau SDK, l'app ne s'ouvre plus : mettre à niveau le SDK puis republier.
