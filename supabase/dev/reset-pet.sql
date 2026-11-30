@@ -7,3 +7,4 @@ set species = null, name = null, gauge = 100, state = 'content', stage = 1, chub
 select couple_id, species, gauge, streak from public.pet;
 delete from public.pet_messes;
 update public.pet set last_poop_at = now(), last_pee_at = now(), treats_since_poop = 0, last_cuddle_at = null;
+update public.pet set tiredness = 20, tired_at = now(), nap_until = null;
