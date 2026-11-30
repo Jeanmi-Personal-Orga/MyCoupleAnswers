@@ -39,23 +39,17 @@ export type Database = {
                   ]
                 },"achievements_claimed": {
                   Row: {
-                    "claimed_at": string,"claimed_by": string | null,"code": string,"couple_id": string
+                    "claimed_at": string,"code": string,"couple_id": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "claimed_at"?: string,"claimed_by"?: string | null,"code": string,"couple_id": string
+                    "claimed_at"?: string,"code": string,"couple_id": string,"user_id": string
                   }
                   Update: {
-                    "claimed_at"?: string,"claimed_by"?: string | null,"code"?: string,"couple_id"?: string
+                    "claimed_at"?: string,"code"?: string,"couple_id"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
-      foreignKeyName: "achievements_claimed_claimed_by_fkey"
-      columns: ["claimed_by"]
-isOneToOne: false
-      referencedRelation: "profiles"
-      referencedColumns: ["id"]
-    },{
       foreignKeyName: "achievements_claimed_code_fkey"
       columns: ["code"]
 isOneToOne: false
@@ -66,6 +60,12 @@ isOneToOne: false
       columns: ["couple_id"]
 isOneToOne: false
       referencedRelation: "couples"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "achievements_claimed_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -117,14 +117,14 @@ isOneToOne: false
                   ]
                 },"couple_stats": {
                   Row: {
-                    "count": number,"couple_id": string,"kind": Database["public"]['Enums']["event_kind"]
+                    "count": number,"couple_id": string,"kind": Database["public"]['Enums']["event_kind"],"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "count"?: number,"couple_id": string,"kind": Database["public"]['Enums']["event_kind"]
+                    "count"?: number,"couple_id": string,"kind": Database["public"]['Enums']["event_kind"],"user_id": string
                   }
                   Update: {
-                    "count"?: number,"couple_id"?: string,"kind"?: Database["public"]['Enums']["event_kind"]
+                    "count"?: number,"couple_id"?: string,"kind"?: Database["public"]['Enums']["event_kind"],"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -132,6 +132,12 @@ isOneToOne: false
       columns: ["couple_id"]
 isOneToOne: false
       referencedRelation: "couples"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "couple_stats_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -151,14 +157,14 @@ isOneToOne: false
                   ]
                 },"daily_challenges": {
                   Row: {
-                    "claimed_at": string | null,"completed_at": string | null,"couple_id": string,"day": string,"id": number,"kind": Database["public"]['Enums']["event_kind"],"progress": number,"reward": number,"target": number
+                    "claimed_at": string | null,"completed_at": string | null,"couple_id": string,"day": string,"id": number,"kind": Database["public"]['Enums']["event_kind"],"progress": number,"reward": number,"target": number,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "claimed_at"?: string | null,"completed_at"?: string | null,"couple_id": string,"day": string,"id"?: never,"kind": Database["public"]['Enums']["event_kind"],"progress"?: number,"reward": number,"target": number
+                    "claimed_at"?: string | null,"completed_at"?: string | null,"couple_id": string,"day": string,"id"?: never,"kind": Database["public"]['Enums']["event_kind"],"progress"?: number,"reward": number,"target": number,"user_id": string
                   }
                   Update: {
-                    "claimed_at"?: string | null,"completed_at"?: string | null,"couple_id"?: string,"day"?: string,"id"?: never,"kind"?: Database["public"]['Enums']["event_kind"],"progress"?: number,"reward"?: number,"target"?: number
+                    "claimed_at"?: string | null,"completed_at"?: string | null,"couple_id"?: string,"day"?: string,"id"?: never,"kind"?: Database["public"]['Enums']["event_kind"],"progress"?: number,"reward"?: number,"target"?: number,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -173,6 +179,12 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "challenge_defs"
       referencedColumns: ["kind"]
+    },{
+      foreignKeyName: "daily_challenges_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
     }
                   ]
                 },"daily_questions": {
@@ -493,7 +505,8 @@ isOneToOne: true
 "kind": Database["public"]['Enums']["event_kind"],
 "progress": number,
 "reward": number,
-"target": number
+"target": number,
+"user_id": string
             }[]
                           SetofOptions: {
         from: "*"
@@ -568,7 +581,7 @@ isOneToOne: true
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "record_event":
-{ Args: { "cid": string,"k": Database["public"]['Enums']["event_kind"],"n"?: number }; Returns: undefined
+{ Args: { "cid": string,"k": Database["public"]['Enums']["event_kind"],"n"?: number,"uid": string }; Returns: undefined
                            },
 "rename_pet":
 { Args: { "new_name": string }; Returns: undefined
