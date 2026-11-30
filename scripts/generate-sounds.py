@@ -134,6 +134,18 @@ def trash():
     write('trash', out, volume=0.5)
 
 
+def grr():
+    # Grognement : bruit sourd modulé rapidement, qui monte puis retombe.
+    base = noise(0.6, smooth=0.9)
+    n = len(base)
+    out = []
+    for i, s in enumerate(base):
+        t = i / RATE
+        rumble = 0.5 + 0.5 * math.sin(2 * math.pi * 55 * t)
+        out.append(s * rumble * math.sin(math.pi * i / n) ** 0.7)
+    write('grr', out, volume=0.6)
+
+
 if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     purr()
@@ -150,4 +162,5 @@ if __name__ == '__main__':
     plop()
     swish()
     trash()
+    grr()
     print('ok :', sorted(os.listdir(OUT)))

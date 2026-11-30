@@ -181,9 +181,11 @@ export async function petCuddled() {
 
 export type EmotionId =
   | 'malade'
+  | 'colere'
   | 'endormi'
   | 'gene'
   | 'affame'
+  | 'triste'
   | 'calin'
   | 'joueur'
   | 'curieux'
@@ -194,9 +196,21 @@ export type Emotion = { id: EmotionId; emoji: string; label: string; text: strin
 
 export const EMOTIONS: Record<EmotionId, Omit<Emotion, 'id'>> = {
   malade: { emoji: '🤒', label: 'Malade', text: 'Il a besoin de vous deux dans la même heure.', thoughts: ['💭 Je me sens pas bien…', '💭 Vous deux…'] },
+  colere: {
+    emoji: '😠',
+    label: 'En colère',
+    text: 'Le ménage n’est pas fait depuis longtemps, ou on l’a trop embêté. Il boude : caresse-le pour le calmer.',
+    thoughts: ['💢 Grrr…', '💭 Hmpf !', '💭 Je boude.'],
+  },
   endormi: { emoji: '😴', label: 'Il a sommeil', text: 'C’est la nuit : il dort beaucoup.', thoughts: ['💤 Zzz…', '💭 Encore 5 minutes…'] },
   gene: { emoji: '🤢', label: 'Gêné', text: 'Il y a des petits accidents à nettoyer.', thoughts: ['💭 Beurk, ça sent…', '💭 Un petit coup de balai ?'] },
   affame: { emoji: '🥺', label: 'Il a faim', text: 'Envoyez-vous quelque chose pour le nourrir.', thoughts: ['💭 J’ai faim…', '💭 Un petit mot ?'] },
+  triste: {
+    emoji: '😢',
+    label: 'Triste',
+    text: 'Vous ne vous êtes pas beaucoup parlé ces derniers temps : vos échanges lui manquent.',
+    thoughts: ['💭 Vous me manquez…', '💭 Personne ne m’écrit…', '💭 Un petit mot ?'],
+  },
   calin: { emoji: '🥰', label: 'Il réclame des câlins', text: 'Pas de caresse depuis un moment : il vient vers toi.', thoughts: ['💭 Un câlin ?', '💭 Caresse-moi !'] },
   joueur: { emoji: '🤸', label: 'Joueur', text: 'Humeur du jour : il court et danse partout.', thoughts: ['💭 On joue ?', '💭 Attrape-moi !'] },
   curieux: { emoji: '🔍', label: 'Curieux', text: 'Humeur du jour : il renifle et observe tout.', thoughts: ['💭 Qu’est-ce que c’est ?', '💭 Ça sent bon par ici…'] },
@@ -206,6 +220,8 @@ export const EMOTIONS: Record<EmotionId, Omit<Emotion, 'id'>> = {
 
 /** Sans caresse depuis ce temps, il réclame des câlins. */
 const CUDDLE_AFTER_MS = 6 * 60 * 60 * 1000;
+/** Une trace pas nettoyée depuis ce temps le met en colère. */
+const ANGRY_MESS_MS = 8 * 60 * 60 * 1000;
 const DAY_PERSONALITIES: EmotionId[] = ['joueur', 'curieux', 'paresseux', 'heureux'];
 
 /** Humeur du jour : la même pour les deux (dépend de la date). */
@@ -216,14 +232,21 @@ function personalityOfTheDay(now: Date): EmotionId {
   return DAY_PERSONALITIES[hash % DAY_PERSONALITIES.length];
 }
 
-/** Émotion du moment, par ordre de priorité. */
-export function currentEmotion(pet: PetStatus, messes: Mess[], now = new Date()): Emotion {
+/**
+ * Émotion du moment, par ordre de priorité.
+ * `annoyed` : on vient de trop l'embêter (colère passagère, propre à ce téléphone).
+ */
+export function currentEmotion(pet: PetStatus, messes: Mess[], now = new Date(), annoyed = false): Emotion {
   const pick = (id: EmotionId): Emotion => ({ id, ...EMOTIONS[id] });
   const hour = now.getHours();
+  const oldestMess = Math.min(...messes.map((m) => new Date(m.created_at).getTime()), Infinity);
   if (pet.state === 'malade') return pick('malade');
+  if (annoyed || now.getTime() - oldestMess > ANGRY_MESS_MS) return pick('colere');
   if (hour >= 22 || hour < 7) return pick('endormi');
   if (messes.length > 0) return pick('gene');
   if (pet.state === 'affame') return pick('affame');
+  // Plus de série « vous deux », personne aujourd'hui, et son humeur baisse : vous lui manquez.
+  if (pet.streak === 0 && !pet.both_today && pet.gauge < 60) return pick('triste');
   const lastCuddle = pet.last_cuddle_at ? new Date(pet.last_cuddle_at).getTime() : 0;
   if (now.getTime() - lastCuddle > CUDDLE_AFTER_MS) return pick('calin');
   return pick(personalityOfTheDay(now));

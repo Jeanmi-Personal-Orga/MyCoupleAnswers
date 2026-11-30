@@ -25,7 +25,7 @@ export function PetCard({ pet, messes = [] }: { pet: PetStatus; messes?: Mess[] 
 
   const petName = pet.name || info.label;
   const emotion = currentEmotion(pet, messes);
-  const showEmotion = messes.length > 0 || emotion.id === 'calin';
+  const showEmotion = ['gene', 'colere', 'calin', 'triste'].includes(emotion.id);
   return (
     <Pressable
       accessibilityRole="button"

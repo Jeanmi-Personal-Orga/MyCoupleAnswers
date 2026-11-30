@@ -46,6 +46,11 @@ const CLEAN_RADIUS_PX = 55;
 const CUDDLE_MIN_MS = 1500;
 /** Rythme des bulles de pensée. */
 const THOUGHT_EVERY_MS = 25000;
+/** Tant de tapes en si peu de temps : il se fâche. */
+const POKES_TO_ANNOY = 5;
+const POKE_WINDOW_MS = 4000;
+/** Caresse qui calme sa colère. */
+const CALM_DOWN_MS = 2000;
 
 type Heart = { id: number; x: number; y: number; progress: Animated.Value; emoji: string };
 type Bubble = { id: number; text: string; x: number; y: number };
@@ -72,6 +77,11 @@ export function PetPlayground(props: {
   onClean: (id: string) => Promise<boolean>;
   /** Une vraie caresse vient d'avoir lieu. */
   onCuddle: () => void;
+  /** On l'a trop embêté (tapes répétées) / une caresse l'a calmé. */
+  onAnnoyed: () => void;
+  onCalmed: () => void;
+  /** Sa colère vient-elle des tapes (une caresse la calme) ? Sinon, il faut faire le ménage. */
+  calmable: boolean;
   /** Prévient le parent pour bloquer le défilement pendant qu'on joue. */
   onInteractionChange?: (active: boolean) => void;
 }) {
@@ -89,6 +99,9 @@ export function PetPlayground(props: {
   const bin = useRef<ViewInstance>(null);
   const binRect = useRef<LayoutRectangle | null>(null);
   const caressStartedAt = useRef<number | null>(null);
+  const pokes = useRef<number[]>([]);
+  const calmedThisCaress = useRef(false);
+  const angry = props.emotion === 'colere';
 
   // Bulles de pensée selon l'émotion du moment (« 💭 Un câlin ? »).
   useEffect(() => {
@@ -193,6 +206,7 @@ export function PetPlayground(props: {
       props.onCuddle();
     }
     caressStartedAt.current = null;
+    calmedThisCaress.current = false;
     props.onInteractionChange?.(false);
   }
 
@@ -264,6 +278,16 @@ export function PetPlayground(props: {
         // Caresse (seulement si le doigt est vraiment sur lui) : cœurs le long du geste + ronron.
         c.caressing = true;
         caressStartedAt.current ??= e.nativeEvent.timestamp;
+        if (
+          angry &&
+          props.calmable &&
+          !calmedThisCaress.current &&
+          e.nativeEvent.timestamp - caressStartedAt.current > CALM_DOWN_MS
+        ) {
+          calmedThisCaress.current = true;
+          props.onCalmed();
+          speak('…bon, d’accord ♡');
+        }
         setPurring(true);
         const r = c.petScreen.r || 1;
         c.caressX = Math.max(-1, Math.min(1, (locationX - c.petScreen.x) / r));
@@ -299,6 +323,17 @@ export function PetPlayground(props: {
         sounds.play('whoosh');
       } else {
         g.lastTapAt = timestamp;
+        pokes.current = [...pokes.current.filter((p) => timestamp - p < POKE_WINDOW_MS), timestamp];
+        if (angry || pokes.current.length >= POKES_TO_ANNOY) {
+          // Trop embêté (ou déjà fâché) : il grogne et secoue la tête.
+          if (!angry) props.onAnnoyed();
+          pokes.current = [];
+          react('refuse');
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+          speak('Grrr ! 😠');
+          sounds.play('grr');
+          return;
+        }
         react('pat');
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
         burst(locationX, locationY, 3);

@@ -27,6 +27,18 @@ export default function PetScreen() {
   const { profile } = useAuth();
   const { pet, messes, loading, reload } = usePet(profile?.couple_id);
   const lastCuddleSaved = useRef(0);
+  // Colère passagère quand on l'embête trop (20 s, propre à ce téléphone).
+  const [annoyed, setAnnoyed] = useState(false);
+  const annoyedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  function onAnnoyed() {
+    setAnnoyed(true);
+    clearTimeout(annoyedTimer.current);
+    annoyedTimer.current = setTimeout(() => setAnnoyed(false), 20_000);
+  }
+  function onCalmed() {
+    clearTimeout(annoyedTimer.current);
+    setAnnoyed(false);
+  }
   const [name, setName] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const info = speciesInfo(pet?.species);
@@ -90,7 +102,7 @@ export default function PetScreen() {
   const petName = pet.name || info.label;
   const tier = moodTier(pet);
   const roundness = chubbyTier(pet.chubby);
-  const emotion = currentEmotion(pet, messes);
+  const emotion = currentEmotion(pet, messes, new Date(), annoyed);
 
   return (
     <Screen>
@@ -123,6 +135,9 @@ export default function PetScreen() {
           onRelieve={onRelieve}
           onClean={onClean}
           onCuddle={onCuddle}
+          onAnnoyed={onAnnoyed}
+          onCalmed={onCalmed}
+          calmable={annoyed}
           onInteractionChange={setPlaying}
         />
 

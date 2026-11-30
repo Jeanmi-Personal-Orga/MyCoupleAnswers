@@ -52,6 +52,7 @@ type Behavior =
   | 'dance'
   | 'attend'
   | 'approach'
+  | 'sulk'
   | 'squat';
 type CaressVariant = 'lean' | 'wiggle' | 'melt' | 'paw' | 'purr';
 const CARESS_VARIANTS: CaressVariant[] = ['lean', 'wiggle', 'melt', 'paw', 'purr'];
@@ -72,6 +73,8 @@ const EMOTION_WISHES: Partial<Record<EmotionId, Partial<Record<Behavior, number>
   joueur: { walk: 35, zoomies: 18, dance: 17, look: 15, sit: 15 },
   curieux: { sniff: 35, look: 35, walk: 30 },
   paresseux: { sit: 45, sleep: 25, look: 20, walk: 10 },
+  triste: { sit: 50, look: 20, walk: 20, sleep: 10 },
+  colere: { sulk: 60, walk: 25, sit: 15 },
 };
 const WALK_SPEED: Record<MoodTier['id'], number> = { anges: 0.6, content: 0.45, creux: 0.4, affame: 0.25, malade: 0.15 };
 /** Il reste sur son tapis. */
@@ -334,12 +337,15 @@ function AnimatedCreature({
     const faceCamera = busy || b.behavior === 'attend';
     if (faceCamera) {
       desiredHeading = Math.atan2(camera.position.x - m.position.x, camera.position.z - m.position.z);
+    } else if (b.behavior === 'sulk') {
+      // Il boude : dos tourné.
+      desiredHeading = Math.atan2(camera.position.x - m.position.x, camera.position.z - m.position.z) + Math.PI;
     } else if (b.behavior === 'walk' || b.behavior === 'run' || b.behavior === 'zoomies' || b.behavior === 'approach') {
       if (b.behavior === 'zoomies') {
         const a = (t - b.started) * 2.6;
         b.target.set(Math.cos(a) * 0.55, 0, Math.sin(a) * 0.55);
       }
-      const speed = b.behavior === 'zoomies' ? 1.5 : b.speed;
+      const speed = b.behavior === 'zoomies' ? 1.5 : emotion === 'triste' ? b.speed * 0.6 : b.speed;
       const dx = b.target.x - m.position.x;
       const dz = b.target.z - m.position.z;
       const dist = Math.hypot(dx, dz);
@@ -482,6 +488,12 @@ function AnimatedCreature({
         case 'attend':
           if (head) head.rotation.x = -0.1;
           break;
+        case 'sulk':
+          if (root) root.rotation.x = -0.15;
+          if (bl) bl.rotation.x = -0.9;
+          if (br) br.rotation.x = -0.9;
+          if (head) head.rotation.y = Math.sin(t * 0.7) * 0.15;
+          break;
         case 'squat': {
           // accroupi, queue levée, petit frisson d'effort
           const tremble = Math.sin(t * 38) * 0.01;
@@ -498,6 +510,20 @@ function AnimatedCreature({
         }
         default:
           break;
+      }
+      if (emotion === 'triste') {
+        // Tête basse, oreilles tombantes, queue immobile.
+        if (head) head.rotation.x = Math.max(head.rotation.x, 0.3);
+        earLeft?.rotation.set(0, 0, 0.45);
+        earRight?.rotation.set(0, 0, -0.45);
+        if (tail) tail.rotation.y = Math.sin(t * 0.8) * 0.05;
+        eyes?.scale.set(1, Math.min(eyes.scale.y, 0.6), 1);
+      } else if (emotion === 'colere') {
+        // Oreilles couchées en arrière, queue qui fouette.
+        earLeft?.rotation.set(-0.6, 0, 0.3);
+        earRight?.rotation.set(-0.6, 0, -0.3);
+        if (tail) tail.rotation.y = Math.sin(t * 14) * 0.5;
+        eyes?.scale.set(1, Math.min(eyes.scale.y, 0.5), 1);
       }
       if (sick && b.behavior !== 'sleep') {
         if (head) head.rotation.x = 0.32;
