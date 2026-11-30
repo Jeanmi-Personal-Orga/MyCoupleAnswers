@@ -123,20 +123,46 @@ isOneToOne: false
                   ]
                 },"pet": {
                   Row: {
-                    "chubby": number,"chubby_at": string,"couple_id": string,"gauge": number,"last_both_day": string | null,"last_fed_at": string,"name": string | null,"species": Database["public"]['Enums']["pet_species"] | null,"stage": number,"state": Database["public"]['Enums']["pet_state"],"streak": number,"updated_at": string
+                    "chubby": number,"chubby_at": string,"couple_id": string,"gauge": number,"last_both_day": string | null,"last_cuddle_at": string | null,"last_fed_at": string,"last_pee_at": string,"last_poop_at": string,"name": string | null,"species": Database["public"]['Enums']["pet_species"] | null,"stage": number,"state": Database["public"]['Enums']["pet_state"],"streak": number,"treats_since_poop": number,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "chubby"?: number,"chubby_at"?: string,"couple_id": string,"gauge"?: number,"last_both_day"?: string | null,"last_fed_at"?: string,"name"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"updated_at"?: string
+                    "chubby"?: number,"chubby_at"?: string,"couple_id": string,"gauge"?: number,"last_both_day"?: string | null,"last_cuddle_at"?: string | null,"last_fed_at"?: string,"last_pee_at"?: string,"last_poop_at"?: string,"name"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"treats_since_poop"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "chubby"?: number,"chubby_at"?: string,"couple_id"?: string,"gauge"?: number,"last_both_day"?: string | null,"last_fed_at"?: string,"name"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"updated_at"?: string
+                    "chubby"?: number,"chubby_at"?: string,"couple_id"?: string,"gauge"?: number,"last_both_day"?: string | null,"last_cuddle_at"?: string | null,"last_fed_at"?: string,"last_pee_at"?: string,"last_poop_at"?: string,"name"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"treats_since_poop"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
       foreignKeyName: "pet_couple_id_fkey"
       columns: ["couple_id"]
 isOneToOne: true
+      referencedRelation: "couples"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pet_messes": {
+                  Row: {
+                    "cleaned_at": string | null,"cleaned_by": string | null,"couple_id": string,"created_at": string,"id": string,"kind": Database["public"]['Enums']["mess_kind"],"x": number,"z": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cleaned_at"?: string | null,"cleaned_by"?: string | null,"couple_id": string,"created_at"?: string,"id"?: string,"kind": Database["public"]['Enums']["mess_kind"],"x": number,"z": number
+                  }
+                  Update: {
+                    "cleaned_at"?: string | null,"cleaned_by"?: string | null,"couple_id"?: string,"created_at"?: string,"id"?: string,"kind"?: Database["public"]['Enums']["mess_kind"],"x"?: number,"z"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pet_messes_cleaned_by_fkey"
+      columns: ["cleaned_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "pet_messes_couple_id_fkey"
+      columns: ["couple_id"]
+isOneToOne: false
       referencedRelation: "couples"
       referencedColumns: ["id"]
     }
@@ -219,7 +245,10 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "create_couple":
+            "clean_mess":
+{ Args: { "mess_id": string }; Returns: boolean
+                           },
+"create_couple":
 { Args: Record<PropertyKey, never>; Returns: {
               "created_at": string,
 "created_by": string,
@@ -245,7 +274,7 @@ isOneToOne: false
                            },
 "get_pet":
 { Args: Record<PropertyKey, never>; Returns: {
-              "both_today": boolean,"chubby": number,"gauge": number,"i_break_ties": boolean,"my_vote": Database["public"]['Enums']["pet_species"],"name": string,"partner_vote": Database["public"]['Enums']["pet_species"],"species": Database["public"]['Enums']["pet_species"],"stage": number,"state": Database["public"]['Enums']["pet_state"],"streak": number
+              "both_today": boolean,"chubby": number,"gauge": number,"i_break_ties": boolean,"last_cuddle_at": string,"my_vote": Database["public"]['Enums']["pet_species"],"name": string,"partner_vote": Database["public"]['Enums']["pet_species"],"pee_due": boolean,"poop_due": boolean,"species": Database["public"]['Enums']["pet_species"],"stage": number,"state": Database["public"]['Enums']["pet_state"],"streak": number
             }[]
                            },
 "give_treat":
@@ -272,6 +301,26 @@ isOneToOne: false
 "my_couple_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"pet_cuddled":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"pet_relieve":
+{ Args: { "at_x": number,"at_z": number,"kind": Database["public"]['Enums']["mess_kind"] }; Returns: {
+              "cleaned_at": string | null,
+"cleaned_by": string | null,
+"couple_id": string,
+"created_at": string,
+"id": string,
+"kind": Database["public"]['Enums']["mess_kind"],
+"x": number,
+"z": number
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "pet_messes"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "rename_pet":
 { Args: { "new_name": string }; Returns: undefined
                            },
@@ -280,7 +329,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "item_type": "photo"|"note"|"music","pet_species": "chat"|"renard"|"lapin"|"panda_roux"|"chien"|"axolotl","pet_state": "content"|"affame"|"malade","treat_kind": "sucre"|"fruit"|"favori"
+            "item_type": "photo"|"note"|"music","mess_kind": "caca"|"pipi","pet_species": "chat"|"renard"|"lapin"|"panda_roux"|"chien"|"axolotl","pet_state": "content"|"affame"|"malade","treat_kind": "sucre"|"fruit"|"favori"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -400,7 +449,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "item_type": ["photo", "note", "music"],"pet_species": ["chat", "renard", "lapin", "panda_roux", "chien", "axolotl"],"pet_state": ["content", "affame", "malade"],"treat_kind": ["sucre", "fruit", "favori"]
+            "item_type": ["photo", "note", "music"],"mess_kind": ["caca", "pipi"],"pet_species": ["chat", "renard", "lapin", "panda_roux", "chien", "axolotl"],"pet_state": ["content", "affame", "malade"],"treat_kind": ["sucre", "fruit", "favori"]
           }
         }
 } as const

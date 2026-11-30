@@ -6,6 +6,8 @@ import { supabase } from './supabase';
 export type PetSpecies = Database['public']['Enums']['pet_species'];
 export type PetStatus = Database['public']['Functions']['get_pet']['Returns'][number];
 export type TreatKind = Database['public']['Enums']['treat_kind'];
+export type Mess = Database['public']['Tables']['pet_messes']['Row'];
+export type MessKind = Database['public']['Enums']['mess_kind'];
 
 /** Les 6 compagnons possibles (emojis en attendant des illustrations, cf. #11). */
 export const SPECIES: { id: PetSpecies; emoji: string; label: string }[] = [
@@ -55,6 +57,7 @@ export function subscribeToPet(coupleId: string, onChange: () => void): () => vo
     .channel(`pet:${coupleId}:${Crypto.randomUUID()}`)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'pet', filter }, onChange)
     .on('postgres_changes', { event: '*', schema: 'public', table: 'pet_votes', filter }, onChange)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'pet_messes', filter }, onChange)
     .subscribe();
   return () => {
     supabase.removeChannel(channel);
@@ -135,4 +138,93 @@ export function moodText(pet: PetStatus, petName: string): string {
     default:
       return `${petName} va bien 😊`;
   }
+}
+
+// ---------------------------------------------------------------------------
+// Besoins : caca, pipi, câlins
+// ---------------------------------------------------------------------------
+
+/** Traces pas encore nettoyées. */
+export async function fetchMesses(coupleId: string): Promise<Mess[]> {
+  const { data, error } = await supabase
+    .from('pet_messes')
+    .select('*')
+    .eq('couple_id', coupleId)
+    .is('cleaned_at', null)
+    .order('created_at');
+  if (error) throw error;
+  return data;
+}
+
+/** Il fait ses besoins à cet endroit (si c'est le moment, sinon rien). */
+export async function relieve(kind: MessKind, x: number, z: number): Promise<Mess | null> {
+  const { data, error } = await supabase.rpc('pet_relieve', { kind, at_x: x, at_z: z });
+  if (error) throw error;
+  return data?.[0] ?? null;
+}
+
+export async function cleanMess(id: string): Promise<boolean> {
+  const { data, error } = await supabase.rpc('clean_mess', { mess_id: id });
+  if (error) throw error;
+  return !!data;
+}
+
+/** Note un câlin (partagé entre les deux). */
+export async function petCuddled() {
+  const { error } = await supabase.rpc('pet_cuddled');
+  if (error) throw error;
+}
+
+// ---------------------------------------------------------------------------
+// Émotions de la journée
+// ---------------------------------------------------------------------------
+
+export type EmotionId =
+  | 'malade'
+  | 'endormi'
+  | 'gene'
+  | 'affame'
+  | 'calin'
+  | 'joueur'
+  | 'curieux'
+  | 'paresseux'
+  | 'heureux';
+
+export type Emotion = { id: EmotionId; emoji: string; label: string; text: string; thoughts: string[] };
+
+export const EMOTIONS: Record<EmotionId, Omit<Emotion, 'id'>> = {
+  malade: { emoji: '🤒', label: 'Malade', text: 'Il a besoin de vous deux dans la même heure.', thoughts: ['💭 Je me sens pas bien…', '💭 Vous deux…'] },
+  endormi: { emoji: '😴', label: 'Il a sommeil', text: 'C’est la nuit : il dort beaucoup.', thoughts: ['💤 Zzz…', '💭 Encore 5 minutes…'] },
+  gene: { emoji: '🤢', label: 'Gêné', text: 'Il y a des petits accidents à nettoyer.', thoughts: ['💭 Beurk, ça sent…', '💭 Un petit coup de balai ?'] },
+  affame: { emoji: '🥺', label: 'Il a faim', text: 'Envoyez-vous quelque chose pour le nourrir.', thoughts: ['💭 J’ai faim…', '💭 Un petit mot ?'] },
+  calin: { emoji: '🥰', label: 'Il réclame des câlins', text: 'Pas de caresse depuis un moment : il vient vers toi.', thoughts: ['💭 Un câlin ?', '💭 Caresse-moi !'] },
+  joueur: { emoji: '🤸', label: 'Joueur', text: 'Humeur du jour : il court et danse partout.', thoughts: ['💭 On joue ?', '💭 Attrape-moi !'] },
+  curieux: { emoji: '🔍', label: 'Curieux', text: 'Humeur du jour : il renifle et observe tout.', thoughts: ['💭 Qu’est-ce que c’est ?', '💭 Ça sent bon par ici…'] },
+  paresseux: { emoji: '🦥', label: 'Paresseux', text: 'Humeur du jour : il traîne et fait la sieste.', thoughts: ['💭 Pas envie de bouger…', '💭 Une petite sieste ?'] },
+  heureux: { emoji: '😊', label: 'Heureux', text: 'Tout va bien dans son petit monde.', thoughts: ['💭 Je suis bien ici', '💭 ♡'] },
+};
+
+/** Sans caresse depuis ce temps, il réclame des câlins. */
+const CUDDLE_AFTER_MS = 6 * 60 * 60 * 1000;
+const DAY_PERSONALITIES: EmotionId[] = ['joueur', 'curieux', 'paresseux', 'heureux'];
+
+/** Humeur du jour : la même pour les deux (dépend de la date). */
+function personalityOfTheDay(now: Date): EmotionId {
+  const day = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  let hash = 0;
+  for (const ch of day) hash = (hash * 31 + ch.charCodeAt(0)) % 9973;
+  return DAY_PERSONALITIES[hash % DAY_PERSONALITIES.length];
+}
+
+/** Émotion du moment, par ordre de priorité. */
+export function currentEmotion(pet: PetStatus, messes: Mess[], now = new Date()): Emotion {
+  const pick = (id: EmotionId): Emotion => ({ id, ...EMOTIONS[id] });
+  const hour = now.getHours();
+  if (pet.state === 'malade') return pick('malade');
+  if (hour >= 22 || hour < 7) return pick('endormi');
+  if (messes.length > 0) return pick('gene');
+  if (pet.state === 'affame') return pick('affame');
+  const lastCuddle = pet.last_cuddle_at ? new Date(pet.last_cuddle_at).getTime() : 0;
+  if (now.getTime() - lastCuddle > CUDDLE_AFTER_MS) return pick('calin');
+  return pick(personalityOfTheDay(now));
 }
