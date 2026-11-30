@@ -40,6 +40,11 @@ export default function AppLayout() {
         options={{ headerShown: true, title: 'Votre compagnon', headerBackTitle: 'Accueil', gestureEnabled: false }}
       />
       <Stack.Screen
+        name="challenges"
+        options={{ headerShown: true, title: 'Défis & succès', headerBackTitle: 'Retour' }}
+      />
+      <Stack.Screen name="shop" options={{ headerShown: true, title: 'Boutique', headerBackTitle: 'Retour' }} />
+      <Stack.Screen
         name="pet-info"
         options={{ headerShown: true, title: 'Comment ça marche', presentation: 'modal' }}
       />

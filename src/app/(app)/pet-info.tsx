@@ -137,6 +137,24 @@ export default function PetInfoScreen() {
         </Card>
 
         <Card>
+          <Text style={styles.section}>Défis, or et boutique</Text>
+          {[
+            ['🎯', 'Défis du jour', '3 défis chaque jour, communs à vous deux : ce que l’un ou l’autre fait compte.'],
+            ['🏅', 'Succès', 'Des étapes à vie (100 mots, 30 questions à deux…), chacune avec sa récompense.'],
+            ['🪙', 'L’or', 'Une seule bourse pour le couple. Touchez « +🪙 » pour récupérer une récompense.'],
+            ['🛍️', 'Boutique', 'Chapeaux, colliers, lunettes, paniers, lieux et déco : ce que vous achetez est à vous deux.'],
+          ].map(([emoji, label, text]) => (
+            <View key={label} style={styles.tier}>
+              <Text style={styles.tierEmoji}>{emoji}</Text>
+              <View style={styles.tierText}>
+                <Text style={styles.tierLabel}>{label}</Text>
+                <Text style={styles.hint}>{text}</Text>
+              </View>
+            </View>
+          ))}
+        </Card>
+
+        <Card>
           <Text style={styles.section}>Jouer avec lui</Text>
           {PLAY.map((p) => (
             <View key={p.label} style={styles.tier}>

@@ -2,6 +2,7 @@ import { router } from 'expo-router';
 import { useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ChallengesCard } from '@/components/challenges-card';
 import { DailyQuestionCard } from '@/components/daily-question-card';
 import { ItemCard } from '@/components/item-card';
 import { PetCard } from '@/components/pet-card';
@@ -10,6 +11,7 @@ import { useDailyQuestion } from '@/hooks/use-daily-question';
 import { useLastPartnerItem } from '@/hooks/use-last-partner-item';
 import { usePartner } from '@/hooks/use-partner';
 import { usePet } from '@/hooks/use-pet';
+import { useProgress } from '@/hooks/use-progress';
 import { useAuth } from '@/lib/auth';
 import { syncWidgetWithItem } from '@/lib/widget-sync';
 import { colors, fonts, spacing } from '@/theme';
@@ -22,6 +24,7 @@ export default function HomeScreen() {
   const { item: lastItem, loading } = useLastPartnerItem(coupleId, myId);
   const { question } = useDailyQuestion(coupleId, myId);
   const { pet, messes } = usePet(coupleId);
+  const { progress } = useProgress(partner ? coupleId : null);
 
   // Le widget suit le dernier envoi reçu (à l'ouverture de l'app et en temps réel).
   useEffect(() => {
@@ -47,6 +50,8 @@ export default function HomeScreen() {
         )}
 
         {pet && partner ? <PetCard pet={pet} messes={messes} /> : null}
+
+        {progress && partner && pet?.species ? <ChallengesCard progress={progress} /> : null}
 
         {question ? <DailyQuestionCard question={question} partnerName={partnerName} /> : null}
 

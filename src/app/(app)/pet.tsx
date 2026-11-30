@@ -5,6 +5,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, Text
 import { MoodHearts } from '@/components/pet-card';
 import { PetPlayground } from '@/components/pet3d/pet-playground';
 import { Card, Screen } from '@/components/ui';
+import { useOutfit } from '@/hooks/use-outfit';
 import { usePet } from '@/hooks/use-pet';
 import { useAuth } from '@/lib/auth';
 import {
@@ -32,6 +33,7 @@ import { colors, fonts, radius, spacing } from '@/theme';
 export default function PetScreen() {
   const { profile } = useAuth();
   const { pet, messes, loading, reload } = usePet(profile?.couple_id);
+  const outfit = useOutfit(profile?.couple_id);
   const lastCuddleSaved = useRef(0);
   // Colère passagère quand on l'embête trop (20 s, propre à ce téléphone).
   const [annoyed, setAnnoyed] = useState(false);
@@ -190,6 +192,7 @@ export default function PetScreen() {
           onWake={onWake}
           onEffort={onEffort}
           onInteractionChange={setPlaying}
+          outfit={outfit}
         />
 
         <TextInput
@@ -202,6 +205,21 @@ export default function PetScreen() {
           returnKeyType="done"
           style={styles.name}
         />
+
+        <View style={styles.shortcuts}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/challenges')}
+            style={({ pressed }) => [styles.shortcut, pressed && styles.pressed]}>
+            <Text style={styles.shortcutText}>🎯 Défis</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => router.push('/shop')}
+            style={({ pressed }) => [styles.shortcut, pressed && styles.pressed]}>
+            <Text style={styles.shortcutText}>🛍️ Boutique</Text>
+          </Pressable>
+        </View>
 
         <Card>
           <View style={styles.row}>
@@ -277,6 +295,16 @@ const styles = StyleSheet.create({
   value: { fontFamily: fonts.bold, fontSize: 15, color: colors.terracotta },
   hint: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
   link: { fontFamily: fonts.bold, fontSize: 15, color: colors.terracotta, textAlign: 'center' },
+  shortcuts: { flexDirection: 'row', gap: spacing.sm },
+  shortcut: {
+    flex: 1,
+    alignItems: 'center',
+    paddingVertical: spacing.sm,
+    borderRadius: radius.pill,
+    backgroundColor: colors.white,
+  },
+  shortcutText: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
+  pressed: { opacity: 0.7 },
   infoButton: {
     width: 28,
     height: 28,

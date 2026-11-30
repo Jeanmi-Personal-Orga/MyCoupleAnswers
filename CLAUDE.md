@@ -62,6 +62,10 @@ supabase/dev/       scripts DEV : faux partenaire « Test 💛 » (créer, envoy
 - Projet Supabase récent : les tables de `public` ne sont **pas** exposées par défaut → chaque nouvelle table a besoin
   de `grant select/insert/… to authenticated` explicites (voir `20261129170000_grants.sql`), en plus de ses RLS.
 - La CLI vise la base **locale** par défaut : `--remote` pour le projet en ligne (`db push --remote`, `db query --remote`).
+- Défis / succès / or / boutique (`20261201090000_challenges_shop.sql`) : tables en **lecture seule** pour le couple ;
+  la progression vient de triggers (`record_event`) sur items, answers, pet, pet_messes et de `pet_play` ; l'or ne bouge
+  que par `claim_challenge`, `claim_achievement`, `buy_item`. Un nouvel article = une ligne dans `shop_items` (migration)
+  + son modèle 3D dans `pet3d/wardrobe.tsx` (tête, cou, yeux) ou `pet3d/place.tsx` (panier, lieu, déco).
 - Le compagnon (`pet`) n'est modifié que par la base (triggers `feed_pet`, fonctions `vote_pet`, `rename_pet`) :
   garder `FEED_RULES` (src/lib/pet.ts) aligné avec `feed_pet()`.
 
