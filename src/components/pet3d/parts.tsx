@@ -176,21 +176,24 @@ export function Face({
       <group name={PART.eyes} position={[0, height, depth]}>
         {[-1, 1].map((side) => (
           // yeux légèrement tournés vers l'extérieur, comme sur un vrai museau
-          <group key={side} position={[side * spread, 0, 0]} rotation={[0, side * 0.32, side * -0.12]}>
-            <Ball color={iris} finish="gloss" scale={[size, size * 0.92, size * 0.62]} />
+          <group key={side} position={[side * spread, 0, 0]} rotation={[0, side * 0.2, side * -0.1]}>
+            {/* contour sombre (paupières), puis l'œil en amande posé à plat dans le visage */}
+            <Ball color="#1A1210" finish="matte" scale={[size * 1.18, size * 1.05, size * 0.4]} />
+            <Ball color={iris} finish="gloss" position={[0, 0, size * 0.08]} scale={[size, size * 0.9, size * 0.42]} />
+            {/* grande pupille ronde (ou fendue mais large, pour le chat et le renard) */}
             <Ball
-              color="#120C0A"
+              color="#0C0807"
               finish="gloss"
-              position={[0, 0, size * 0.42]}
-              scale={pupil === 'slit' ? [size * 0.22, size * 0.78, size * 0.25] : [size * 0.5, size * 0.5, size * 0.25]}
+              position={[0, 0, size * 0.26]}
+              scale={pupil === 'slit' ? [size * 0.32, size * 0.8, size * 0.25] : [size * 0.62, size * 0.6, size * 0.25]}
             />
             {/* deux reflets : un grand, un petit — regard pétillant */}
-            <Ball color="#FFFFFF" finish="glow" position={[size * 0.3, size * 0.32, size * 0.55]} scale={size * 0.2} />
+            <Ball color="#FFFFFF" finish="glow" position={[size * 0.32, size * 0.3, size * 0.42]} scale={size * 0.22} />
             <Ball
               color="#FFFFFF"
               finish="glow"
-              position={[-size * 0.25, -size * 0.28, size * 0.55]}
-              scale={size * 0.09}
+              position={[-size * 0.28, -size * 0.3, size * 0.42]}
+              scale={size * 0.1}
             />
           </group>
         ))}
@@ -321,7 +324,8 @@ function torsoGeometry(body: string, belly: string, t: Required<Torso>): THREE.B
 // Fourrure : quelques « coquilles » de la forme, de plus en plus grandes, percées de poils
 // (texture de bruit + alphaTest) : un vrai pelage duveteux, sans tri de transparence.
 // ---------------------------------------------------------------------------
-const FUR_SHELLS = 7;
+const FUR_SHELLS = 6;
+const NO_RAYCAST = () => {};
 
 let furNoise: THREE.DataTexture | null = null;
 function furTexture(): THREE.DataTexture {
@@ -410,6 +414,8 @@ function FurShells({
           key={i}
           geometry={shellGeometry(geometryKey, geometry, (length * (i + 1)) / FUR_SHELLS)}
           material={shellMaterial(color, i + 1)}
+          // les poils ne comptent pas pour « est-ce qu'on le touche ? » (trop coûteux, et la silhouette suffit)
+          raycast={NO_RAYCAST}
         />
       ))}
     </>
@@ -481,6 +487,187 @@ function legGeometry(width: number): THREE.BufferGeometry {
     legCache.set(width, g);
   }
   return g;
+}
+
+// ---------------------------------------------------------------------------
+// Oreilles : vraies formes arrondies en relief (pas des cônes plats)
+// ---------------------------------------------------------------------------
+export type EarShape = 'pointy' | 'round' | 'long' | 'drop';
+
+const earCache = new Map<string, THREE.BufferGeometry>();
+/** Forme d'oreille extrudée et biseautée : base en bas (y = 0), pointe vers le haut (y ≈ 1). */
+function earGeometry(shape: EarShape): THREE.BufferGeometry {
+  let g = earCache.get(shape);
+  if (!g) {
+    const s = new THREE.Shape();
+    if (shape === 'pointy') {
+      s.moveTo(-0.5, 0);
+      s.quadraticCurveTo(-0.42, 0.62, 0, 1);
+      s.quadraticCurveTo(0.42, 0.62, 0.5, 0);
+      s.quadraticCurveTo(0, -0.12, -0.5, 0);
+    } else if (shape === 'round') {
+      s.moveTo(-0.5, 0);
+      s.bezierCurveTo(-0.6, 0.75, -0.2, 1, 0.05, 0.98);
+      s.bezierCurveTo(0.35, 0.95, 0.6, 0.7, 0.5, 0);
+      s.quadraticCurveTo(0, -0.12, -0.5, 0);
+    } else if (shape === 'long') {
+      s.moveTo(-0.35, 0);
+      s.bezierCurveTo(-0.55, 0.5, -0.3, 1, 0, 1);
+      s.bezierCurveTo(0.3, 1, 0.55, 0.5, 0.35, 0);
+      s.quadraticCurveTo(0, -0.1, -0.35, 0);
+    } else {
+      // oreille tombante : goutte vers le bas (y négatif)
+      s.moveTo(-0.4, 0);
+      s.bezierCurveTo(-0.6, -0.6, -0.3, -1, 0, -1);
+      s.bezierCurveTo(0.3, -1, 0.6, -0.6, 0.4, 0);
+      s.quadraticCurveTo(0, 0.1, -0.4, 0);
+    }
+    g = new THREE.ExtrudeGeometry(s, {
+      depth: 0.08,
+      bevelEnabled: true,
+      bevelThickness: 0.07,
+      bevelSize: 0.06,
+      bevelSegments: 4,
+      curveSegments: 16,
+    });
+    g.translate(0, 0, -0.04);
+    g.computeVertexNormals();
+    earCache.set(shape, g);
+  }
+  return g;
+}
+
+/**
+ * Oreille : la forme extérieure (pelage), l'intérieur clair un peu en avant, et un bout coloré optionnel
+ * (renard). `size` = [largeur, hauteur, épaisseur] dans le repère de la tête.
+ */
+export function Ear({
+  shape,
+  color,
+  inner,
+  tip,
+  size,
+  rotation,
+  position,
+}: {
+  shape: EarShape;
+  color: string;
+  inner?: string;
+  tip?: string;
+  size: V3;
+  rotation?: V3;
+  position?: V3;
+}) {
+  const geo = earGeometry(shape);
+  const down = shape === 'drop';
+  return (
+    <group position={position} rotation={rotation}>
+      <mesh geometry={geo} material={mat(color, 1, 'fur')} scale={size} />
+      {inner ? (
+        <mesh
+          geometry={geo}
+          material={mat(inner, 1, 'matte')}
+          position={[0, down ? -size[1] * 0.08 : size[1] * 0.08, size[2] * 0.6]}
+          scale={[size[0] * 0.62, size[1] * 0.72, size[2] * 0.35]}
+        />
+      ) : null}
+      {tip ? (
+        <mesh
+          geometry={geo}
+          material={mat(tip, 1, 'fur')}
+          position={[0, size[1] * 0.62, size[2] * 0.1]}
+          scale={[size[0] * 0.42, size[1] * 0.4, size[2] * 1.15]}
+        />
+      ) : null}
+    </group>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Queues : un seul tube effilé (comme le tronc), à poils, bout et anneaux colorés
+// ---------------------------------------------------------------------------
+const tailCache = new Map<string, THREE.BufferGeometry>();
+/**
+ * Tube le long de `points` (repère de la queue, −z = vers l'arrière), rayon `radius(u)` pour u ∈ [0, 1],
+ * couleur `colorAt(u)` (bout, anneaux…). Les extrémités se referment.
+ */
+function tailGeometry(key: string, points: V3[], radius: (u: number) => number, colorAt: (u: number) => string) {
+  let g = tailCache.get(key);
+  if (g) return g;
+  const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(...p)));
+  const RINGS = 40;
+  const SEG = 20;
+  const positions: number[] = [];
+  const uvs: number[] = [];
+  const colors: number[] = [];
+  const indices: number[] = [];
+  const normal = new THREE.Vector3();
+  const binormal = new THREE.Vector3();
+  const tangent = new THREE.Vector3();
+  const helper = new THREE.Vector3(1, 0, 0);
+  const color = new THREE.Color();
+  for (let i = 0; i <= RINGS; i++) {
+    const u = i / RINGS;
+    const c = curve.getPoint(u);
+    tangent.copy(curve.getTangent(u));
+    normal.crossVectors(tangent, helper).normalize();
+    binormal.crossVectors(tangent, normal).normalize();
+    // bouts arrondis : le rayon se referme aux deux extrémités
+    const close = Math.sin(Math.min(1, u / 0.06) * (Math.PI / 2)) * Math.sin(Math.min(1, (1 - u) / 0.08) * (Math.PI / 2));
+    const r = radius(u) * Math.max(0.02, close);
+    color.set(colorAt(u));
+    for (let j = 0; j <= SEG; j++) {
+      const a = (j / SEG) * Math.PI * 2;
+      positions.push(
+        c.x + (normal.x * Math.cos(a) + binormal.x * Math.sin(a)) * r,
+        c.y + (normal.y * Math.cos(a) + binormal.y * Math.sin(a)) * r,
+        c.z + (normal.z * Math.cos(a) + binormal.z * Math.sin(a)) * r,
+      );
+      uvs.push(j / SEG, u * 2);
+      colors.push(color.r, color.g, color.b);
+    }
+  }
+  for (let i = 0; i < RINGS; i++) {
+    for (let j = 0; j < SEG; j++) {
+      const a = i * (SEG + 1) + j;
+      const b = a + SEG + 1;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  g.setIndex(indices);
+  g.computeVertexNormals();
+  tailCache.set(key, g);
+  return g;
+}
+
+/** Queue d'un seul tenant, avec poils (fur = longueur ; 0 = lisse). */
+export function FurTail({
+  id,
+  points,
+  radius,
+  colorAt,
+  baseColor,
+  fur,
+}: {
+  /** Clé de cache (espèce + couleurs). */
+  id: string;
+  points: V3[];
+  radius: (u: number) => number;
+  colorAt: (u: number) => string;
+  baseColor: string;
+  fur: number;
+}) {
+  const geo = tailGeometry(id, points, radius, colorAt);
+  return (
+    <>
+      <mesh geometry={geo} material={furVertexColors(baseColor)} />
+      <FurShells geometryKey={`tail-${id}`} geometry={geo} color={null} length={fur} />
+    </>
+  );
 }
 
 /** Taille d'ensemble de l'animal dans la scène. */
