@@ -15,3 +15,4 @@ delete from public.achievements_claimed;
 delete from public.daily_challenges;
 delete from public.couple_stats;
 delete from public.wallets;
+update public.pet set traits = '{}', look = '{}';

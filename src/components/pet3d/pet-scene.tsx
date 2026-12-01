@@ -4,6 +4,7 @@ import * as THREE from 'three';
 
 import type { EmotionId, Mess, MessKind, MoodTier, PetSpecies } from '@/lib/pet';
 import type { PetLook } from '@/lib/pet-look';
+import { traitsOf, withTraits } from '@/lib/traits';
 import { DEFAULT_OUTFIT, type Outfit } from '@/lib/progress';
 
 import { CREATURES } from './creatures';
@@ -174,6 +175,8 @@ export function PetScene(props: {
   outfit?: Outfit;
   /** Ses couleurs (personnalisation). */
   look?: PetLook;
+  /** Son caractère : change ce qu'il fait le plus souvent et sa vitesse. */
+  traits?: string[];
   controlsRef: RefObject<PetControls>;
 }) {
   const outfit = props.outfit ?? DEFAULT_OUTFIT;
@@ -272,6 +275,7 @@ function AnimatedCreature({
   sleeping,
   outfit,
   look,
+  traits,
   controlsRef,
 }: Parameters<typeof PetScene>[0]) {
   const mover = useRef<THREE.Group>(null);
@@ -418,12 +422,14 @@ function AnimatedCreature({
     if (!busy && !sleeping && t > b.until) {
       const wantsPoop = needs.caca && !b.relieved.caca;
       const wantsPee = needs.pipi && !b.relieved.pipi;
-      const wishes = mood === 'malade' ? WISHES.malade : (EMOTION_WISHES[emotion] ?? WISHES[mood]);
+      const character = traitsOf(traits);
+      const wishes =
+        mood === 'malade' ? WISHES.malade : withTraits(EMOTION_WISHES[emotion] ?? WISHES[mood], character);
       const next: Behavior =
         (wantsPoop || wantsPee) && Math.random() < 0.5 ? 'squat' : pickWeighted(wishes);
       b.behavior = next;
       b.started = t;
-      b.speed = WALK_SPEED[mood];
+      b.speed = WALK_SPEED[mood] * character.reduce((f, trait) => f * trait.speed, 1);
       if (next === 'yawn') {
         reaction.current = { kind: 'yawn', start: t };
         b.until = t + 2;

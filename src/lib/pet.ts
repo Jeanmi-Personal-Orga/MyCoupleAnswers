@@ -321,6 +321,8 @@ export type PetStat = {
   value: number;
   /** 0 = ça ne va pas (rouge) … 1 = parfait (vert). */
   good: number;
+  /** État en un mot, à côté du nom (« Aux anges », « Un peu fatigué »…). */
+  status: string;
   /** Petit mot sous la barre. */
   note: string;
 };
@@ -329,7 +331,6 @@ const clamp100 = (v: number) => Math.round(Math.max(0, Math.min(100, v)));
 
 export function petStats(pet: PetStatus, messes: Mess[], now = new Date()): PetStat[] {
   const mood = pet.state === 'malade' ? 0 : clamp100(pet.gauge);
-  const napping = isNapping(pet, now);
   const energy = clamp100(100 - pet.tiredness);
   const sinceCuddle = pet.last_cuddle_at ? now.getTime() - new Date(pet.last_cuddle_at).getTime() : Infinity;
   const cuddles = clamp100(100 * (1 - sinceCuddle / CUDDLE_AFTER_MS));
@@ -342,7 +343,8 @@ export function petStats(pet: PetStatus, messes: Mess[], now = new Date()): PetS
       label: 'Humeur',
       value: mood,
       good: mood / 100,
-      note: mood >= 70 ? 'Il est comblé' : mood >= 40 ? 'Envoyez-vous des petits mots' : 'Il a besoin de vous deux',
+      status: `${moodTier(pet).label} ${moodTier(pet).emoji}`,
+      note: moodTier(pet).behavior,
     },
     {
       id: 'energie',
@@ -350,7 +352,8 @@ export function petStats(pet: PetStatus, messes: Mess[], now = new Date()): PetS
       label: 'Énergie',
       value: energy,
       good: energy / 100,
-      note: napping ? 'Il recharge ses batteries 💤' : energy >= 40 ? 'Prêt à jouer' : 'Il a besoin d’une sieste',
+      status: energyText(pet).label,
+      note: energyText(pet).text,
     },
     {
       id: 'calins',
@@ -358,6 +361,7 @@ export function petStats(pet: PetStatus, messes: Mess[], now = new Date()): PetS
       label: 'Câlins',
       value: cuddles,
       good: cuddles / 100,
+      status: cuddles >= 50 ? 'Câliné 🥰' : cuddles > 0 ? 'En manque' : 'Réclame des caresses',
       note: cuddles >= 50 ? 'Il se sent aimé' : cuddles > 0 ? 'Un petit câlin bientôt ?' : 'Il réclame des caresses',
     },
     {
@@ -366,6 +370,7 @@ export function petStats(pet: PetStatus, messes: Mess[], now = new Date()): PetS
       label: 'Propreté',
       value: clean,
       good: clean / 100,
+      status: messes.length === 0 ? 'Tout propre ✨' : 'À nettoyer',
       note: messes.length === 0 ? 'Tout est propre' : `${messes.length} accident${messes.length > 1 ? 's' : ''} à nettoyer`,
     },
     {
@@ -375,7 +380,8 @@ export function petStats(pet: PetStatus, messes: Mess[], now = new Date()): PetS
       value: chubby,
       // la rondeur, c'est l'inverse : vert quand il est mince, rouge quand il a trop mangé
       good: 1 - chubby / 100,
-      note: chubby < 30 ? 'Silhouette parfaite' : chubby < 70 ? 'Un peu gourmand' : 'Stop les friandises !',
+      status: chubbyTier(chubby).label,
+      note: chubbyTier(chubby).text,
     },
   ];
 }
@@ -384,10 +390,11 @@ export function petStats(pet: PetStatus, messes: Mess[], now = new Date()): PetS
 // Couleurs du compagnon (partagées)
 // ---------------------------------------------------------------------------
 
-export async function fetchPetLook(coupleId: string): Promise<PetLook> {
-  const { data, error } = await supabase.from('pet').select('look').eq('couple_id', coupleId).maybeSingle();
+/** Couleurs et caractère du compagnon. */
+export async function fetchPetExtras(coupleId: string): Promise<{ look: PetLook; traits: string[] }> {
+  const { data, error } = await supabase.from('pet').select('look, traits').eq('couple_id', coupleId).maybeSingle();
   if (error) throw error;
-  return (data?.look as PetLook | null) ?? {};
+  return { look: (data?.look as PetLook | null) ?? {}, traits: data?.traits ?? [] };
 }
 
 /** Enregistre les couleurs (pour vous deux). */
