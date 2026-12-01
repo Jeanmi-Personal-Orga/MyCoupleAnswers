@@ -313,17 +313,23 @@ isOneToOne: false
                   ]
                 },"pet": {
                   Row: {
-                    "chubby": number,"chubby_at": string,"couple_id": string,"gauge": number,"last_both_day": string | null,"last_cuddle_at": string | null,"last_fed_at": string,"last_pee_at": string,"last_poop_at": string,"look": NonNullable<Json>,"name": string | null,"nap_until": string | null,"species": Database["public"]['Enums']["pet_species"] | null,"stage": number,"state": Database["public"]['Enums']["pet_state"],"streak": number,"tired_at": string,"tiredness": number,"traits": (string)[],"treats_since_poop": number,"updated_at": string,"pet_tiredness_now": number | null
+                    "change_requested_at": string | null,"change_requested_by": string | null,"chubby": number,"chubby_at": string,"couple_id": string,"gauge": number,"last_both_day": string | null,"last_cuddle_at": string | null,"last_fed_at": string,"last_pee_at": string,"last_poop_at": string,"look": NonNullable<Json>,"looks_by_species": NonNullable<Json>,"name": string | null,"nap_until": string | null,"species": Database["public"]['Enums']["pet_species"] | null,"stage": number,"state": Database["public"]['Enums']["pet_state"],"streak": number,"tired_at": string,"tiredness": number,"traits": (string)[],"treats_since_poop": number,"updated_at": string,"pet_tiredness_now": number | null
                   }
                   ComputedFields: "pet_tiredness_now"
                   Insert: {
-                    "chubby"?: number,"chubby_at"?: string,"couple_id": string,"gauge"?: number,"last_both_day"?: string | null,"last_cuddle_at"?: string | null,"last_fed_at"?: string,"last_pee_at"?: string,"last_poop_at"?: string,"look"?: NonNullable<Json>,"name"?: string | null,"nap_until"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"tired_at"?: string,"tiredness"?: number,"traits"?: (string)[],"treats_since_poop"?: number,"updated_at"?: string
+                    "change_requested_at"?: string | null,"change_requested_by"?: string | null,"chubby"?: number,"chubby_at"?: string,"couple_id": string,"gauge"?: number,"last_both_day"?: string | null,"last_cuddle_at"?: string | null,"last_fed_at"?: string,"last_pee_at"?: string,"last_poop_at"?: string,"look"?: NonNullable<Json>,"looks_by_species"?: NonNullable<Json>,"name"?: string | null,"nap_until"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"tired_at"?: string,"tiredness"?: number,"traits"?: (string)[],"treats_since_poop"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "chubby"?: number,"chubby_at"?: string,"couple_id"?: string,"gauge"?: number,"last_both_day"?: string | null,"last_cuddle_at"?: string | null,"last_fed_at"?: string,"last_pee_at"?: string,"last_poop_at"?: string,"look"?: NonNullable<Json>,"name"?: string | null,"nap_until"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"tired_at"?: string,"tiredness"?: number,"traits"?: (string)[],"treats_since_poop"?: number,"updated_at"?: string
+                    "change_requested_at"?: string | null,"change_requested_by"?: string | null,"chubby"?: number,"chubby_at"?: string,"couple_id"?: string,"gauge"?: number,"last_both_day"?: string | null,"last_cuddle_at"?: string | null,"last_fed_at"?: string,"last_pee_at"?: string,"last_poop_at"?: string,"look"?: NonNullable<Json>,"looks_by_species"?: NonNullable<Json>,"name"?: string | null,"nap_until"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"tired_at"?: string,"tiredness"?: number,"traits"?: (string)[],"treats_since_poop"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "pet_change_requested_by_fkey"
+      columns: ["change_requested_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "pet_couple_id_fkey"
       columns: ["couple_id"]
 isOneToOne: true
@@ -469,11 +475,17 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "add_gold":
+            "accept_pet_change":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"add_gold":
 { Args: { "amount": number,"cid": string }; Returns: number
                            },
 "buy_item":
 { Args: { "item": string }; Returns: number
+                           },
+"cancel_pet_change":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "claim_achievement":
 { Args: { "achievement_code": string }; Returns: number
@@ -610,6 +622,9 @@ isOneToOne: true
                            },
 "rename_pet":
 { Args: { "new_name": string }; Returns: undefined
+                           },
+"request_pet_change":
+{ Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "set_pet_look":
 { Args: { "new_look": Json }; Returns: Json

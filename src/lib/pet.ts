@@ -391,10 +391,38 @@ export function petStats(pet: PetStatus, messes: Mess[], now = new Date()): PetS
 // ---------------------------------------------------------------------------
 
 /** Couleurs et caractère du compagnon. */
-export async function fetchPetExtras(coupleId: string): Promise<{ look: PetLook; traits: string[] }> {
-  const { data, error } = await supabase.from('pet').select('look, traits').eq('couple_id', coupleId).maybeSingle();
+export async function fetchPetExtras(
+  coupleId: string,
+): Promise<{ look: PetLook; traits: string[]; changeRequestedBy: string | null }> {
+  const { data, error } = await supabase
+    .from('pet')
+    .select('look, traits, change_requested_by')
+    .eq('couple_id', coupleId)
+    .maybeSingle();
   if (error) throw error;
-  return { look: (data?.look as PetLook | null) ?? {}, traits: data?.traits ?? [] };
+  return {
+    look: (data?.look as PetLook | null) ?? {},
+    traits: data?.traits ?? [],
+    changeRequestedBy: data?.change_requested_by ?? null,
+  };
+}
+
+/** Demander à changer d'animal (ta moitié doit accepter). */
+export async function requestPetChange() {
+  const { error } = await supabase.rpc('request_pet_change');
+  if (error) throw error;
+}
+
+/** Annuler sa demande, ou refuser celle de sa moitié. */
+export async function cancelPetChange() {
+  const { error } = await supabase.rpc('cancel_pet_change');
+  if (error) throw error;
+}
+
+/** Accepter : le compagnon part, on revote (ses couleurs restent gardées pour son espèce). */
+export async function acceptPetChange() {
+  const { error } = await supabase.rpc('accept_pet_change');
+  if (error) throw error;
 }
 
 /** Enregistre les couleurs (pour vous deux). */

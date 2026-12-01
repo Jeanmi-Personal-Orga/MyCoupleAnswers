@@ -10,6 +10,7 @@ export function usePet(coupleId: string | null | undefined) {
   const [messes, setMesses] = useState<Mess[]>([]);
   const [look, setLook] = useState<PetLook>({});
   const [traits, setTraits] = useState<string[]>([]);
+  const [changeRequestedBy, setChangeRequestedBy] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
@@ -20,6 +21,7 @@ export function usePet(coupleId: string | null | undefined) {
       setMesses(dirty);
       setLook(extras.look);
       setTraits(extras.traits);
+      setChangeRequestedBy(extras.changeRequestedBy);
     } catch (e) {
       console.warn('Compagnon indisponible', e);
     } finally {
@@ -40,5 +42,5 @@ export function usePet(coupleId: string | null | undefined) {
     });
   }, [coupleId, load]);
 
-  return { pet, messes, look, traits, loading, reload: load };
+  return { pet, messes, look, traits, changeRequestedBy, loading, reload: load };
 }

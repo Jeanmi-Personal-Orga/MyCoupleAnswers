@@ -3,7 +3,9 @@ import { Alert, KeyboardAvoidingView, Pressable, ScrollView, Text, TextInput, Vi
 
 import { Card } from '@/components/ui';
 import { usePartner } from '@/hooks/use-partner';
+import { usePet } from '@/hooks/use-pet';
 import { useAuth } from '@/lib/auth';
+import { acceptPetChange, cancelPetChange, requestPetChange, speciesInfo } from '@/lib/pet';
 import { supabase } from '@/lib/supabase';
 import { fonts, makeStyles, radius, spacing, useColors, useTheme, type ThemeMode } from '@/theme';
 
@@ -21,7 +23,38 @@ export default function SettingsScreen() {
   const colors = useColors();
   const { mode, setMode } = useTheme();
   const { profile, refreshProfile, signOut } = useAuth();
-  const { partner, inviteCode } = usePartner(profile?.couple_id, profile?.id);
+  const { partner, partnerName, inviteCode } = usePartner(profile?.couple_id, profile?.id);
+  const { pet, changeRequestedBy, reload: reloadPet } = usePet(profile?.couple_id);
+  const petInfo = speciesInfo(pet?.species);
+  const petName = pet?.name || petInfo?.label || 'votre compagnon';
+
+  async function runChange(action: () => Promise<void>) {
+    try {
+      await action();
+      await reloadPet();
+    } catch (e) {
+      const message = (e as { message?: string })?.message ?? '';
+      Alert.alert('Oups', message ? message.replace(/'/g, '’') : 'Réessaie dans un instant.');
+    }
+  }
+
+  function askChange() {
+    Alert.alert(
+      'Changer d’animal ?',
+      `${petName} ne sera plus avec vous. ${partnerName} doit accepter aussi : tu lui envoies la demande ?`,
+      [
+        { text: 'Annuler', style: 'cancel' },
+        { text: 'Demander', onPress: () => runChange(requestPetChange) },
+      ],
+    );
+  }
+
+  function confirmAccept() {
+    Alert.alert('Dire au revoir ?', `${petName} va partir et vous choisirez un nouvel animal ensemble.`, [
+      { text: 'Pas maintenant', style: 'cancel' },
+      { text: 'Accepter', style: 'destructive', onPress: () => runChange(acceptPetChange) },
+    ]);
+  }
   const [name, setName] = useState<string | null>(null);
   const [nickname, setNickname] = useState<string | null>(null);
 
@@ -132,6 +165,50 @@ export default function SettingsScreen() {
         </View>
         <Text style={styles.hint}>« Automatique » suit le réglage clair / sombre de ton iPhone.</Text>
 
+        {pet && petInfo ? (
+          <>
+            <Text style={styles.section}>Votre compagnon</Text>
+            <Card>
+              {changeRequestedBy === null ? (
+                <>
+                  <Text style={styles.hint}>
+                    Envie d’un autre animal ? Il faut l’accord de vous deux : {petName} ne sera plus avec vous. Vous
+                    gardez votre or, vos achats et votre série ; ses couleurs restent gardées si vous reprenez un jour un
+                    {` ${petInfo.label.toLowerCase()}`}.
+                  </Text>
+                  <Pressable accessibilityRole="button" onPress={askChange} style={styles.changeButton}>
+                    <Text style={styles.changeText}>{petInfo.emoji} Changer d’animal…</Text>
+                  </Pressable>
+                </>
+              ) : changeRequestedBy === profile?.id ? (
+                <>
+                  <Text style={styles.label}>⏳ En attente de l’accord de {partnerName}</Text>
+                  <Text style={styles.hint}>Tu as demandé à changer d’animal.</Text>
+                  <Pressable accessibilityRole="button" onPress={() => runChange(cancelPetChange)} style={styles.changeButton}>
+                    <Text style={styles.changeText}>Annuler ma demande</Text>
+                  </Pressable>
+                </>
+              ) : (
+                <>
+                  <Text style={styles.label}>💬 {partnerName} aimerait changer d’animal</Text>
+                  <Text style={styles.hint}>Si tu acceptes, {petName} ne sera plus avec vous et vous revoterez.</Text>
+                  <View style={styles.changeRow}>
+                    <Pressable accessibilityRole="button" onPress={confirmAccept} style={[styles.changeButton, styles.grow]}>
+                      <Text style={[styles.changeText, styles.danger]}>Accepter</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      onPress={() => runChange(cancelPetChange)}
+                      style={[styles.changeButton, styles.grow]}>
+                      <Text style={styles.changeText}>Refuser</Text>
+                    </Pressable>
+                  </View>
+                </>
+              )}
+            </Card>
+          </>
+        ) : null}
+
         {inviteCode ? (
           <>
             <Text style={styles.section}>Votre couple</Text>
@@ -198,5 +275,15 @@ const useStyles = makeStyles((colors) => ({
   themeLabelOn: { color: colors.ink },
   code: { fontFamily: fonts.extraBold, fontSize: 30, letterSpacing: 6, color: colors.terracotta },
   signOut: { alignSelf: 'center', padding: spacing.md, marginTop: spacing.lg },
+  grow: { flex: 1 },
+  changeRow: { flexDirection: 'row', gap: spacing.sm },
+  changeButton: {
+    alignItems: 'center',
+    paddingVertical: spacing.sm + 2,
+    borderRadius: radius.pill,
+    backgroundColor: colors.cream,
+  },
+  changeText: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
+  danger: { color: colors.danger },
   signOutText: { fontFamily: fonts.bold, fontSize: 16, color: colors.danger },
 }));
