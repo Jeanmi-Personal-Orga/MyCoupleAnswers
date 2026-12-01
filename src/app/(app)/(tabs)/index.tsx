@@ -44,7 +44,7 @@ export default function HomeScreen() {
   const days = daysTogether(profile?.joined_at, partner?.joined_at, new Date());
 
   return (
-    <Screen style={styles.screen}>
+    <Screen edges={['top', 'left', 'right']} style={styles.screen}>
       {/* barre du haut : réglages à gauche, or du couple à droite */}
       <View style={styles.topBar}>
         <Pressable

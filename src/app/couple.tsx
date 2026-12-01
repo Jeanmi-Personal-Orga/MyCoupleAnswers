@@ -47,7 +47,7 @@ export default function CoupleScreen() {
 
   if (mode === 'created' && inviteCode) {
     return (
-      <Screen style={styles.centered}>
+      <Screen edges={['top', 'bottom', 'left', 'right']} style={styles.centered}>
         <Title>Votre petit coin est prêt ✨</Title>
         <Body>Envoie ce code à ta moitié pour qu’elle vous rejoigne :</Body>
         <Card style={styles.codeCard}>
@@ -68,7 +68,7 @@ export default function CoupleScreen() {
   if (mode === 'join') {
     return (
       <KeyboardAvoidingView behavior="padding" style={styles.flex}>
-        <Screen style={styles.centered}>
+        <Screen edges={['top', 'bottom', 'left', 'right']} style={styles.centered}>
           <Title>Rejoindre ta moitié</Title>
           <Body>Entre le code à 6 caractères qu’on t’a envoyé.</Body>
           <TextInput
@@ -91,7 +91,7 @@ export default function CoupleScreen() {
   }
 
   return (
-    <Screen style={styles.centered}>
+    <Screen edges={['top', 'bottom', 'left', 'right']} style={styles.centered}>
       <HeartLogo size={130} />
       <Title>Bienvenue 💛</Title>
       <Body>Pour commencer, l’un de vous crée votre espace, l’autre le rejoint avec le code.</Body>

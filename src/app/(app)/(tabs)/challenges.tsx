@@ -47,7 +47,7 @@ export default function ChallengesScreen() {
 
   if (!progress) {
     return (
-      <Screen style={styles.centered}>
+      <Screen edges={['left', 'right']} style={styles.centered}>
         <ActivityIndicator color={colors.terracotta} />
       </Screen>
     );
@@ -61,7 +61,7 @@ export default function ChallengesScreen() {
   });
 
   return (
-    <Screen>
+    <Screen edges={['left', 'right']}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <View style={styles.flex}>

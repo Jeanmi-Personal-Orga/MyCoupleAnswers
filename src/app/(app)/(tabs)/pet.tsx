@@ -165,7 +165,7 @@ export default function PetScreen() {
 
   if (!pet || !info) {
     return (
-      <Screen style={styles.centered}>
+      <Screen edges={['left', 'right']} style={styles.centered}>
         {/* pas encore choisi : la carte invite à voter */}
         {pet && !loading ? <PetCard pet={pet} /> : <ActivityIndicator color={colors.terracotta} />}
       </Screen>
@@ -176,12 +176,12 @@ export default function PetScreen() {
   const emotion = currentEmotion(pet, messes, new Date(), annoyed);
 
   return (
-    <Screen>
+    <Screen edges={['left', 'right']}>
       <Tabs.Screen
         options={{
           // en-tête minimal : ⓘ à gauche, l'or à droite, plus de place pour lui
-          headerStyle: { backgroundColor: colors.cream, height: insets.top + 36 },
-          headerTitleStyle: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
+          headerStyle: { backgroundColor: colors.cream, height: insets.top + 24 },
+          headerTitleStyle: { fontFamily: fonts.bold, fontSize: 13, color: colors.ink },
           headerLeft: () => (
             <Pressable
               accessibilityRole="button"
@@ -340,13 +340,13 @@ const useStyles = makeStyles((colors) => ({
   headerLeft: { marginLeft: spacing.md },
   headerRight: { marginRight: spacing.md },
   infoButton: {
-    width: 28,
-    height: 28,
+    width: 20,
+    height: 20,
     borderRadius: radius.pill,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: colors.terracotta,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  infoText: { fontFamily: fonts.extraBold, fontSize: 15, color: colors.terracotta },
+  infoText: { fontFamily: fonts.extraBold, fontSize: 11, lineHeight: 14, color: colors.terracotta },
 }));

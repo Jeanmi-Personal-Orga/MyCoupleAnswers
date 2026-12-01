@@ -28,7 +28,7 @@ export default function SignInScreen() {
   }
 
   return (
-    <Screen style={styles.container}>
+    <Screen edges={['top', 'bottom', 'left', 'right']} style={styles.container}>
       <View style={styles.hero}>
         <HeartLogo size={180} />
         <Title style={styles.center}>MyCoupleAnswers</Title>

@@ -28,6 +28,6 @@ const useStyles = makeStyles((colors) => ({
     borderColor: colors.gold,
   },
   goldText: { fontFamily: fonts.extraBold, fontSize: 16, color: colors.ink },
-  compact: { paddingHorizontal: spacing.sm + 2, paddingVertical: 1, borderWidth: 1.5 },
-  compactText: { fontSize: 13, lineHeight: 18 },
+  compact: { paddingHorizontal: spacing.sm, paddingVertical: 0, borderWidth: 1 },
+  compactText: { fontSize: 12, lineHeight: 16 },
 }));

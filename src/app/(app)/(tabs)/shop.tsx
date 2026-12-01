@@ -88,7 +88,7 @@ export default function ShopScreen() {
 
   if (!progress || !pet || !info) {
     return (
-      <Screen style={styles.centered}>
+      <Screen edges={['left', 'right']} style={styles.centered}>
         {/* la boutique habille votre compagnon : il faut d'abord l'avoir choisi */}
         {pet && !info ? <PetCard pet={pet} /> : <ActivityIndicator color={colors.terracotta} />}
       </Screen>
@@ -114,7 +114,7 @@ export default function ShopScreen() {
   }
 
   return (
-    <Screen style={styles.screen}>
+    <Screen edges={['left', 'right']} style={styles.screen}>
       {/* l'or est dans l'en-tête (à droite) : plus de place pour la boutique */}
       <Tabs.Screen
         options={{
@@ -219,9 +219,8 @@ export default function ShopScreen() {
         <View style={styles.sheet}>
           <Text style={styles.sheetEmoji}>{selected.emoji}</Text>
           <View style={styles.flex}>
-            <Text style={styles.sheetName}>{selected.name}</Text>
-            <Text style={styles.sheetHint}>
-              {selected.owned ? 'À vous deux' : action.kind === 'poor' ? 'Relevez des défis pour en gagner' : 'Il l’essaie au-dessus 👆'}
+            <Text style={styles.sheetName} numberOfLines={1}>
+              {selected.name}
             </Text>
           </View>
           <Pressable
@@ -315,27 +314,26 @@ const useStyles = makeStyles((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    paddingVertical: 6,
-    paddingHorizontal: spacing.sm + 4,
-    borderRadius: radius.lg,
+    paddingVertical: 3,
+    paddingHorizontal: spacing.sm,
+    borderRadius: radius.pill,
     backgroundColor: colors.card,
-    borderWidth: 2,
+    borderWidth: 1.5,
     borderColor: colors.terracotta,
   },
-  sheetEmoji: { fontSize: 22 },
-  sheetName: { fontFamily: fonts.extraBold, fontSize: 15, color: colors.ink },
-  sheetHint: { fontFamily: fonts.regular, fontSize: 12, color: colors.inkSoft },
+  sheetEmoji: { fontSize: 18 },
+  sheetName: { fontFamily: fonts.extraBold, fontSize: 13, color: colors.ink },
   sheetButton: {
-    paddingHorizontal: spacing.sm + 2,
-    paddingVertical: 4,
-    minHeight: 28,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    minHeight: 24,
     justifyContent: 'center',
     borderRadius: radius.pill,
     backgroundColor: colors.terracotta,
   },
   sheetButtonPoor: { backgroundColor: colors.sage },
   sheetButtonNone: { backgroundColor: colors.creamDark },
-  sheetButtonText: { fontFamily: fonts.extraBold, fontSize: 12, color: colors.onAccent },
+  sheetButtonText: { fontFamily: fonts.extraBold, fontSize: 11, color: colors.onAccent },
   sheetButtonTextNone: { color: colors.inkSoft },
   small: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkSoft, textAlign: 'center' },
 }));

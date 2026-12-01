@@ -7,14 +7,27 @@ import {
   View,
   type ViewStyle,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
 import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
-export function Screen({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+/**
+ * Écran avec marges de sécurité de l'iPhone. Par défaut : pas en haut (un en-tête s'en charge) mais en bas
+ * (barre d'accueil). Dans les onglets : `edges={['left', 'right']}` (la barre d'onglets s'en charge) ;
+ * sans en-tête : ajouter 'top'.
+ */
+export function Screen({
+  children,
+  style,
+  edges = ['bottom', 'left', 'right'],
+}: {
+  children: ReactNode;
+  style?: ViewStyle;
+  edges?: Edge[];
+}) {
   const styles = useStyles();
   return (
-    <SafeAreaView style={styles.screen}>
+    <SafeAreaView style={styles.screen} edges={edges}>
       <View style={[styles.content, style]}>{children}</View>
     </SafeAreaView>
   );
