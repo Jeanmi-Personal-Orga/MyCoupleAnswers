@@ -1,5 +1,5 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber/native';
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { memo, useEffect, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 
 import type { EmotionId, Mess, MessKind, MoodTier, PetSpecies } from '@/lib/pet';
@@ -32,7 +32,8 @@ export type PetControls = {
    * Le doigt (px dans la scène) touche-t-il vraiment l'animal ? Rayon lancé sur ses formes 3D,
    * avec une petite tolérance. Fourni par la scène dès la première image.
    */
-  hitTest: ((x: number, y: number) => boolean) | null;
+  /** `quick` : un seul rayon (pendant une caresse déjà commencée). */
+  hitTest: ((x: number, y: number, quick?: boolean) => boolean) | null;
   /** Où sont les traces à l'écran (px), pour les nettoyer avec le sac ou le balai. */
   messScreens: { id: string; kind: MessKind; x: number; y: number }[];
 };
@@ -239,6 +240,7 @@ function sitDown(
   root: THREE.Object3D | undefined,
   legs: (THREE.Object3D | undefined)[],
   head: THREE.Object3D | undefined,
+  knees: (THREE.Object3D | undefined)[] = [],
 ) {
   // les animaux bas sur pattes (axolotl) ne s'assoient presque pas
   const depth = k * Math.min(1, lie / 0.26);
@@ -253,6 +255,10 @@ function sitDown(
   if (fr) fr.rotation.x = tilt;
   if (bl) bl.rotation.x = -1.0 * depth;
   if (br) br.rotation.x = -1.0 * depth;
+  // jarrets posés au sol, vers l'arrière
+  const [, , kbl, kbr] = knees;
+  if (kbl) kbl.rotation.x = 1.9 * depth;
+  if (kbr) kbr.rotation.x = 1.9 * depth;
   if (head) head.rotation.x = 0.3 * depth;
 }
 
@@ -299,6 +305,8 @@ function AnimatedCreature({
     viaGate: false,
     relieved: { caca: false, pipi: false } as Record<MessKind, boolean>,
   });
+  // dernière pose affichée de chaque partie (pour lisser les mouvements)
+  const [smooth] = useState(() => new Map<THREE.Object3D, { rx: number; ry: number; rz: number; py: number; pz: number }>());
   const [tools] = useState(() => ({
     vec: new THREE.Vector3(),
     ndc: new THREE.Vector2(),
@@ -329,12 +337,12 @@ function AnimatedCreature({
     if (!c.hitTest) {
       const TOLERANCE_PX = 10;
       const offsets = [[0, 0], [TOLERANCE_PX, 0], [-TOLERANCE_PX, 0], [0, TOLERANCE_PX], [0, -TOLERANCE_PX]];
-      c.hitTest = (x, y) => {
+      c.hitTest = (x, y, quick) => {
         const view = viewRef.current;
         const target = body.current;
         if (!view.camera || !target) return false;
         const cam = view.camera;
-        return offsets.some(([ox, oy]) => {
+        return (quick ? offsets.slice(0, 1) : offsets).some(([ox, oy]) => {
           tools.hitNdc.set(((x + ox) / view.width) * 2 - 1, -((y + oy) / view.height) * 2 + 1);
           tools.hitRay.setFromCamera(tools.hitNdc, cam);
           return tools.hitRay.intersectObject(target, true).length > 0;
@@ -539,6 +547,8 @@ function AnimatedCreature({
     const eyes = part(PART.eyes);
     const legs = [PART.legFrontLeft, PART.legFrontRight, PART.legBackLeft, PART.legBackRight].map(part);
     const [fl, fr, bl, br] = legs;
+    const knees = [PART.kneeFrontLeft, PART.kneeFrontRight, PART.kneeBackLeft, PART.kneeBackRight].map(part);
+    const [kfl, kfr, kbl, kbr] = knees;
     // de combien descendre pour qu'il soit couché (fixé par le modèle selon ses pattes)
     const lie: number = root?.userData.lie ?? 0.13;
 
@@ -565,6 +575,7 @@ function AnimatedCreature({
     earRight?.rotation.set(0, 0, -flick * 0.6);
     eyes?.scale.set(1, t % 3.8 < 0.12 ? 0.12 : 1, 1);
     legs.forEach((leg) => leg?.rotation.set(0, 0, 0));
+    knees.forEach((knee) => knee?.rotation.set(0, 0, 0));
 
     // Marche / course : chaque espèce a sa démarche.
     if (moving) {
@@ -579,18 +590,40 @@ function AnimatedCreature({
         if (fr) fr.rotation.x = -reach;
         if (bl) bl.rotation.x = reach * 0.9;
         if (br) br.rotation.x = reach * 0.9;
+        // à l'atterrissage, les grandes pattes arrière se replient
+        const fold = Math.max(0, -Math.sin(p)) * 0.9;
+        if (kbl) kbl.rotation.x = -fold;
+        if (kbr) kbr.rotation.x = -fold;
+        if (kfl) kfl.rotation.x = air * 0.4;
+        if (kfr) kfr.rotation.x = air * 0.4;
         if (root) {
           root.position.y = air * (0.1 + stride * 0.06);
           root.rotation.x = -Math.cos(p) * 0.14;
         }
         if (tail) tail.rotation.x = -air * 0.4;
       } else {
-        const swing = Math.sin(p) * Math.min(0.7, gait.swing + stride * 0.25);
-        if (fl) fl.rotation.x = swing;
-        if (br) br.rotation.x = swing;
-        if (fr) fr.rotation.x = -swing;
-        if (bl) bl.rotation.x = -swing;
-        if (root) root.position.y = Math.abs(Math.sin(p)) * gait.bounce * (1 + stride);
+        // Chaque patte : balancier à la hanche + genou qui plie quand la patte revient vers l'avant
+        // (pied levé), tendu quand elle pousse au sol. Diagonales ensemble (avant gauche + arrière droite).
+        const amp = Math.min(0.65, gait.swing + stride * 0.25);
+        const lift = 0.5 + stride * 0.35;
+        const step = (hipPart: THREE.Object3D | undefined, kneePart: THREE.Object3D | undefined, phase: number, back: boolean) => {
+          if (hipPart) hipPart.rotation.x = Math.sin(phase) * amp;
+          // cos < 0 : la patte avance (en l'air) → le genou plie
+          const bend = Math.max(0, -Math.cos(phase)) * lift + 0.08;
+          if (kneePart) kneePart.rotation.x = back ? -bend * 0.9 : bend;
+        };
+        step(fl, kfl, p, false);
+        step(br, kbr, p + 0.25, true);
+        step(fr, kfr, p + Math.PI, false);
+        step(bl, kbl, p + Math.PI + 0.25, true);
+        if (root) {
+          // petit rebond à chaque appui, et les épaules qui roulent un peu
+          root.position.y = Math.abs(Math.sin(p)) * gait.bounce * (1 + stride);
+          root.rotation.z += Math.sin(p) * 0.025;
+          root.rotation.x += Math.sin(p * 2) * 0.012;
+        }
+        // la tête compense le mouvement du corps (regard stable, comme un vrai animal)
+        if (head) head.rotation.x += Math.sin(p * 2 + 0.6) * 0.025;
         if (gait.kind === 'waddle' && root) {
           // Panda roux : il se dandine, tête basse, à petits pas.
           root.rotation.z = Math.sin(p) * 0.07;
@@ -616,7 +649,7 @@ function AnimatedCreature({
     if (!busy || napping) {
       switch (b.behavior) {
         case 'sit':
-          sitDown(1, lie, root, legs, head);
+          sitDown(1, lie, root, legs, head, knees);
           break;
         case 'sniff':
           if (root) root.rotation.x = 0.12;
@@ -637,6 +670,11 @@ function AnimatedCreature({
           if (fr) fr.rotation.x = 1.3;
           if (bl) bl.rotation.x = -1.3;
           if (br) br.rotation.x = -1.3;
+          // couché en sphinx : avant-bras posés vers l'avant, pattes arrière repliées sous lui
+          if (kfl) kfl.rotation.x = -2.4;
+          if (kfr) kfr.rotation.x = -2.4;
+          if (kbl) kbl.rotation.x = 2.4;
+          if (kbr) kbr.rotation.x = 2.4;
           if (head) head.rotation.x = 0.35;
           eyes?.scale.set(1, 0.1, 1);
           if (tail) tail.rotation.y = 0.6;
@@ -663,6 +701,11 @@ function AnimatedCreature({
           if (fr) fr.rotation.x = 1.3;
           if (bl) bl.rotation.x = -1.3;
           if (br) br.rotation.x = -1.3;
+          // couché en sphinx : avant-bras posés vers l'avant, pattes arrière repliées sous lui
+          if (kfl) kfl.rotation.x = -2.4;
+          if (kfr) kfr.rotation.x = -2.4;
+          if (kbl) kbl.rotation.x = 2.4;
+          if (kbr) kbr.rotation.x = 2.4;
           if (head) head.rotation.set(0.35, 0, 0.25 + Math.sin(t * 0.6) * 0.03);
           eyes?.scale.set(1, 0.1, 1);
           if (tail) tail.rotation.y = 0.7;
@@ -677,7 +720,7 @@ function AnimatedCreature({
           break;
         case 'squat': {
           // accroupi, queue levée, petit frisson d'effort
-          sitDown(0.75, lie, root, legs, head);
+          sitDown(0.75, lie, root, legs, head, knees);
           if (root) root.position.y += Math.sin(t * 38) * 0.01;
           if (tail) tail.rotation.set(-0.9, 0, 0);
           eyes?.scale.set(1, 0.3, 1);
@@ -819,9 +862,30 @@ function AnimatedCreature({
         }
       }
     }
+
+    // Mouvements fluides : chaque partie glisse vers sa pose au lieu d'y sauter
+    // (sauf les clignements d'yeux, qui doivent rester vifs).
+    const k = 1 - Math.exp(-delta * 13);
+    for (const obj of [root, head, tail, earLeft, earRight, ...legs, ...knees]) {
+      if (!obj) continue;
+      const prev = smooth.get(obj);
+      if (prev) {
+        obj.rotation.x = prev.rx + (obj.rotation.x - prev.rx) * k;
+        obj.rotation.y = prev.ry + (obj.rotation.y - prev.ry) * k;
+        obj.rotation.z = prev.rz + (obj.rotation.z - prev.rz) * k;
+        obj.position.y = prev.py + (obj.position.y - prev.py) * k;
+        obj.position.z = prev.pz + (obj.position.z - prev.pz) * k;
+      }
+      smooth.set(obj, {
+        rx: obj.rotation.x,
+        ry: obj.rotation.y,
+        rz: obj.rotation.z,
+        py: obj.position.y,
+        pz: obj.position.z,
+      });
+    }
   });
 
-  const Creature = CREATURES[species];
   return (
     <group ref={mover}>
       {/* ombre douce qui le suit */}
@@ -833,8 +897,23 @@ function AnimatedCreature({
         scale={[0.42, 0.72, 1]}
       />
       <group ref={body}>
-        <Creature outfit={outfit} look={look} />
+        <CreatureModel species={species} outfit={outfit} look={look} />
       </group>
     </group>
   );
 }
+
+/**
+ * Le modèle 3D (des centaines de formes avec la fourrure) : reconstruit seulement si l'espèce,
+ * la tenue ou les couleurs changent — pas à chaque cœur ou rechargement de la fiche.
+ */
+const CreatureModel = memo(
+  function CreatureModel({ species, outfit, look }: { species: PetSpecies; outfit?: Outfit; look?: PetLook }) {
+    const Creature = CREATURES[species];
+    return <Creature outfit={outfit} look={look} />;
+  },
+  (a, b) =>
+    a.species === b.species &&
+    JSON.stringify(a.outfit) === JSON.stringify(b.outfit) &&
+    JSON.stringify(a.look) === JSON.stringify(b.look),
+);

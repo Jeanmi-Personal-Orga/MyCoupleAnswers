@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber/native';
-import { useRef } from 'react';
+import { memo, useRef } from 'react';
 import * as THREE from 'three';
 
 import { Ball, Capsule, Cone, Cylinder, GEO, mat, Ring } from './parts';
@@ -109,12 +109,14 @@ export function PlaceLights({ id }: { id: string }) {
       <hemisphereLight args={[light.sky, light.ground, light.hemi]} />
       <directionalLight position={[2.5, 4, 3]} intensity={light.sunI} color={light.sun} />
       <directionalLight position={[-3, 2, -2]} intensity={light.fill} color="#DCE6D6" />
+      {/* contre-jour : fait briller le contour des poils */}
+      <directionalLight position={[0.5, 2.5, -4]} intensity={0.7} color={light.sun} />
     </>
   );
 }
 
 /** Tout le décor du lieu : ciel, sol, zone de jeu et paysage de fond. */
-export function Backdrop({ id }: { id: string }) {
+export const Backdrop = memo(function Backdrop({ id }: { id: string }) {
   const look = placeLook(id);
   return (
     <>
@@ -130,7 +132,7 @@ export function Backdrop({ id }: { id: string }) {
       {id === 'espace' ? <Space patch={look.patch} /> : null}
     </>
   );
-}
+});
 
 function Patch({ color, scale = 1.25 }: { color: string; scale?: number }) {
   return <mesh geometry={GEO.disc} material={mat(color)} rotation={[-Math.PI / 2, 0, 0]} scale={scale} />;
@@ -528,7 +530,7 @@ function Space({ patch }: { patch: string }) {
 }
 
 /** Son panier, selon le modèle acheté. Le creux est à la hauteur `BED_HEIGHT` de la scène. */
-export function BedModel({ id }: { id: string }) {
+export const BedModel = memo(function BedModel({ id }: { id: string }) {
   switch (id) {
     case 'osier':
       return (
@@ -591,7 +593,7 @@ export function BedModel({ id }: { id: string }) {
         </>
       );
   }
-}
+});
 
 /** Demi-anneau (arche de porte). */
 const HALF_RING = new THREE.TorusGeometry(1, 0.14, 10, 24, Math.PI);
@@ -674,7 +676,7 @@ const DECOR_AT: Record<string, [number, number]> = {
   arc_en_ciel: [0, -1.9],
 };
 
-export function Decoration({ id }: { id: string }) {
+export const Decoration = memo(function Decoration({ id }: { id: string }) {
   const at = DECOR_AT[id];
   if (!at) return null;
   return (
@@ -684,7 +686,7 @@ export function Decoration({ id }: { id: string }) {
       </group>
     </group>
   );
-}
+});
 
 function DecorationModel({ id }: { id: string }) {
   switch (id) {

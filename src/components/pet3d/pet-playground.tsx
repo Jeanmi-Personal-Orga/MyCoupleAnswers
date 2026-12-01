@@ -280,8 +280,8 @@ export function PetPlayground(props: {
   }
 
   /** Le doigt est-il vraiment sur l'animal ? (rayon lancé sur ses formes 3D) */
-  function isOnPet(x: number, y: number) {
-    return controlsRef.current.hitTest?.(x, y) ?? false;
+  function isOnPet(x: number, y: number, quick = false) {
+    return controlsRef.current.hitTest?.(x, y, quick) ?? false;
   }
 
   function callTo(x: number, y: number) {
@@ -349,7 +349,7 @@ export function PetPlayground(props: {
       if (g.mode === 'call') {
         // Il suit le doigt sur le sol.
         callTo(locationX, locationY);
-      } else if (isOnPet(locationX, locationY)) {
+      } else if (isOnPet(locationX, locationY, c.caressing)) {
         // Caresse (seulement si le doigt est vraiment sur lui) : cœurs le long du geste + ronron.
         c.caressing = true;
         caressStartedAt.current ??= e.nativeEvent.timestamp;
