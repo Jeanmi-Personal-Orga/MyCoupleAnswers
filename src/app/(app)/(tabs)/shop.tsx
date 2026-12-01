@@ -63,7 +63,7 @@ export default function ShopScreen() {
   const colors = useColors();
   const { profile } = useAuth();
   const { progress, reload } = useProgress(profile?.couple_id, profile?.id);
-  const { pet } = usePet(profile?.couple_id);
+  const { pet, look } = usePet(profile?.couple_id);
   const controlsRef = useRef(createPetControls());
   const [slot, setSlot] = useState<Slot>('tete');
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -135,6 +135,7 @@ export default function ShopScreen() {
           onRelieve={() => {}}
           sleeping={false}
           outfit={tryOn(progress.outfit, selected)}
+          look={look}
           controlsRef={controlsRef}
         />
         {selected && !selected.owned ? (

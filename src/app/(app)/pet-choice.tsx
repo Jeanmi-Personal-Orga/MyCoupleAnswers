@@ -56,6 +56,9 @@ export default function PetChoiceScreen() {
           Chacun vote pour son préféré. Si vous êtes d’accord, c’est lui ! Sinon, c’est {tieBreaker} qui
           tranche (la personne qui a rejoint le couple).
         </Body>
+        <Pressable accessibilityRole="button" onPress={() => router.push('/animals')}>
+          <Text style={styles.see3d}>👀 Les voir en 3D avant de voter</Text>
+        </Pressable>
         <View style={styles.grid}>
           {SPECIES.map((s) => {
             const mine = pet.my_vote === s.id;
@@ -95,6 +98,7 @@ export default function PetChoiceScreen() {
 }
 
 const useStyles = makeStyles((colors) => ({
+  see3d: { fontFamily: fonts.bold, fontSize: 16, color: colors.terracotta, textAlign: 'center' },
   centered: { justifyContent: 'center' },
   center: { textAlign: 'center' },
   scroll: { gap: spacing.md },

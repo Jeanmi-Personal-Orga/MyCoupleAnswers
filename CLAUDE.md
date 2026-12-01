@@ -70,6 +70,8 @@ supabase/dev/       scripts DEV : faux partenaire « Test 💛 » (créer, envoy
   la progression vient de triggers (`record_event`) sur items, answers, pet, pet_messes et de `pet_play` ; l'or ne bouge
   que par `claim_challenge`, `claim_achievement`, `buy_item`. Un nouvel article = une ligne dans `shop_items` (migration)
   + son modèle 3D dans `pet3d/wardrobe.tsx` (tête, cou, yeux) ou `pet3d/place.tsx` (panier, lieu, déco).
+- Couleurs du compagnon : `pet.look` (jsonb, via `set_pet_look`), palettes et défauts dans `src/lib/pet-look.ts`
+  (fichier pur, importé par les modèles 3D : pas de réseau dedans).
 - Le compagnon (`pet`) n'est modifié que par la base (triggers `feed_pet`, fonctions `vote_pet`, `rename_pet`) :
   garder `FEED_RULES` (src/lib/pet.ts) aligné avec `feed_pet()`.
 

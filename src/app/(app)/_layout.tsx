@@ -40,6 +40,8 @@ export default function AppLayout() {
         name="photo-view"
         options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }}
       />
+      <Stack.Screen name="pet-look" options={{ headerShown: true, title: 'Ses couleurs', presentation: 'modal' }} />
+      <Stack.Screen name="animals" options={{ headerShown: true, title: 'Les animaux', headerBackTitle: 'Retour' }} />
       <Stack.Screen
         name="pet-info"
         options={{ headerShown: true, title: 'Comment ça marche', presentation: 'modal' }}

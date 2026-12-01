@@ -1,0 +1,130 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useRef, useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
+
+import { createPetControls, PetScene } from '@/components/pet3d/pet-scene';
+import { Screen } from '@/components/ui';
+import { usePet } from '@/hooks/use-pet';
+import { useAuth } from '@/lib/auth';
+import { SPECIES, type PetSpecies } from '@/lib/pet';
+import { fonts, makeStyles, radius, spacing } from '@/theme';
+
+/** Petit portrait de chaque espèce. */
+const ABOUT: Record<PetSpecies, string> = {
+  chat: 'Câlin et un peu fier. Il ronronne dès qu’on le caresse et adore les siestes au soleil.',
+  renard: 'Malin et joueur, avec sa grande queue touffue au bout blanc. Il fait des pirouettes de joie.',
+  lapin: 'Tout doux et gourmand. Ses longues oreilles bougent dès qu’il entend votre voix.',
+  panda_roux: 'Curieux et paresseux à la fois, avec son masque blanc et sa queue à anneaux.',
+  chien: 'Fidèle et toujours content de vous voir : il remue la queue au moindre mot.',
+  axolotl: 'Un petit être rose et rêveur aux branchies en plumeau. Il sourit tout le temps.',
+};
+
+/** Galerie des 6 compagnons en 3D (on fait défiler avec ◀ ▶). */
+export default function AnimalsScreen() {
+  const styles = useStyles();
+  const { profile } = useAuth();
+  const { pet, look } = usePet(profile?.couple_id);
+  const { start } = useLocalSearchParams<{ start?: string }>();
+  const controlsRef = useRef(createPetControls());
+  const firstIndex = Math.max(
+    0,
+    SPECIES.findIndex((s) => s.id === (start ?? pet?.species)),
+  );
+  const [index, setIndex] = useState<number | null>(null);
+  const current = SPECIES[index ?? firstIndex];
+  const isOurs = pet?.species === current.id;
+
+  function go(step: number) {
+    setIndex(((index ?? firstIndex) + step + SPECIES.length) % SPECIES.length);
+  }
+
+  return (
+    <Screen style={styles.screen}>
+      <View style={styles.preview} pointerEvents="none">
+        <PetScene
+          // une scène neuve par espèce (il se pose au centre en arrivant)
+          key={current.id}
+          species={current.id}
+          mood="content"
+          emotion="joueur"
+          chubby={0}
+          messes={[]}
+          needs={{ caca: false, pipi: false }}
+          onRelieve={() => {}}
+          sleeping={false}
+          look={isOurs ? look : undefined}
+          controlsRef={controlsRef}
+        />
+      </View>
+
+      <View style={styles.nav}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Précédent" onPress={() => go(-1)} style={styles.arrow}>
+          <Text style={styles.arrowText}>◀</Text>
+        </Pressable>
+        <View style={styles.title}>
+          <Text style={styles.name}>
+            {current.emoji} {current.label}
+          </Text>
+          <Text style={styles.count}>
+            {(index ?? firstIndex) + 1} / {SPECIES.length}
+            {isOurs ? ' · le vôtre 💛' : ''}
+          </Text>
+        </View>
+        <Pressable accessibilityRole="button" accessibilityLabel="Suivant" onPress={() => go(1)} style={styles.arrow}>
+          <Text style={styles.arrowText}>▶</Text>
+        </Pressable>
+      </View>
+
+      <View style={styles.card}>
+        <Text style={styles.about}>{ABOUT[current.id]}</Text>
+      </View>
+
+      <View style={styles.dots}>
+        {SPECIES.map((s, i) => (
+          <Pressable
+            key={s.id}
+            accessibilityRole="button"
+            accessibilityLabel={s.label}
+            onPress={() => setIndex(i)}
+            hitSlop={6}
+            style={[styles.dot, i === (index ?? firstIndex) && styles.dotOn]}>
+            <Text style={styles.dotEmoji}>{s.emoji}</Text>
+          </Pressable>
+        ))}
+      </View>
+    </Screen>
+  );
+}
+
+const useStyles = makeStyles((colors) => ({
+  screen: { gap: spacing.md, paddingTop: spacing.sm },
+  preview: { height: 320, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.creamDark },
+  nav: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  arrow: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.pill,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  arrowText: { fontSize: 18, color: colors.terracotta },
+  title: { flex: 1, alignItems: 'center' },
+  name: { fontFamily: fonts.extraBold, fontSize: 24, color: colors.ink },
+  count: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkSoft },
+  card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.md },
+  about: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: colors.ink, textAlign: 'center' },
+  dots: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm },
+  dot: {
+    width: 44,
+    height: 44,
+    borderRadius: radius.pill,
+    backgroundColor: colors.card,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: colors.card,
+  },
+  dotOn: { borderColor: colors.terracotta },
+  dotEmoji: { fontSize: 22 },
+}));

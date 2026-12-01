@@ -36,7 +36,7 @@ export default function PetScreen() {
   const styles = useStyles();
   const colors = useColors();
   const { profile } = useAuth();
-  const { pet, messes, loading, reload } = usePet(profile?.couple_id);
+  const { pet, messes, look, loading, reload } = usePet(profile?.couple_id);
   const outfit = useOutfit(profile?.couple_id);
   const lastCuddleSaved = useRef(0);
   // Colère passagère quand on l'embête trop (20 s, propre à ce téléphone).
@@ -194,6 +194,7 @@ export default function PetScreen() {
           onEffort={onEffort}
           onInteractionChange={setPlaying}
           outfit={outfit}
+          look={look}
         />
 
         <TextInput
@@ -210,15 +211,15 @@ export default function PetScreen() {
         <View style={styles.shortcuts}>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push('/challenges')}
+            onPress={() => router.push('/pet-look')}
             style={({ pressed }) => [styles.shortcut, pressed && styles.pressed]}>
-            <Text style={styles.shortcutText}>🎯 Défis</Text>
+            <Text style={styles.shortcutText}>🎨 Ses couleurs</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
-            onPress={() => router.push('/shop')}
+            onPress={() => router.push('/animals')}
             style={({ pressed }) => [styles.shortcut, pressed && styles.pressed]}>
-            <Text style={styles.shortcutText}>🛍️ Boutique</Text>
+            <Text style={styles.shortcutText}>🐾 Les animaux</Text>
           </Pressable>
         </View>
 
