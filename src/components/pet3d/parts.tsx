@@ -129,6 +129,8 @@ export const PART = {
   earLeft: 'pet-ear-left',
   earRight: 'pet-ear-right',
   eyes: 'pet-eyes',
+  /** Formes invisibles et simples pour savoir si le doigt le touche (bien plus rapide que tout le modèle). */
+  hitbox: 'pet-hitbox',
   tummy: 'pet-tummy',
   legFrontLeft: 'pet-leg-fl',
   legFrontRight: 'pet-leg-fr',
@@ -845,6 +847,16 @@ export function Quadruped(props: {
             {props.wear.back}
           </group>
         ) : null}
+        {/* zone de toucher : tronc + tête (invisibles) */}
+        <group name={PART.hitbox}>
+          <mesh
+            visible={false}
+            geometry={GEO.sphere}
+            position={[0, 0.5 + lift, -0.02]}
+            scale={[0.32 * torso.width, 0.32 * torso.height, 0.66]}
+          />
+          <mesh visible={false} geometry={GEO.sphere} position={[0, headY, 0.55]} scale={0.36 * (props.headSize ?? 1)} />
+        </group>
         {/* queue */}
         <group name={PART.tail} position={[0, 0.58 + lift, -0.5]}>
           {props.tail}

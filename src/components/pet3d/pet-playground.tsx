@@ -89,6 +89,9 @@ export function PetPlayground(props: {
   /** Le menu (payant) et l'or du pot commun. */
   foods: FoodItem[];
   gold: number;
+  /** Ce qui a été acheté à la boutique (onglet Équipement) et comment le mettre / l'enlever. */
+  equipment?: { id: string; emoji: string; name: string; equipped: boolean }[];
+  onToggleItem?: (id: string) => Promise<void>;
   /** Il a fait ses besoins à cet endroit. */
   onRelieve: (kind: MessKind, x: number, z: number) => void;
   /** Nettoie une trace côté serveur. */
@@ -117,7 +120,7 @@ export function PetPlayground(props: {
 }) {
   const styles = useStyles();
   const controlsRef = useRef(createPetControls());
-  const [trayTab, setTrayTab] = useState<'food' | 'care'>('food');
+  const [trayTab, setTrayTab] = useState<'food' | 'care' | 'gear'>('food');
   const [hearts, setHearts] = useState<Heart[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [bubble, setBubble] = useState<Bubble | null>(null);
@@ -126,6 +129,7 @@ export function PetPlayground(props: {
   const voice = VOICE_TEXT[props.species];
   const purrTimer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   const bubbleId = useRef(0);
+  const purring = useRef(false);
   /** Largeur de la scène (pour garder les bulles dedans). */
   const stageWidth = useRef(360);
 
@@ -228,6 +232,9 @@ export function PetPlayground(props: {
 
   /** Ronron : son en boucle + petites vibrations douces dans le téléphone. */
   function setPurring(on: boolean) {
+    // appelé à chaque mouvement du doigt : on ne touche au son et aux vibrations que si ça change
+    if (purring.current === on) return;
+    purring.current = on;
     sounds.purr(on);
     if (on && !purrTimer.current) {
       purrTimer.current = setInterval(() => {
@@ -632,8 +639,9 @@ export function PetPlayground(props: {
       <View style={styles.categories}>
         {(
           [
-            ['food', '🍽️ Nourriture'],
+            ['food', '🍽️ Manger'],
             ['care', '🧹 Entretien'],
+            ['gear', '🎀 Équipement'],
           ] as const
         ).map(([id, label]) => (
           <Pressable
@@ -647,7 +655,30 @@ export function PetPlayground(props: {
         ))}
         <Text style={styles.gold}>🪙 {props.gold}</Text>
       </View>
-      {trayTab === 'food' ? (
+      {trayTab === 'gear' ? (
+        <View style={styles.menu}>
+          {(props.equipment ?? []).length === 0 ? (
+            <Text style={styles.hint}>Rien encore : achetez des tenues et des décos dans la Boutique 🛍️</Text>
+          ) : (
+            (props.equipment ?? []).map((item) => (
+              <Pressable
+                key={item.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${item.name}${item.equipped ? ', porté' : ''}`}
+                onPress={() => {
+                  Haptics.selectionAsync().catch(() => {});
+                  props.onToggleItem?.(item.id);
+                }}
+                style={styles.snackWrap}>
+                <View style={[styles.snack, styles.snackSmall, item.equipped && styles.snackFavorite]}>
+                  <Text style={[styles.snackEmoji, styles.snackEmojiSmall]}>{item.emoji}</Text>
+                </View>
+                <Text style={styles.caption}>{item.equipped ? '✓ porté' : 'mettre'}</Text>
+              </Pressable>
+            ))
+          )}
+        </View>
+      ) : trayTab === 'food' ? (
         <>
           <View style={styles.menu}>
             {props.foods.map((food) => (

@@ -75,7 +75,9 @@ type Behavior =
   | 'gotobed'
   | 'nap'
   | 'yawn'
-  | 'squat';
+  | 'squat'
+  /** Le geste propre à son espèce (toilette, binky, se dresser…). */
+  | 'special';
 type CaressVariant = 'lean' | 'wiggle' | 'melt' | 'paw' | 'purr' | 'stretch';
 const CARESS_VARIANTS: CaressVariant[] = ['lean', 'wiggle', 'melt', 'paw', 'purr', 'stretch'];
 
@@ -99,6 +101,126 @@ const EMOTION_WISHES: Partial<Record<EmotionId, Partial<Record<Behavior, number>
   colere: { sulk: 60, walk: 25, sit: 15 },
   fatigue: { yawn: 25, sit: 35, look: 25, walk: 15 },
 };
+/** Durée du geste propre à chaque espèce (s). */
+const SPECIAL_DURATION: Record<PetSpecies, number> = {
+  chat: 3.2,
+  chien: 2.6,
+  lapin: 1.6,
+  renard: 1.8,
+  panda_roux: 2.8,
+  axolotl: 3,
+};
+
+type Rig = {
+  root?: THREE.Object3D;
+  head?: THREE.Object3D;
+  tail?: THREE.Object3D;
+  earLeft?: THREE.Object3D;
+  earRight?: THREE.Object3D;
+  eyes?: THREE.Object3D;
+  legs: (THREE.Object3D | undefined)[];
+  knees: (THREE.Object3D | undefined)[];
+  ankles: (THREE.Object3D | undefined)[];
+  rest: (obj: THREE.Object3D | undefined) => number;
+  lie: number;
+};
+
+/** Montée / descente douce d'un geste qui dure `d` secondes (0 → 1 → 0). */
+function envelope(e: number, d: number, edge = 0.35) {
+  return Math.min(1, e / edge, (d - e) / edge);
+}
+
+/** Le geste propre à chaque espèce, à l'instant `e` du geste. */
+function specialMove(species: PetSpecies, e: number, t: number, r: Rig) {
+  const { root, head, tail, eyes, legs, knees, ankles, rest } = r;
+  const [fl, fr, bl, br] = legs;
+  const [kfl, , kbl, kbr] = knees;
+  const [afl, , abl, abr] = ankles;
+  const k = Math.max(0, envelope(e, SPECIAL_DURATION[species]));
+  switch (species) {
+    case 'chat': {
+      // Toilette : assis, il lève une patte avant jusqu'à sa bouche et se lèche.
+      sitDown(k, r.lie, root, legs, head, knees, ankles);
+      if (fl) fl.rotation.x = rest(fl) - 1.5 * k;
+      if (kfl) kfl.rotation.x = rest(kfl) + 1.9 * k;
+      if (afl) afl.rotation.x = rest(afl) + 0.6 * k;
+      if (head) {
+        head.rotation.x = 0.45 * k + Math.sin(t * 9) * 0.1 * k;
+        head.rotation.y = -0.35 * k;
+      }
+      eyes?.scale.set(1, 1 - 0.75 * k, 1);
+      if (tail) tail.rotation.y = Math.sin(t * 1.5) * 0.3;
+      break;
+    }
+    case 'chien': {
+      // Il se gratte l'oreille avec une patte arrière, très vite.
+      sitDown(k * 0.8, r.lie, root, legs, head, knees, ankles);
+      if (br) br.rotation.x = rest(br) - 1.3 * k + Math.sin(t * 22) * 0.25 * k;
+      if (kbr) kbr.rotation.x = rest(kbr) + 0.4 * k;
+      if (head) {
+        head.rotation.z = 0.45 * k;
+        head.rotation.y = 0.3 * k;
+      }
+      eyes?.scale.set(1, 1 - 0.7 * k, 1);
+      if (tail) tail.rotation.y = Math.sin(t * 12) * 0.4;
+      break;
+    }
+    case 'lapin': {
+      // Binky : un bond de joie avec une torsion en l'air.
+      const u = e / SPECIAL_DURATION.lapin;
+      const hop = Math.max(0, Math.sin(u * Math.PI));
+      if (root) {
+        root.position.y = hop * 0.32;
+        root.rotation.y = Math.sin(u * Math.PI * 2) * 0.7;
+        root.rotation.z = Math.sin(u * Math.PI * 2) * 0.25;
+      }
+      for (const leg of [bl, br]) if (leg) leg.rotation.x = rest(leg) + hop * 0.8;
+      for (const an of [abl, abr]) if (an) an.rotation.x = rest(an) + hop * 0.4;
+      break;
+    }
+    case 'renard': {
+      // Mulotage : il s'accroupit, bondit en arc, et retombe museau le premier.
+      const crouch = e < 0.6 ? Math.min(1, e / 0.5) : 0;
+      const air = e >= 0.6 && e < 1.4 ? Math.sin(((e - 0.6) / 0.8) * Math.PI) : 0;
+      const dive = e >= 0.6 ? Math.min(1, (e - 0.6) / 0.8) * (1 - Math.max(0, Math.min(1, (e - 1.4) / 0.4))) : 0;
+      if (root) {
+        root.position.y = air * 0.45 - crouch * 0.06;
+        root.rotation.x = crouch * 0.12 - air * 0.3 + dive * 0.55;
+      }
+      for (const kn of [kbl, kbr]) if (kn) kn.rotation.x = rest(kn) + crouch * 0.6;
+      for (const leg of [fl, fr]) if (leg) leg.rotation.x = rest(leg) - air * 0.9;
+      if (head) head.rotation.x = dive * 0.5;
+      if (tail) tail.rotation.x = -air * 0.5;
+      break;
+    }
+    case 'panda_roux': {
+      // Il se dresse sur ses pattes arrière, bras écartés (pour paraître grand !).
+      if (root) {
+        root.rotation.x = -1.05 * k;
+        root.position.y = 0.09 * k;
+        root.position.z = -0.12 * k;
+      }
+      for (const leg of [bl, br]) if (leg) leg.rotation.x = rest(leg) + 1.0 * k;
+      for (const kn of [kbl, kbr]) if (kn) kn.rotation.x = rest(kn) - 0.6 * k;
+      if (fl) fl.rotation.set(rest(fl) + 0.2 * k, 0, -0.9 * k);
+      if (fr) fr.rotation.set(rest(fr) + 0.2 * k, 0, 0.9 * k);
+      if (head) head.rotation.x = 0.85 * k;
+      if (tail) tail.rotation.x = 0.6 * k;
+      break;
+    }
+    case 'axolotl': {
+      // Il « nage » sur place : il flotte et ondule de tout le corps.
+      if (root) {
+        root.position.y = (0.06 + Math.sin(t * 2.2) * 0.03) * k;
+        root.rotation.y = Math.sin(t * 5) * 0.22 * k;
+      }
+      if (tail) tail.rotation.y = -Math.sin(t * 5 - 0.8) * 0.9 * k;
+      for (const leg of legs) if (leg) leg.rotation.x = rest(leg) + 0.9 * k;
+      break;
+    }
+  }
+}
+
 /** Démarche de chaque espèce (cadence des pas, amplitude, rebond, queue). */
 const GAITS: Record<
   PetSpecies,
@@ -410,7 +532,8 @@ function AnimatedCreature({
       ];
       c.hitTest = (x, y, quick) => {
         const view = viewRef.current;
-        const target = body.current;
+        // on vise seulement sa zone de toucher (2 formes simples), pas les centaines de formes du modèle
+        const target = body.current?.getObjectByName(PART.hitbox) ?? body.current;
         if (!view.camera || !target) return false;
         const cam = view.camera;
         return (quick ? offsets.slice(0, 1) : offsets).some(([ox, oy]) => {
@@ -504,7 +627,10 @@ function AnimatedCreature({
       const wantsPoop = needs.caca && !b.relieved.caca;
       const wantsPee = needs.pipi && !b.relieved.pipi;
       const character = traitsOf(traits);
-      const wishes = mood === 'malade' ? WISHES.malade : withTraits(EMOTION_WISHES[emotion] ?? WISHES[mood], character);
+      const base =
+        mood === 'malade' ? WISHES.malade : withTraits(EMOTION_WISHES[emotion] ?? WISHES[mood], character);
+      // de temps en temps, son geste à lui (pas quand il est malade ou endormi)
+      const wishes = mood === 'malade' || emotion === 'endormi' ? base : { ...base, special: 9 };
       const next: Behavior = (wantsPoop || wantsPee) && Math.random() < 0.5 ? 'squat' : pickWeighted(wishes);
       b.behavior = next;
       b.started = t;
@@ -515,6 +641,8 @@ function AnimatedCreature({
       } else if (next === 'squat') {
         b.squatKind = wantsPoop ? 'caca' : 'pipi';
         b.until = t + 2.4;
+      } else if (next === 'special') {
+        b.until = t + SPECIAL_DURATION[species];
       } else if (next === 'approach') {
         // Il vient vers toi (devant, près de la caméra).
         b.target.set((Math.random() - 0.5) * 0.3, 0, 0.55);
@@ -813,6 +941,11 @@ function AnimatedCreature({
           if (br) br.rotation.x = -0.9;
           if (head) head.rotation.y = Math.sin(t * 0.7) * 0.15;
           break;
+        case 'special': {
+          const e = t - b.started;
+          specialMove(species, e, t, { root, head, tail, earLeft, earRight, eyes, legs, knees, ankles, rest, lie });
+          break;
+        }
         case 'squat': {
           // accroupi, queue levée, petit frisson d'effort
           sitDown(0.75, lie, root, legs, head, knees, ankles);
