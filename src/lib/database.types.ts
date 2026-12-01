@@ -299,14 +299,14 @@ isOneToOne: false
                   ]
                 },"pet": {
                   Row: {
-                    "chubby": number,"chubby_at": string,"couple_id": string,"gauge": number,"last_both_day": string | null,"last_cuddle_at": string | null,"last_fed_at": string,"last_pee_at": string,"last_poop_at": string,"name": string | null,"nap_until": string | null,"species": Database["public"]['Enums']["pet_species"] | null,"stage": number,"state": Database["public"]['Enums']["pet_state"],"streak": number,"tired_at": string,"tiredness": number,"treats_since_poop": number,"updated_at": string,"pet_tiredness_now": number | null
+                    "chubby": number,"chubby_at": string,"couple_id": string,"gauge": number,"last_both_day": string | null,"last_cuddle_at": string | null,"last_fed_at": string,"last_pee_at": string,"last_poop_at": string,"look": NonNullable<Json>,"name": string | null,"nap_until": string | null,"species": Database["public"]['Enums']["pet_species"] | null,"stage": number,"state": Database["public"]['Enums']["pet_state"],"streak": number,"tired_at": string,"tiredness": number,"treats_since_poop": number,"updated_at": string,"pet_tiredness_now": number | null
                   }
                   ComputedFields: "pet_tiredness_now"
                   Insert: {
-                    "chubby"?: number,"chubby_at"?: string,"couple_id": string,"gauge"?: number,"last_both_day"?: string | null,"last_cuddle_at"?: string | null,"last_fed_at"?: string,"last_pee_at"?: string,"last_poop_at"?: string,"name"?: string | null,"nap_until"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"tired_at"?: string,"tiredness"?: number,"treats_since_poop"?: number,"updated_at"?: string
+                    "chubby"?: number,"chubby_at"?: string,"couple_id": string,"gauge"?: number,"last_both_day"?: string | null,"last_cuddle_at"?: string | null,"last_fed_at"?: string,"last_pee_at"?: string,"last_poop_at"?: string,"look"?: NonNullable<Json>,"name"?: string | null,"nap_until"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"tired_at"?: string,"tiredness"?: number,"treats_since_poop"?: number,"updated_at"?: string
                   }
                   Update: {
-                    "chubby"?: number,"chubby_at"?: string,"couple_id"?: string,"gauge"?: number,"last_both_day"?: string | null,"last_cuddle_at"?: string | null,"last_fed_at"?: string,"last_pee_at"?: string,"last_poop_at"?: string,"name"?: string | null,"nap_until"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"tired_at"?: string,"tiredness"?: number,"treats_since_poop"?: number,"updated_at"?: string
+                    "chubby"?: number,"chubby_at"?: string,"couple_id"?: string,"gauge"?: number,"last_both_day"?: string | null,"last_cuddle_at"?: string | null,"last_fed_at"?: string,"last_pee_at"?: string,"last_poop_at"?: string,"look"?: NonNullable<Json>,"name"?: string | null,"nap_until"?: string | null,"species"?: Database["public"]['Enums']["pet_species"] | null,"stage"?: number,"state"?: Database["public"]['Enums']["pet_state"],"streak"?: number,"tired_at"?: string,"tiredness"?: number,"treats_since_poop"?: number,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -585,6 +585,9 @@ isOneToOne: true
                            },
 "rename_pet":
 { Args: { "new_name": string }; Returns: undefined
+                           },
+"set_pet_look":
+{ Args: { "new_look": Json }; Returns: Json
                            },
 "toggle_item":
 { Args: { "item": string }; Returns: boolean

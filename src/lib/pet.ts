@@ -1,6 +1,7 @@
 import * as Crypto from 'expo-crypto';
 
 import type { Database } from './database.types';
+import type { PetLook } from './pet-look';
 import { supabase } from './supabase';
 
 export type PetSpecies = Database['public']['Enums']['pet_species'];
@@ -377,4 +378,21 @@ export function petStats(pet: PetStatus, messes: Mess[], now = new Date()): PetS
       note: chubby < 30 ? 'Silhouette parfaite' : chubby < 70 ? 'Un peu gourmand' : 'Stop les friandises !',
     },
   ];
+}
+
+// ---------------------------------------------------------------------------
+// Couleurs du compagnon (partagées)
+// ---------------------------------------------------------------------------
+
+export async function fetchPetLook(coupleId: string): Promise<PetLook> {
+  const { data, error } = await supabase.from('pet').select('look').eq('couple_id', coupleId).maybeSingle();
+  if (error) throw error;
+  return (data?.look as PetLook | null) ?? {};
+}
+
+/** Enregistre les couleurs (pour vous deux). */
+export async function savePetLook(look: PetLook): Promise<PetLook> {
+  const { data, error } = await supabase.rpc('set_pet_look', { new_look: look });
+  if (error) throw error;
+  return data as PetLook;
 }
