@@ -653,7 +653,6 @@ export function PetPlayground(props: {
             <Text style={[styles.categoryText, trayTab === id && styles.categoryTextOn]}>{label}</Text>
           </Pressable>
         ))}
-        <Text style={styles.gold}>🪙 {props.gold}</Text>
       </View>
       {trayTab === 'gear' ? (
         <View style={styles.menu}>
@@ -905,7 +904,6 @@ const useStyles = makeStyles((colors) => ({
   categoryOn: { backgroundColor: colors.terracotta },
   categoryText: { fontFamily: fonts.bold, fontSize: 13, color: colors.ink },
   categoryTextOn: { color: colors.onAccent },
-  gold: { marginLeft: 'auto', fontFamily: fonts.extraBold, fontSize: 14, color: colors.ink },
   snackEmoji: { fontSize: 30 },
   // l'emoji tiré passe au-dessus de tout (scène, autres pastilles)
   dragged: { zIndex: 20 },
