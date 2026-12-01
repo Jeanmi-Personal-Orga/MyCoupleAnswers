@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { router, Tabs } from 'expo-router';
 import { useState } from 'react';
 import {
@@ -13,52 +12,43 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { MessageBubble, MusicRow, openPhoto } from '@/components/chat/message-bubble';
+import { MessageBubble } from '@/components/chat/message-bubble';
 import { choosePhoto } from '@/lib/photo-pick';
 import { useConversation } from '@/hooks/use-conversation';
-import { useImageUrl } from '@/hooks/use-image-url';
 import { usePartner } from '@/hooks/use-partner';
 import { usePreviewPlayer } from '@/hooks/use-preview-player';
 import { useAuth } from '@/lib/auth';
-import { NOTE_MAX_LENGTH, sendNote, type Item, type MusicInfo } from '@/lib/items';
-import { dayLabel, sameDay, timeAgo } from '@/lib/time';
+import { NOTE_MAX_LENGTH, sendNote } from '@/lib/items';
+import { dayLabel, sameDay } from '@/lib/time';
 import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
-type Tab = 'tout' | 'photo' | 'music';
-const TABS: { id: Tab; label: string }[] = [
-  { id: 'tout', label: '💬 Messages' },
-  { id: 'photo', label: '📷 Photos' },
-  { id: 'music', label: '🎵 Musiques' },
-];
-
-/** La conversation du couple : messages, photos et musiques, et l'historique de chaque. */
 export default function ChatScreen() {
   const styles = useStyles();
   const { profile } = useAuth();
   const coupleId = profile?.couple_id;
   const myId = profile?.id;
   const { partner, partnerName } = usePartner(coupleId, myId);
-  const [tab, setTab] = useState<Tab>('tout');
 
   return (
     <>
-      <Tabs.Screen options={{ headerTitle: partner ? `💬 ${partnerName} ${partner.heart}` : 'Conversation' }} />
-      <View style={styles.screen}>
-        <View style={styles.tabs}>
-          {TABS.map((t) => (
+      <Tabs.Screen
+        options={{
+          headerTitle: partner ? `💬 ${partnerName} ${partner.heart}` : 'Conversation',
+          // › : les infos de la conversation (photos, musiques)
+          headerRight: () => (
             <Pressable
-              key={t.id}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: tab === t.id }}
-              onPress={() => setTab(t.id)}
-              style={[styles.tab, tab === t.id && styles.tabActive]}>
-              <Text style={[styles.tabText, tab === t.id && styles.tabTextActive]}>{t.label}</Text>
+              accessibilityRole="button"
+              accessibilityLabel="Infos de la conversation"
+              hitSlop={12}
+              onPress={() => router.push('/chat-info')}
+              style={styles.infoButton}>
+              <Text style={styles.infoText}>›</Text>
             </Pressable>
-          ))}
-        </View>
-        {tab === 'tout' ? <Messages coupleId={coupleId} myId={myId} /> : null}
-        {tab === 'photo' ? <Photos coupleId={coupleId} myId={myId} partnerName={partnerName} /> : null}
-        {tab === 'music' ? <Musics coupleId={coupleId} myId={myId} partnerName={partnerName} /> : null}
+          ),
+        }}
+      />
+      <View style={styles.screen}>
+        <Messages coupleId={coupleId} myId={myId} />
       </View>
     </>
   );
@@ -156,84 +146,9 @@ function Messages({ coupleId, myId }: { coupleId?: string | null; myId?: string 
   );
 }
 
-function Photos({ coupleId, myId, partnerName }: { coupleId?: string | null; myId?: string; partnerName: string }) {
-  const styles = useStyles();
-  const colors = useColors();
-  const { items, loading, loadMore } = useConversation(coupleId, 'photo');
-  if (loading) return <ActivityIndicator style={styles.flex} color={colors.terracotta} />;
-  return (
-    <FlatList
-      data={items}
-      keyExtractor={(i) => i.id}
-      numColumns={3}
-      columnWrapperStyle={styles.gridRow}
-      contentContainerStyle={styles.grid}
-      onEndReached={loadMore}
-      onEndReachedThreshold={0.5}
-      renderItem={({ item }) => <Thumb item={item} />}
-      ListHeaderComponent={
-        items.length > 0 ? (
-          <Text style={styles.count}>
-            {items.length} photo{items.length > 1 ? 's' : ''} · de toi et de {partnerName}
-          </Text>
-        ) : undefined
-      }
-      ListEmptyComponent={
-        <View style={styles.empty}>
-          <Text style={styles.emptyEmoji}>📷</Text>
-          <Text style={styles.emptyText}>Vos photos s’afficheront ici.</Text>
-        </View>
-      }
-    />
-  );
-}
-
-function Thumb({ item }: { item: Item }) {
-  const styles = useStyles();
-  const uri = useImageUrl(item.image_path);
-  return (
-    <Pressable accessibilityRole="imagebutton" onPress={() => openPhoto(item)} style={styles.thumbWrap}>
-      {uri ? (
-        <Image source={{ uri }} style={styles.thumb} contentFit="cover" transition={150} />
-      ) : (
-        <View style={[styles.thumb, styles.placeholder]} />
-      )}
-    </Pressable>
-  );
-}
-
-function Musics({ coupleId, myId, partnerName }: { coupleId?: string | null; myId?: string; partnerName: string }) {
-  const styles = useStyles();
-  const colors = useColors();
-  const { items, loading, loadMore } = useConversation(coupleId, 'music');
-  const player = usePreviewPlayer();
-  if (loading) return <ActivityIndicator style={styles.flex} color={colors.terracotta} />;
-  return (
-    <FlatList
-      data={items}
-      keyExtractor={(i) => i.id}
-      contentContainerStyle={styles.musicList}
-      onEndReached={loadMore}
-      onEndReachedThreshold={0.5}
-      renderItem={({ item }) => (
-        <View style={styles.musicCard}>
-          <Text style={styles.musicMeta}>
-            {item.author_id === myId ? 'Toi' : partnerName} · {timeAgo(item.created_at)}
-          </Text>
-          <MusicRow music={item.music as MusicInfo} player={player} />
-        </View>
-      )}
-      ListEmptyComponent={
-        <View style={styles.empty}>
-          <Text style={styles.emptyEmoji}>🎵</Text>
-          <Text style={styles.emptyText}>Les musiques que vous vous partagez s’afficheront ici.</Text>
-        </View>
-      }
-    />
-  );
-}
-
 const useStyles = makeStyles((colors) => ({
+  infoButton: { marginRight: spacing.md, paddingHorizontal: spacing.sm },
+  infoText: { fontFamily: fonts.extraBold, fontSize: 28, lineHeight: 30, color: colors.terracotta },
   screen: { flex: 1, backgroundColor: colors.cream },
   flex: { flex: 1 },
   tabs: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },

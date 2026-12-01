@@ -14,7 +14,6 @@ import { usePartner } from '@/hooks/use-partner';
 import { usePet } from '@/hooks/use-pet';
 import { useProgress } from '@/hooks/use-progress';
 import { useAuth } from '@/lib/auth';
-import { choosePhoto } from '@/lib/photo-pick';
 import { timeAgo } from '@/lib/time';
 import { syncWidgetWithItem } from '@/lib/widget-sync';
 import { fonts, makeStyles, radius, spacing } from '@/theme';
@@ -34,7 +33,7 @@ export default function HomeScreen() {
   const { partner, partnerName, inviteCode } = usePartner(coupleId, myId);
   const { item: lastItem, loading } = useLastPartnerItem(coupleId, myId);
   const { question } = useDailyQuestion(coupleId, myId);
-  const { pet, messes } = usePet(coupleId);
+  const { pet, messes, changeRequestedBy } = usePet(coupleId);
   const { progress } = useProgress(partner ? coupleId : null, myId);
 
   // Le widget suit le dernier envoi reçu (à l'ouverture de l'app et en temps réel).
@@ -88,12 +87,17 @@ export default function HomeScreen() {
           )}
         </View>
 
+        {/* ta moitié veut changer d'animal : il faut ton accord */}
+        {changeRequestedBy && changeRequestedBy !== myId ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/settings')} style={styles.banner}>
+            <Text style={styles.bannerText}>💬 {partnerName} aimerait changer d’animal · réponds dans les Réglages ›</Text>
+          </Pressable>
+        ) : null}
+
         {/* envoyer en un geste */}
         {partner ? (
           <View style={styles.actions}>
-            <QuickAction emoji="✍️" label="Écrire" onPress={() => router.push('/chat')} />
-            <QuickAction emoji="📷" label="Photo" onPress={choosePhoto} />
-            <QuickAction emoji="🎵" label="Musique" onPress={() => router.push('/music')} />
+            <QuickAction emoji="✍️" label="Un petit mot" onPress={() => router.push('/chat')} />
           </View>
         ) : null}
 
@@ -108,6 +112,11 @@ export default function HomeScreen() {
 
         {question || (progress && pet?.species) ? <Text style={styles.section}>Aujourd’hui</Text> : null}
         {question ? <DailyQuestionCard question={question} partnerName={partnerName} /> : null}
+        {partner ? (
+          <Pressable accessibilityRole="button" onPress={() => router.push('/questions-history')}>
+            <Text style={styles.history}>📚 Toutes nos questions ›</Text>
+          </Pressable>
+        ) : null}
         {progress && partner && pet?.species ? <ChallengesCard progress={progress} /> : null}
 
         {pet && partner ? (
@@ -169,14 +178,19 @@ const useStyles = makeStyles((colors) => ({
   actions: { flexDirection: 'row', gap: spacing.sm },
   action: {
     flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'center',
     alignItems: 'center',
-    gap: 2,
+    gap: spacing.sm,
     paddingVertical: spacing.md,
     borderRadius: radius.md,
     backgroundColor: colors.card,
   },
-  actionEmoji: { fontSize: 28 },
-  actionLabel: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
+  actionEmoji: { fontSize: 24 },
+  actionLabel: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
+  banner: { backgroundColor: colors.sageLight, borderRadius: radius.md, padding: spacing.md },
+  bannerText: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
+  history: { fontFamily: fonts.bold, fontSize: 14, color: colors.terracotta, textAlign: 'right' },
   section: { fontFamily: fonts.extraBold, fontSize: 18, color: colors.ink, marginTop: spacing.xs },
   empty: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },
   emptyEmoji: { fontSize: 48 },

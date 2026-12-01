@@ -34,6 +34,11 @@ export default function AppLayout() {
         headerShadowVisible: false,
       }}>
       <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="chat-info" options={{ headerShown: true, title: 'Infos', headerBackTitle: 'Retour' }} />
+      <Stack.Screen
+        name="questions-history"
+        options={{ headerShown: true, title: 'Nos questions', headerBackTitle: 'Retour' }}
+      />
       <Stack.Screen name="settings" options={{ headerShown: true, title: 'Réglages', presentation: 'modal' }} />
       <Stack.Screen name="send" options={{ headerShown: true, title: 'Envoyer', headerBackTitle: 'Retour' }} />
       <Stack.Screen

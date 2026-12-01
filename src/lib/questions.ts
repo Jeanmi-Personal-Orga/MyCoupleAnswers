@@ -88,3 +88,38 @@ export function subscribeToAnswers(coupleId: string, onChange: () => void): () =
     supabase.removeChannel(channel);
   };
 }
+
+export type QuestionHistoryEntry = {
+  day: string;
+  questionId: number;
+  text: string;
+  category: string;
+  /** Mes réponses et, si j'ai répondu, celle de ma moitié (RLS). */
+  answers: Answer[];
+};
+
+/** Toutes les questions du jour passées (la plus récente d'abord), avec vos réponses. */
+export async function fetchQuestionHistory(coupleId: string): Promise<QuestionHistoryEntry[]> {
+  const { data: days, error } = await supabase
+    .from('daily_questions')
+    .select('day, question_id, questions(text, category)')
+    .eq('couple_id', coupleId)
+    .order('day', { ascending: false })
+    .limit(200);
+  if (error) throw error;
+  const ids = (days ?? []).map((d) => d.question_id);
+  const { data: answers, error: answersError } = ids.length
+    ? await supabase.from('answers').select('*').eq('couple_id', coupleId).in('question_id', ids)
+    : { data: [] as Answer[], error: null };
+  if (answersError) throw answersError;
+  return (days ?? []).map((d) => {
+    const q = d.questions as { text: string; category: string } | null;
+    return {
+      day: d.day,
+      questionId: d.question_id,
+      text: q?.text ?? '',
+      category: q?.category ?? 'perso',
+      answers: (answers ?? []).filter((a) => a.question_id === d.question_id),
+    };
+  });
+}

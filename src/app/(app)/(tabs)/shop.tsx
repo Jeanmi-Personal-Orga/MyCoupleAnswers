@@ -10,7 +10,7 @@ import { Screen } from '@/components/ui';
 import { usePet } from '@/hooks/use-pet';
 import { useProgress } from '@/hooks/use-progress';
 import { useAuth } from '@/lib/auth';
-import { speciesInfo } from '@/lib/pet';
+import { SPECIES, speciesInfo, type PetSpecies } from '@/lib/pet';
 import {
   buyItem,
   friendlyProgressError,
@@ -68,6 +68,8 @@ export default function ShopScreen() {
   const [slot, setSlot] = useState<Slot>('tete');
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  /** Espèce de l'aperçu (null = la vôtre). */
+  const [trySpecies, setTrySpecies] = useState<PetSpecies | null>(null);
   const info = speciesInfo(pet?.species);
 
   async function run(action: () => Promise<unknown>, success?: string) {
@@ -94,6 +96,7 @@ export default function ShopScreen() {
   }
 
   const items = progress.shop.filter((i) => i.slot === slot);
+  const previewSpecies = trySpecies ?? info.id;
   const selected = progress.shop.find((i) => i.id === selectedId) ?? null;
   const action = selected ? actionFor(selected, progress.gold) : null;
 
@@ -126,7 +129,8 @@ export default function ShopScreen() {
       {/* aperçu en direct : il essaie l'article touché */}
       <View style={styles.preview} pointerEvents="none">
         <PetScene
-          species={info.id}
+          key={previewSpecies}
+          species={previewSpecies}
           mood="content"
           emotion="heureux"
           chubby={pet.chubby}
@@ -135,7 +139,8 @@ export default function ShopScreen() {
           onRelieve={() => {}}
           sleeping={false}
           outfit={tryOn(progress.outfit, selected)}
-          look={look}
+          // ses couleurs seulement si c'est votre espèce
+          look={previewSpecies === info.id ? look : undefined}
           controlsRef={controlsRef}
         />
         {selected && !selected.owned ? (
@@ -143,6 +148,20 @@ export default function ShopScreen() {
             <Text style={styles.tryText}>👀 Essayage</Text>
           </View>
         ) : null}
+      </View>
+
+      {/* essayer sur un autre animal (juste pour voir) */}
+      <View style={styles.species}>
+        {SPECIES.map((sp) => (
+          <Pressable
+            key={sp.id}
+            accessibilityRole="button"
+            accessibilityLabel={`Essayer sur : ${sp.label}`}
+            onPress={() => setTrySpecies(sp.id === info.id ? null : sp.id)}
+            style={[styles.speciesDot, sp.id === previewSpecies && styles.speciesDotOn]}>
+            <Text style={styles.speciesEmoji}>{sp.emoji}</Text>
+          </Pressable>
+        ))}
       </View>
 
       {/* catégories : toujours visibles, en grille */}
@@ -247,6 +266,19 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.card,
   },
   tryText: { fontFamily: fonts.bold, fontSize: 13, color: colors.ink },
+  species: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  speciesDot: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.card,
+    borderWidth: 2,
+    borderColor: colors.card,
+  },
+  speciesDotOn: { borderColor: colors.terracotta },
+  speciesEmoji: { fontSize: 17 },
   categories: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   category: {
     width: '32.5%',

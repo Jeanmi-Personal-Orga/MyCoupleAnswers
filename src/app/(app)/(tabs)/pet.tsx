@@ -1,7 +1,9 @@
 import { router, Tabs } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { GoldBadge } from '@/components/gold-badge';
 import { PetCard } from '@/components/pet-card';
 import { StatBars } from '@/components/stat-bars';
 import { traitsOf } from '@/lib/traits';
@@ -10,6 +12,7 @@ import { Card, Screen } from '@/components/ui';
 import { useOutfit } from '@/hooks/use-outfit';
 import { useProgress } from '@/hooks/use-progress';
 import { feedFood, fetchFoods, type FoodItem } from '@/lib/food';
+import { toggleItem } from '@/lib/progress';
 import { usePet } from '@/hooks/use-pet';
 import { useAuth } from '@/lib/auth';
 import {
@@ -33,6 +36,7 @@ import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 export default function PetScreen() {
   const styles = useStyles();
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   const { profile } = useAuth();
   const { pet, messes, look, traits, loading, reload } = usePet(profile?.couple_id);
   const outfit = useOutfit(profile?.couple_id);
@@ -117,6 +121,17 @@ export default function PetScreen() {
   }, []);
   const { progress, reload: reloadGold } = useProgress(profile?.couple_id, profile?.id);
 
+  // Équipement : ce que vous avez acheté, à mettre / enlever d'un toucher
+  const equipment = (progress?.shop ?? []).filter((item) => item.owned && item.price > 0);
+  async function onToggleItem(id: string) {
+    try {
+      await toggleItem(id);
+      await reloadGold();
+    } catch (e) {
+      console.warn('Équipement non changé', e);
+    }
+  }
+
   async function onFeed(food: FoodItem) {
     const result = await feedFood(food.id);
     reload();
@@ -164,15 +179,23 @@ export default function PetScreen() {
     <Screen>
       <Tabs.Screen
         options={{
-          headerRight: () => (
+          // en-tête minimal : ⓘ à gauche, l'or à droite, plus de place pour lui
+          headerStyle: { backgroundColor: colors.cream, height: insets.top + 30 },
+          headerTitleStyle: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
+          headerLeft: () => (
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Comment ça marche"
               hitSlop={12}
               onPress={() => router.push('/pet-info')}
-              style={styles.infoButton}>
+              style={[styles.infoButton, styles.headerLeft]}>
               <Text style={styles.infoText}>i</Text>
             </Pressable>
+          ),
+          headerRight: () => (
+            <View style={styles.headerRight}>
+              <GoldBadge gold={progress?.gold ?? 0} onPress={() => router.push('/shop')} />
+            </View>
           ),
         }}
       />
@@ -190,6 +213,8 @@ export default function PetScreen() {
           onFeed={onFeed}
           foods={foods}
           gold={progress?.gold ?? 0}
+          equipment={equipment}
+          onToggleItem={onToggleItem}
           onRelieve={onRelieve}
           onClean={onClean}
           onCuddle={onCuddle}
@@ -312,6 +337,8 @@ const useStyles = makeStyles((colors) => ({
   },
   shortcutText: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
   pressed: { opacity: 0.7 },
+  headerLeft: { marginLeft: spacing.md },
+  headerRight: { marginRight: spacing.md },
   infoButton: {
     width: 28,
     height: 28,
