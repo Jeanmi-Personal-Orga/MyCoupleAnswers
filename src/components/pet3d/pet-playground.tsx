@@ -12,6 +12,7 @@ import {
 } from 'react-native';
 
 import { EMOTIONS, type EmotionId, type Mess, type MessKind, type MoodTier, type PetSpecies, type TreatKind } from '@/lib/pet';
+import type { PetLook } from '@/lib/pet-look';
 import type { Outfit } from '@/lib/progress';
 import { fonts, makeStyles, radius, spacing } from '@/theme';
 
@@ -118,6 +119,8 @@ export function PetPlayground(props: {
   onInteractionChange?: (active: boolean) => void;
   /** Tenue et décor achetés à la boutique. */
   outfit?: Outfit;
+  /** Ses couleurs. */
+  look?: PetLook;
 }) {
   const styles = useStyles();
   const controlsRef = useRef(createPetControls());
@@ -554,6 +557,7 @@ export function PetPlayground(props: {
       <View ref={stage} style={styles.stage} onLayout={measureStage}>
         <PetScene
           outfit={props.outfit}
+          look={props.look}
           species={props.species}
           mood={props.mood}
           emotion={props.emotion}

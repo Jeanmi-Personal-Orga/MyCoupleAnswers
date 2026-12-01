@@ -152,6 +152,8 @@ export type EyeStyle = {
   size?: number;
   /** Couleur de la paupière (= pelage de la tête). */
   lid?: string;
+  /** Joues roses (null = pas de joues). */
+  blush?: string | null;
 };
 
 /**
@@ -167,24 +169,46 @@ export function Face({
   height = EYE_DEFAULTS.height,
   depth = EYE_DEFAULTS.depth,
   size = EYE_DEFAULTS.size,
-  lid = '#000000',
+  blush = '#F29BAE',
 }: EyeStyle) {
   return (
-    <group name={PART.eyes} position={[0, height, depth]}>
-      {[-1, 1].map((side) => (
-        // yeux légèrement tournés vers l'extérieur, comme sur un vrai museau
-        <group key={side} position={[side * spread, 0, 0]} rotation={[0, side * 0.32, side * -0.12]}>
-          <Ball color={iris} finish="gloss" scale={[size, size * 0.92, size * 0.62]} />
-          <Ball
-            color="#120C0A"
-            finish="gloss"
-            position={[0, 0, size * 0.42]}
-            scale={pupil === 'slit' ? [size * 0.22, size * 0.78, size * 0.25] : [size * 0.5, size * 0.5, size * 0.25]}
-          />
-          <Ball color="#FFFFFF" finish="gloss" position={[size * 0.3, size * 0.32, size * 0.55]} scale={size * 0.16} />
-        </group>
-      ))}
-    </group>
+    <>
+      <group name={PART.eyes} position={[0, height, depth]}>
+        {[-1, 1].map((side) => (
+          // yeux légèrement tournés vers l'extérieur, comme sur un vrai museau
+          <group key={side} position={[side * spread, 0, 0]} rotation={[0, side * 0.32, side * -0.12]}>
+            <Ball color={iris} finish="gloss" scale={[size, size * 0.92, size * 0.62]} />
+            <Ball
+              color="#120C0A"
+              finish="gloss"
+              position={[0, 0, size * 0.42]}
+              scale={pupil === 'slit' ? [size * 0.22, size * 0.78, size * 0.25] : [size * 0.5, size * 0.5, size * 0.25]}
+            />
+            {/* deux reflets : un grand, un petit — regard pétillant */}
+            <Ball color="#FFFFFF" finish="glow" position={[size * 0.3, size * 0.32, size * 0.55]} scale={size * 0.2} />
+            <Ball
+              color="#FFFFFF"
+              finish="glow"
+              position={[-size * 0.25, -size * 0.28, size * 0.55]}
+              scale={size * 0.09}
+            />
+          </group>
+        ))}
+      </group>
+      {/* joues roses, sous les yeux (hors du groupe des yeux pour ne pas cligner avec eux) */}
+      {blush
+        ? [-1, 1].map((side) => (
+            <Ball
+              key={side}
+              color={blush}
+              finish="matte"
+              opacity={0.45}
+              position={[side * (spread + size * 0.6), height - size * 1.7, depth - size * 0.5]}
+              scale={[size * 0.85, size * 0.5, size * 0.3]}
+            />
+          ))
+        : null}
+    </>
   );
 }
 
@@ -330,7 +354,7 @@ export function Quadruped(props: {
   bodyExtras?: ReactNode;
   eyes?: EyeStyle;
   /** Accessoires : `head` dans le repère de la tête (rayon ~0.5), `neck` centré sur le cou. */
-  wear?: { head?: ReactNode; neck?: ReactNode };
+  wear?: { head?: ReactNode; neck?: ReactNode; back?: ReactNode };
 }) {
   const { body, belly } = props;
   const legs = props.legs ?? body;
@@ -388,6 +412,12 @@ export function Quadruped(props: {
             {props.wear.neck}
           </group>
         ) : null}
+        {props.wear?.back ? (
+          // sur le dos : origine au-dessus du milieu du dos
+          <group position={[0, 0.5 + lift + 0.22 * torso.height, -0.02]} scale={[torso.width, torso.height, 1]}>
+            {props.wear.back}
+          </group>
+        ) : null}
         {/* queue */}
         <group name={PART.tail} position={[0, 0.58 + lift, -0.5]}>
           {props.tail}
@@ -405,7 +435,7 @@ export function Quadruped(props: {
             {props.snout}
             {props.headExtras}
             <Face lid={body} {...props.eyes} />
-          {props.wear?.head}
+            {props.wear?.head}
           </group>
         </group>
       </group>

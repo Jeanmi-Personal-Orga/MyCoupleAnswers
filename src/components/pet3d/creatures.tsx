@@ -1,4 +1,5 @@
 import type { PetSpecies } from '@/lib/pet';
+import { petColors, shade, type PetLook } from '@/lib/pet-look';
 import type { Outfit } from '@/lib/progress';
 
 import { Ball, Capsule, Cone, Cylinder, Quadruped } from './parts';
@@ -9,7 +10,25 @@ const PINK = '#E9A3AE';
 
 type V3 = [number, number, number];
 
-type CreatureProps = { outfit?: Outfit };
+type CreatureProps = { outfit?: Outfit; look?: PetLook };
+
+/** Petite bouche en « w » sous la truffe (repère de la tête). */
+function Mouth({ y = -0.2, z = 0.42, color = '#6B3A3A', width = 0.05 }) {
+  return (
+    <>
+      {[-1, 1].map((s) => (
+        <Capsule
+          key={s}
+          color={color}
+          finish="matte"
+          position={[s * width * 0.5, y, z]}
+          scale={[0.008, width * 0.35, 0.008]}
+          rotation={[0, 0, s * 1.0]}
+        />
+      ))}
+    </>
+  );
+}
 
 /** Le corps commun, habillé avec les articles de la boutique. */
 function Dressed({ outfit, ...props }: Parameters<typeof Quadruped>[0] & CreatureProps) {
@@ -68,10 +87,11 @@ function Whiskers({ y = -0.12, z = 0.42, spread = 0.1, length = 0.2 }) {
 }
 
 /** Chat tigré roux : oreilles triangulaires, coussinets de moustaches, yeux verts aux pupilles fendues. */
-function Chat({ outfit }: CreatureProps) {
-  const body = '#E9A867';
-  const stripe = '#C9813F';
-  const cream = '#FFF2E0';
+function Chat({ outfit, look }: CreatureProps) {
+  const c = petColors('chat', look);
+  const body = c.coat;
+  const stripe = c.accent;
+  const cream = c.belly;
   const ear = (side: 1 | -1) => (
     <group rotation={[-0.1, side * 0.25, side * -0.2]}>
       <Cone color={body} position={[0, 0.12, 0]} scale={[0.2, 0.34, 0.1]} />
@@ -88,7 +108,7 @@ function Chat({ outfit }: CreatureProps) {
       paws={cream}
       headScale={[0.52, 0.44, 0.46]}
       ears={{ left: ear(-1), right: ear(1) }}
-      eyes={{ iris: '#9BB54A', pupil: 'slit', size: 0.085, spread: 0.19 }}
+      eyes={{ iris: c.eyes, pupil: 'slit', size: 0.085, spread: 0.19 }}
       snout={
         <>
           {[-1, 1].map((s) => (
@@ -96,6 +116,7 @@ function Chat({ outfit }: CreatureProps) {
           ))}
           <Ball color={cream} position={[0, -0.22, 0.36]} scale={[0.08, 0.05, 0.06]} />
           <Ball color="#D98C8C" finish="gloss" position={[0, -0.09, 0.45]} scale={[0.04, 0.028, 0.03]} />
+          <Mouth y={-0.155} z={0.455} />
           <Whiskers />
         </>
       }
@@ -124,7 +145,7 @@ function Chat({ outfit }: CreatureProps) {
       }
       tail={
         <Tail
-          color={body}
+          color={c.tail}
           tip={stripe}
           tipFrom={0.8}
           r0={0.06}
@@ -138,10 +159,11 @@ function Chat({ outfit }: CreatureProps) {
 }
 
 /** Renard roux : museau long et fin, oreilles noires au bout, « chaussettes » noires, queue touffue au bout blanc. */
-function Renard({ outfit }: CreatureProps) {
-  const body = '#D9692E';
-  const cream = '#FFF3E6';
-  const dark = '#3B2A22';
+function Renard({ outfit, look }: CreatureProps) {
+  const c = petColors('renard', look);
+  const body = c.coat;
+  const cream = c.belly;
+  const dark = c.accent;
   const ear = (side: 1 | -1) => (
     <group rotation={[-0.05, side * 0.2, side * -0.16]}>
       <Cone color={body} position={[0, 0.15, 0]} scale={[0.19, 0.42, 0.1]} />
@@ -158,7 +180,7 @@ function Renard({ outfit }: CreatureProps) {
       headScale={[0.5, 0.42, 0.46]}
       ears={{ left: ear(-1), right: ear(1) }}
       eyes={{
-        iris: '#D9A030',
+        iris: c.eyes,
         pupil: 'slit',
         size: 0.085,
         spread: 0.2,
@@ -187,10 +209,10 @@ function Renard({ outfit }: CreatureProps) {
       }
       tail={
         <Tail
-          color={body}
+          color={c.tail}
           tip={cream}
-          tipFrom={0.85}
-          n={14}
+          tipFrom={0.82}
+          n={16}
           r0={0.11}
           r1={0.13}
           at={(u) => [0, 0.02 - Math.sin(u * 2.2) * 0.12 + u * 0.05, -0.08 - u * 0.48]}
@@ -201,13 +223,14 @@ function Renard({ outfit }: CreatureProps) {
 }
 
 /** Lapin : longues oreilles, gros arrière-train, pattes avant courtes, queue en pompon. */
-function Lapin({ outfit }: CreatureProps) {
-  const body = '#CDB9A3';
-  const light = '#F7F1E9';
+function Lapin({ outfit, look }: CreatureProps) {
+  const c = petColors('lapin', look);
+  const body = c.coat;
+  const light = c.belly;
   const ear = (side: 1 | -1) => (
     <group position={[-side * 0.1, 0.0, -0.04]} rotation={[-0.35, side * 0.2, side * -0.14]}>
       <Capsule color={body} position={[0, 0.34, 0]} scale={[0.085, 0.3, 0.045]} />
-      <Capsule color={PINK} position={[0, 0.34, 0.03]} scale={[0.05, 0.25, 0.02]} />
+      <Capsule color={c.accent} position={[0, 0.34, 0.03]} scale={[0.05, 0.25, 0.02]} />
     </group>
   );
   return (
@@ -222,7 +245,7 @@ function Lapin({ outfit }: CreatureProps) {
       torso={{ width: 1.08, height: 1.05, rump: 1.25, neck: 0.75 }}
       ears={{ left: ear(-1), right: ear(1) }}
       eyes={{
-        iris: '#3A2418',
+        iris: c.eyes,
         size: 0.095,
         spread: 0.27,
         height: 0.07,
@@ -234,19 +257,27 @@ function Lapin({ outfit }: CreatureProps) {
             <Ball key={s} color={light} position={[s * 0.07, -0.15, 0.42]} scale={[0.09, 0.08, 0.07]} />
           ))}
           <Ball color={PINK} finish="gloss" position={[0, -0.09, 0.48]} scale={[0.035, 0.025, 0.025]} />
+          <Mouth y={-0.165} z={0.47} width={0.04} />
           <Whiskers y={-0.14} z={0.44} length={0.14} />
         </>
       }
-      tail={<Ball color={light} position={[0, 0.0, 0.05]} scale={0.1} />}
+      tail={
+        // pompon tout doux
+        <>
+          <Ball color={c.tail} position={[0, 0.0, 0.05]} scale={0.1} />
+          <Ball color={shade(c.tail, 0.25)} position={[0, 0.03, -0.01]} scale={0.07} />
+        </>
+      }
     />
   );
 }
 
 /** Panda roux : masque blanc, pattes et ventre noirs, longue queue annelée. */
-function PandaRoux({ outfit }: CreatureProps) {
-  const body = '#B9502A';
-  const dark = '#33201C';
-  const light = '#FBEBD8';
+function PandaRoux({ outfit, look }: CreatureProps) {
+  const c = petColors('panda_roux', look);
+  const body = c.coat;
+  const dark = c.accent;
+  const light = c.belly;
   const ear = (side: 1 | -1) => (
     <group rotation={[0, side * 0.2, side * -0.3]}>
       <Ball color={light} position={[0, 0.05, 0]} scale={[0.15, 0.15, 0.06]} />
@@ -262,11 +293,12 @@ function PandaRoux({ outfit }: CreatureProps) {
       legLength={0.85}
       headScale={[0.54, 0.44, 0.44]}
       ears={{ left: ear(-1), right: ear(1) }}
-      eyes={{ iris: '#3B2218', size: 0.08, spread: 0.2, height: 0.05 }}
+      eyes={{ iris: c.eyes, size: 0.08, spread: 0.2, height: 0.05 }}
       snout={
         <>
           <Ball color={light} position={[0, -0.14, 0.34]} scale={[0.22, 0.13, 0.13]} />
           <Ball color={NOSE} finish="gloss" position={[0, -0.09, 0.46]} scale={[0.045, 0.035, 0.035]} />
+          <Mouth y={-0.16} z={0.465} />
         </>
       }
       headExtras={
@@ -277,7 +309,7 @@ function PandaRoux({ outfit }: CreatureProps) {
               <Ball color={light} position={[s * 0.18, 0.18, 0.37]} scale={[0.08, 0.045, 0.04]} />
               <Ball color={light} position={[s * 0.36, -0.08, 0.25]} scale={[0.09, 0.12, 0.08]} />
               <Ball
-                color="#7E2F1A"
+                color={shade(body, -0.35)}
                 position={[s * 0.2, -0.06, 0.4]}
                 scale={[0.045, 0.1, 0.02]}
                 rotation={[0, 0, s * -0.3]}
@@ -293,7 +325,7 @@ function PandaRoux({ outfit }: CreatureProps) {
             return (
               <Ball
                 key={i}
-                color={Math.floor(i / 2) % 2 === 0 ? body : '#E3B98A'}
+                color={Math.floor(i / 2) % 2 === 0 ? c.tail : shade(c.tail, 0.5)}
                 position={[0, -0.02 + Math.sin(u * 2) * 0.06, -0.08 - u * 0.62]}
                 scale={0.12 - u * 0.025}
               />
@@ -306,12 +338,13 @@ function PandaRoux({ outfit }: CreatureProps) {
 }
 
 /** Chien (golden) : museau carré, oreilles tombantes, queue en panache. */
-function Chien({ outfit }: CreatureProps) {
-  const body = '#D49A55';
-  const cream = '#F3DDB8';
+function Chien({ outfit, look }: CreatureProps) {
+  const c = petColors('chien', look);
+  const body = c.coat;
+  const cream = c.belly;
   const ear = (side: 1 | -1) => (
     <Ball
-      color="#B67A3C"
+      color={c.accent}
       position={[side * 0.1, -0.2, 0.02]}
       scale={[0.1, 0.24, 0.07]}
       rotation={[0.1, 0, side * 0.25]}
@@ -325,7 +358,7 @@ function Chien({ outfit }: CreatureProps) {
       legLength={1.08}
       headScale={[0.48, 0.44, 0.46]}
       ears={{ left: ear(-1), right: ear(1) }}
-      eyes={{ iris: '#5A3618', size: 0.07, spread: 0.19, height: 0.09 }}
+      eyes={{ iris: c.eyes, size: 0.075, spread: 0.19, height: 0.09 }}
       snout={
         <>
           <Ball color={cream} position={[0, -0.12, 0.42]} scale={[0.19, 0.15, 0.2]} />
@@ -342,7 +375,7 @@ function Chien({ outfit }: CreatureProps) {
       }
       tail={
         <Tail
-          color={body}
+          color={c.tail}
           tip={cream}
           tipFrom={0.75}
           n={13}
@@ -356,16 +389,17 @@ function Chien({ outfit }: CreatureProps) {
 }
 
 /** Axolotl : bas sur pattes, tête large et plate, branchies roses, longue queue à nageoire. */
-function Axolotl({ outfit }: CreatureProps) {
-  const body = '#F2AFC2';
-  const gill = '#DE5A86';
+function Axolotl({ outfit, look }: CreatureProps) {
+  const c = petColors('axolotl', look);
+  const body = c.coat;
+  const gill = c.accent;
   const gills = (side: 1 | -1) =>
     [0.18, 0.05, -0.08].map((y, i) => (
       <group key={y} position={[side * 0.5, y, -0.12]} rotation={[0, 0, side * -(0.7 + i * 0.45)]}>
         <Capsule color={gill} position={[0, 0.15, 0]} scale={[0.035, 0.12, 0.035]} />
         {/* petites franges */}
         {[0.06, 0.14, 0.22].map((f) => (
-          <Ball key={f} color="#EC86A6" position={[side * 0.03, f, 0]} scale={[0.04, 0.018, 0.02]} />
+          <Ball key={f} color={shade(gill, 0.3)} position={[side * 0.03, f, 0]} scale={[0.04, 0.018, 0.02]} />
         ))}
       </group>
     ));
@@ -373,7 +407,7 @@ function Axolotl({ outfit }: CreatureProps) {
     <Dressed
       outfit={outfit}
       body={body}
-      belly="#FAD3DE"
+      belly={c.belly}
       legLength={0.5}
       headSize={1.12}
       headScale={[0.62, 0.36, 0.48]}
@@ -388,13 +422,13 @@ function Axolotl({ outfit }: CreatureProps) {
       }
       bodyExtras={
         // crête dorsale
-        <Ball color="#F49AB4" opacity={0.85} position={[0, 0.17, -0.1]} scale={[0.015, 0.07, 0.4]} />
+        <Ball color={shade(body, -0.08)} opacity={0.85} position={[0, 0.17, -0.1]} scale={[0.015, 0.07, 0.4]} />
       }
       tail={
         <>
-          <Ball color={body} position={[0, -0.08, -0.25]} scale={[0.1, 0.13, 0.4]} rotation={[0.1, 0, 0]} />
+          <Ball color={c.tail} position={[0, -0.08, -0.25]} scale={[0.1, 0.13, 0.4]} rotation={[0.1, 0, 0]} />
           <Ball
-            color="#F49AB4"
+            color={shade(c.tail, -0.08)}
             opacity={0.85}
             position={[0, -0.04, -0.33]}
             scale={[0.015, 0.2, 0.4]}
@@ -403,7 +437,7 @@ function Axolotl({ outfit }: CreatureProps) {
         </>
       }
       eyes={{
-        iris: '#1E1416',
+        iris: c.eyes,
         size: 0.055,
         spread: 0.3,
         height: 0.08,

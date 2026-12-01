@@ -48,6 +48,20 @@ export const PLACES: Record<string, PlaceLook> = {
     patch: '#364761',
     light: { sky: '#B7C6F0', ground: '#3A4A6A', hemi: 1.15, sun: '#E2E8FF', sunI: 1.7, fill: 0.4 },
   },
+  automne: {
+    skyTop: '#E9A86B',
+    horizon: '#FBE3C4',
+    floor: '#B7925A',
+    patch: '#C9A46A',
+    light: { sky: '#FFE9CC', ground: '#B7925A', hemi: 1.1, sun: '#FFD9A8', sunI: 1.7, fill: 0.35 },
+  },
+  espace: {
+    skyTop: '#04050E',
+    horizon: '#241B52',
+    floor: '#5B5675',
+    patch: '#6E6890',
+    light: { sky: '#C9C2FF', ground: '#3A345A', hemi: 1.15, sun: '#E8E4FF', sunI: 1.6, fill: 0.45 },
+  },
   noel: {
     skyTop: '#A9C0DA',
     horizon: '#EEF3F9',
@@ -112,6 +126,8 @@ export function Backdrop({ id }: { id: string }) {
       {id === 'plage' ? <Beach patch={look.patch} /> : null}
       {id === 'nuit' ? <Night patch={look.patch} /> : null}
       {id === 'noel' ? <Snow patch={look.patch} /> : null}
+      {id === 'automne' ? <Autumn patch={look.patch} /> : null}
+      {id === 'espace' ? <Space patch={look.patch} /> : null}
     </>
   );
 }
@@ -379,21 +395,135 @@ function Snow({ patch }: { patch: string }) {
 
 /** Flocons qui tombent doucement en boucle. */
 function Snowfall() {
+  return <Falling colors={['#FFFFFF']} count={60} />;
+}
+
+/** Petites choses qui tombent en boucle en se balançant (flocons, feuilles…). */
+function Falling({ colors, count, flat = false }: { colors: string[]; count: number; flat?: boolean }) {
   const group = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime;
     group.current?.children.forEach((child, i) => {
       const fall = (t * (0.18 + rand(i, 11) * 0.12) + rand(i, 12) * 3) % 3;
       child.position.y = 3 - fall;
-      child.position.x = (rand(i, 13) - 0.5) * 6 + Math.sin(t * 0.8 + i) * 0.12;
+      child.position.x = (rand(i, 13) - 0.5) * 6 + Math.sin(t * 0.8 + i) * (flat ? 0.3 : 0.12);
+      if (flat) child.rotation.set(Math.sin(t * 1.5 + i) * 0.8, t * 0.6 + i, Math.cos(t * 1.2 + i) * 0.8);
     });
   });
   return (
     <group ref={group}>
-      {Array.from({ length: 60 }, (_, i) => (
-        <Ball key={i} color="#FFFFFF" finish="glow" position={[0, 2, -0.5 - rand(i, 14) * 3]} scale={0.018 + rand(i, 15) * 0.015} />
+      {Array.from({ length: count }, (_, i) => (
+        <Ball
+          key={i}
+          color={colors[i % colors.length]}
+          finish={flat ? 'matte' : 'glow'}
+          position={[0, 2, -0.5 - rand(i, 14) * 3]}
+          scale={flat ? [0.05, 0.008, 0.035] : 0.018 + rand(i, 15) * 0.015}
+        />
       ))}
     </group>
+  );
+}
+
+function AutumnTree({ at, size = 1, color }: { at: V3; size?: number; color: string }) {
+  return (
+    <group position={at} scale={size}>
+      <Cylinder color="#7A5236" finish="matte" position={[0, 0.45, 0]} scale={[0.09, 0.9, 0.09]} />
+      <Ball color={color} finish="matte" position={[0, 1.15, 0]} scale={[0.5, 0.45, 0.5]} />
+      <Ball color={color === '#D9692E' ? '#E9A23B' : '#D9692E'} finish="matte" position={[0.25, 1.35, 0.1]} scale={0.32} />
+      <Ball color="#C0392B" finish="matte" position={[-0.25, 1.3, -0.05]} scale={0.3} />
+    </group>
+  );
+}
+
+/** Forêt d'automne : arbres roux, tas de feuilles, champignons et feuilles qui tombent. */
+function Autumn({ patch }: { patch: string }) {
+  return (
+    <>
+      <Patch color={patch} />
+      <Ball color="#A9844F" finish="matte" position={[-5, -1.4, -9]} scale={[5, 2.6, 2]} />
+      <Ball color="#9C7A48" finish="matte" position={[4, -1.6, -10]} scale={[6, 3, 2]} />
+      <AutumnTree at={[-2.3, 0, -2.6]} size={1.15} color="#D9692E" />
+      <AutumnTree at={[2.4, 0, -3.1]} size={1.3} color="#E9A23B" />
+      <AutumnTree at={[-3.4, 0, -4.6]} size={1.4} color="#C0392B" />
+      <AutumnTree at={[0.6, 0, -5.5]} size={1.5} color="#D9692E" />
+      {/* tas de feuilles et champignons autour */}
+      {Array.from({ length: 10 }, (_, i) => {
+        const a = rand(i, 21) * Math.PI * 2;
+        const r = 1.35 + rand(i, 22) * 0.7;
+        return (
+          <Ball
+            key={i}
+            color={['#D9692E', '#E9A23B', '#C0392B'][i % 3]}
+            finish="matte"
+            position={[Math.cos(a) * r, 0.02, Math.sin(a) * r * 0.8]}
+            scale={[0.16, 0.04, 0.12]}
+          />
+        );
+      })}
+      {[
+        [1.6, 0.6],
+        [-1.7, 0.3],
+      ].map(([x, z], i) => (
+        <group key={i} position={[x, 0, z]}>
+          <Cylinder color="#FBF1DE" finish="matte" position={[0, 0.06, 0]} scale={[0.03, 0.12, 0.03]} />
+          <Ball color="#C0392B" finish="matte" position={[0, 0.13, 0]} scale={[0.09, 0.05, 0.09]} />
+          <Ball color="#FFFFFF" finish="matte" position={[0.04, 0.16, 0.03]} scale={0.012} />
+        </group>
+      ))}
+      <Falling colors={['#D9692E', '#E9A23B', '#C0392B']} count={24} flat />
+    </>
+  );
+}
+
+/** Dans les étoiles : sol lunaire, planètes, étoiles et une petite fusée. */
+function Space({ patch }: { patch: string }) {
+  return (
+    <>
+      <Patch color={patch} />
+      {/* cratères */}
+      {[
+        [1.7, -0.6, 0.35],
+        [-1.6, 0.5, 0.25],
+        [-0.9, -2.2, 0.5],
+        [2.4, -2.5, 0.45],
+      ].map(([x, z, r], i) => (
+        <Ring key={i} color="#4B4664" finish="matte" position={[x, 0.01, z]} rotation={[Math.PI / 2, 0, 0]} scale={[r, r, 0.6]} />
+      ))}
+      {Array.from({ length: 60 }, (_, i) => (
+        <Ball
+          key={i}
+          color={i % 6 === 0 ? '#CFE0FF' : '#FFF8DC'}
+          finish="glow"
+          position={[(rand(i, 31) - 0.5) * 16, 0.8 + rand(i, 32) * 5, -9 - rand(i, 33) * 3]}
+          scale={0.02 + rand(i, 34) * 0.035}
+        />
+      ))}
+      {/* planète à anneaux */}
+      <group position={[2.4, 3.1, -9]} rotation={[0.3, 0, 0.35]}>
+        <Ball color="#E9A86B" finish="glow" scale={0.55} />
+        <Ring color="#F6D9A8" finish="glow" rotation={[Math.PI / 2, 0, 0]} scale={[0.95, 0.95, 0.15]} />
+      </group>
+      {/* Terre au loin */}
+      <Ball color="#4F8FD9" finish="glow" position={[-2.6, 2.6, -10]} scale={0.4} />
+      <Ball color="#74C27E" finish="glow" position={[-2.5, 2.7, -9.65]} scale={[0.18, 0.12, 0.05]} />
+      {/* petite fusée */}
+      <group position={[-2.1, 0, -1.7]} rotation={[0, 0.4, 0]}>
+        <Cylinder color="#F3F1F7" finish="gloss" position={[0, 0.45, 0]} scale={[0.14, 0.6, 0.14]} />
+        <Cone color="#D9455F" finish="gloss" position={[0, 0.9, 0]} scale={[0.14, 0.3, 0.14]} />
+        <Ball color="#4F8FD9" finish="gloss" position={[0, 0.55, 0.12]} scale={[0.06, 0.06, 0.03]} />
+        {[0, 1, 2].map((i) => (
+          <Cone
+            key={i}
+            color="#D9455F"
+            finish="gloss"
+            position={[Math.sin((i / 3) * Math.PI * 2) * 0.14, 0.18, Math.cos((i / 3) * Math.PI * 2) * 0.14]}
+            rotation={[0, (i / 3) * Math.PI * 2, 0]}
+            scale={[0.06, 0.2, 0.02]}
+          />
+        ))}
+      </group>
+    </>
   );
 }
 
@@ -441,6 +571,32 @@ export function BedModel({ id }: { id: string }) {
           ))}
         </>
       );
+    case 'coeur':
+      return (
+        <group rotation={[0, 0, 0]}>
+          {/* deux lobes + une pointe vers l'avant */}
+          <Ball color="#E2557A" position={[-0.22, 0.06, -0.12]} scale={[0.36, 0.09, 0.32]} />
+          <Ball color="#E2557A" position={[0.22, 0.06, -0.12]} scale={[0.36, 0.09, 0.32]} />
+          <Ball color="#E2557A" position={[0, 0.06, 0.18]} scale={[0.34, 0.09, 0.3]} />
+          <Ball color="#F4A7C0" position={[0, 0.09, 0]} scale={[0.4, 0.05, 0.3]} />
+        </group>
+      );
+    case 'tipi':
+      return (
+        <>
+          <Ball color="#F2E3C9" finish="matte" position={[0, 0.05, 0]} scale={[0.5, 0.07, 0.4]} />
+          {/* toile de tipi derrière (ouverte vers l'avant) */}
+          <group position={[0, 0, -0.2]}>
+            <Cone color="#F6E3B4" finish="matte" position={[0, 0.55, 0]} scale={[0.6, 1.1, 0.45]} />
+            {[-1, 0, 1].map((i) => (
+              <Cone key={i} color={i ? '#E2B43C' : '#C96F4A'} finish="matte" position={[i * 0.1, 0.62, 0.1]} scale={[0.03, 0.06, 0.03]} />
+            ))}
+            {[-0.15, 0, 0.15].map((x) => (
+              <Cylinder key={x} color="#8A6343" finish="matte" position={[x, 1.15, 0]} scale={[0.015, 0.25, 0.015]} />
+            ))}
+          </group>
+        </>
+      );
     default:
       return (
         <>
@@ -458,6 +614,11 @@ const DECOR_AT: Record<string, [number, number]> = {
   lampe: [-1.1, 0.35],
   bocal: [1.0, 0.35],
   sapin: [0.45, -0.95],
+  ballons: [-0.95, 0.75],
+  ourson: [-0.45, 1.0],
+  gateau: [0.85, 0.8],
+  bougies: [1.15, -0.8],
+  arc_en_ciel: [0, -1.9],
 };
 
 export function Decoration({ id }: { id: string }) {
@@ -544,6 +705,94 @@ function DecorationModel({ id }: { id: string }) {
           ].map(([x, y, z, color], i) => (
             <Ball key={i} color={color as string} finish="gloss" position={[x as number, y as number, z as number]} scale={0.03} />
           ))}
+        </>
+      );
+    case 'ballons':
+      return (
+        <>
+          {[
+            ['#E2557A', -0.12, 1.05],
+            ['#4F8FD9', 0.1, 1.15],
+            ['#F6CF4E', 0.0, 0.95],
+          ].map(([color, x, y], i) => (
+            <group key={i}>
+              <Ball color={color as string} finish="gloss" position={[x as number, y as number, 0]} scale={[0.13, 0.16, 0.13]} />
+              <Cylinder
+                color="#FFFFFF"
+                finish="matte"
+                position={[(x as number) / 2, (y as number) / 2 - 0.05, 0]}
+                rotation={[0, 0, -(x as number)]}
+                scale={[0.004, (y as number) - 0.1, 0.004]}
+              />
+            </group>
+          ))}
+          <Ball color="#B9875A" finish="matte" position={[0, 0.03, 0]} scale={[0.06, 0.03, 0.06]} />
+        </>
+      );
+    case 'ourson':
+      return (
+        <group rotation={[0, 0.4, 0]}>
+          <Ball color="#B9875A" position={[0, 0.16, 0]} scale={[0.15, 0.17, 0.13]} />
+          <Ball color="#E9C38F" position={[0, 0.14, 0.09]} scale={[0.09, 0.1, 0.05]} />
+          <Ball color="#B9875A" position={[0, 0.38, 0.02]} scale={0.12} />
+          <Ball color="#E9C38F" position={[0, 0.35, 0.12]} scale={[0.05, 0.04, 0.03]} />
+          <Ball color="#2B211C" finish="gloss" position={[0, 0.37, 0.15]} scale={0.015} />
+          {[-1, 1].map((s) => (
+            <group key={s}>
+              <Ball color="#B9875A" position={[s * 0.09, 0.47, 0]} scale={0.045} />
+              <Ball color="#2B211C" finish="gloss" position={[s * 0.045, 0.41, 0.11]} scale={0.014} />
+              <Ball color="#B9875A" position={[s * 0.15, 0.2, 0.04]} scale={[0.05, 0.08, 0.05]} />
+              <Ball color="#B9875A" position={[s * 0.08, 0.04, 0.08]} scale={[0.06, 0.05, 0.08]} />
+            </group>
+          ))}
+          <Ball color="#E2557A" finish="matte" position={[0, 0.29, 0.1]} scale={[0.05, 0.025, 0.02]} />
+        </group>
+      );
+    case 'gateau':
+      return (
+        <>
+          <Cylinder color="#FFFFFF" finish="matte" position={[0, 0.01, 0]} scale={[0.2, 0.02, 0.2]} />
+          <Cylinder color="#F4A7C0" finish="matte" position={[0, 0.09, 0]} scale={[0.16, 0.14, 0.16]} />
+          <Cylinder color="#FBF1DE" finish="matte" position={[0, 0.17, 0]} scale={[0.165, 0.03, 0.165]} />
+          <Cylinder color="#F4A7C0" finish="matte" position={[0, 0.23, 0]} scale={[0.11, 0.1, 0.11]} />
+          <Ball color="#D33A3A" finish="gloss" position={[0, 0.3, 0]} scale={0.03} />
+          {[-0.05, 0.05].map((x) => (
+            <group key={x} position={[x, 0.3, 0.04]}>
+              <Cylinder color="#9FD3E6" finish="matte" position={[0, 0.03, 0]} scale={[0.008, 0.06, 0.008]} />
+              <Ball color="#FFC24A" finish="glow" position={[0, 0.075, 0]} scale={[0.01, 0.018, 0.01]} />
+            </group>
+          ))}
+        </>
+      );
+    case 'bougies':
+      return (
+        <>
+          {[
+            [0, 0, 0.22],
+            [0.09, 0.05, 0.15],
+            [-0.08, 0.06, 0.12],
+          ].map(([x, z, h], i) => (
+            <group key={i} position={[x, 0, z]}>
+              <Cylinder color="#FBF1DE" finish="matte" position={[0, h / 2, 0]} scale={[0.035, h, 0.035]} />
+              <Ball color="#FFC24A" finish="glow" position={[0, h + 0.03, 0]} scale={[0.015, 0.03, 0.015]} />
+            </group>
+          ))}
+          <pointLight position={[0, 0.35, 0]} intensity={0.35} distance={1.4} color="#FFC983" />
+        </>
+      );
+    case 'arc_en_ciel':
+      return (
+        <>
+          {['#E5675F', '#F0B04F', '#F6D97A', '#74C27E', '#4F8FD9', '#9B7AD9'].map((color, i) => (
+            <mesh
+              key={color}
+              geometry={GEO.torus}
+              material={mat(color, 0.9, 'glow')}
+              scale={[1.3 - i * 0.1, 1.3 - i * 0.1, 0.4]}
+            />
+          ))}
+          <Cloud at={[-1.2, 0.05, 0.1]} size={0.6} />
+          <Cloud at={[1.2, 0.05, 0.1]} size={0.6} />
         </>
       );
     default:

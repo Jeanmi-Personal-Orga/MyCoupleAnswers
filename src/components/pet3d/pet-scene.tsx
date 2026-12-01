@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type RefObject } from 'react';
 import * as THREE from 'three';
 
 import type { EmotionId, Mess, MessKind, MoodTier, PetSpecies } from '@/lib/pet';
+import type { PetLook } from '@/lib/pet-look';
 import { DEFAULT_OUTFIT, type Outfit } from '@/lib/progress';
 
 import { CREATURES } from './creatures';
@@ -132,6 +133,8 @@ export function PetScene(props: {
   sleeping: boolean;
   /** Tenue (boutique) et décor de son coin. */
   outfit?: Outfit;
+  /** Ses couleurs (personnalisation). */
+  look?: PetLook;
   controlsRef: RefObject<PetControls>;
 }) {
   const outfit = props.outfit ?? DEFAULT_OUTFIT;
@@ -229,6 +232,7 @@ function AnimatedCreature({
   onRelieve,
   sleeping,
   outfit,
+  look,
   controlsRef,
 }: Parameters<typeof PetScene>[0]) {
   const mover = useRef<THREE.Group>(null);
@@ -740,7 +744,7 @@ function AnimatedCreature({
         scale={[0.42, 0.72, 1]}
       />
       <group ref={body}>
-        <Creature outfit={outfit} />
+        <Creature outfit={outfit} look={look} />
       </group>
     </group>
   );

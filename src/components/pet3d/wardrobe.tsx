@@ -15,7 +15,7 @@ const GOLD = '#E2B43C';
 export function wearFor(
   outfit: Outfit | undefined,
   head: { headScale?: V3; eyes?: EyeStyle },
-): { head?: ReactNode; neck?: ReactNode } {
+): { head?: ReactNode; neck?: ReactNode; back?: ReactNode } {
   if (!outfit) return {};
   const top = (head.headScale ?? [0.5, 0.44, 0.46])[1];
   const eyes = { ...EYE_DEFAULTS, ...head.eyes };
@@ -27,6 +27,7 @@ export function wearFor(
       </>
     ),
     neck: outfit.cou ? <NeckWear id={outfit.cou} /> : null,
+    back: outfit.cou === 'cape' ? <Cape /> : null,
   };
 }
 
@@ -101,6 +102,64 @@ function HeadWear({ id, top }: { id: string; top: number }) {
           })}
         </group>
       );
+    case 'casquette':
+      return (
+        <group position={[0, top * 0.88, -0.02]} rotation={[-0.1, 0, 0]}>
+          <Ball color="#3F7FBF" finish="matte" scale={[0.3, 0.18, 0.3]} />
+          <Ball color="#3F7FBF" finish="matte" position={[0, -0.02, 0.28]} scale={[0.24, 0.02, 0.2]} />
+          <Ball color="#FFFFFF" finish="matte" position={[0, 0.17, 0]} scale={0.03} />
+        </group>
+      );
+    case 'couronne_fleurs':
+      return (
+        <group position={[0, top * 0.82, 0]} rotation={[-0.15, 0, 0]}>
+          <Ring color="#6E9E5E" finish="matte" rotation={[Math.PI / 2, 0, 0]} scale={[0.34, 0.32, 0.3]} />
+          {Array.from({ length: 9 }, (_, i) => {
+            const a = (i / 9) * Math.PI * 2;
+            const petal = ['#F4A7C0', '#FFFFFF', '#F6CF4E', '#C9A7F4'][i % 4];
+            return (
+              <group key={i} position={[Math.cos(a) * 0.34, 0.02, Math.sin(a) * 0.32]}>
+                <Ball color={petal} finish="matte" scale={[0.06, 0.04, 0.06]} />
+                <Ball color="#F6CF4E" finish="matte" position={[0, 0.025, 0]} scale={0.02} />
+              </group>
+            );
+          })}
+        </group>
+      );
+    case 'haut_de_forme':
+      return (
+        <group position={[0, top * 0.9, -0.02]} rotation={[-0.08, 0, 0.1]}>
+          <Cylinder color="#2B2B33" finish="matte" scale={[0.36, 0.02, 0.36]} />
+          <Cylinder color="#2B2B33" finish="matte" position={[0, 0.17, 0]} scale={[0.22, 0.34, 0.22]} />
+          <Cylinder color="#C9584A" finish="matte" position={[0, 0.05, 0]} scale={[0.225, 0.06, 0.225]} />
+        </group>
+      );
+    case 'corne_licorne':
+      return (
+        <group position={[0, top * 0.95, 0.12]} rotation={[0.35, 0, 0]}>
+          <Cone color="#F6E3B4" finish="gloss" position={[0, 0.16, 0]} scale={[0.07, 0.34, 0.07]} />
+          {[0.05, 0.13, 0.21].map((y) => (
+            <Ring
+              key={y}
+              color="#E2B43C"
+              finish="gloss"
+              position={[0, y, 0]}
+              rotation={[Math.PI / 2, 0, 0]}
+              scale={[0.065 - y * 0.15, 0.065 - y * 0.15, 0.2]}
+            />
+          ))}
+          {/* crinière arc-en-ciel */}
+          {['#F4A7C0', '#C9A7F4', '#9FD3E6'].map((color, i) => (
+            <Ball key={color} color={color} finish="matte" position={[0, -0.04, -0.12 - i * 0.08]} scale={[0.07, 0.05, 0.06]} />
+          ))}
+        </group>
+      );
+    case 'aureole':
+      return (
+        <group position={[0, top + 0.28, -0.04]} rotation={[0.25, 0, 0]}>
+          <Ring color="#FFE08A" finish="glow" rotation={[Math.PI / 2, 0, 0]} scale={[0.25, 0.25, 0.4]} />
+        </group>
+      );
     default:
       return null;
   }
@@ -108,7 +167,14 @@ function HeadWear({ id, top }: { id: string; top: number }) {
 
 function Glasses({ id, spread, height, depth, size }: { id: string } & typeof EYE_DEFAULTS) {
   const r = size * 1.45;
-  const rim = id === 'lunettes_coeur' ? '#D9455F' : id === 'lunettes_soleil' ? '#1E1A1A' : '#3A2A22';
+  const rim =
+    id === 'lunettes_coeur'
+      ? '#D9455F'
+      : id === 'lunettes_soleil'
+        ? '#1E1A1A'
+        : id === 'lunettes_etoiles'
+          ? '#E2B43C'
+          : '#3A2A22';
   const lens = id === 'lunettes_soleil' ? '#1E1A1A' : id === 'lunettes_coeur' ? '#F27A9A' : '#FFFFFF';
   const lensOpacity = id === 'lunettes_soleil' ? 0.85 : id === 'lunettes_coeur' ? 0.7 : 0.18;
   const z = depth + size * 0.75;
@@ -116,7 +182,23 @@ function Glasses({ id, spread, height, depth, size }: { id: string } & typeof EY
     <group position={[0, height, z]}>
       {[-1, 1].map((side) => (
         <group key={side} position={[side * spread, 0, 0]} rotation={[0, side * 0.25, 0]}>
-          {id === 'lunettes_coeur' ? (
+          {id === 'lunettes_etoiles' ? (
+            // étoile : cinq branches
+            <>
+              {[0, 1, 2, 3, 4].map((i) => (
+                <Cone
+                  key={i}
+                  color="#F6CF4E"
+                  opacity={0.85}
+                  finish="gloss"
+                  position={[Math.sin((i / 5) * Math.PI * 2) * r * 0.45, Math.cos((i / 5) * Math.PI * 2) * r * 0.45, 0]}
+                  rotation={[0, 0, -(i / 5) * Math.PI * 2]}
+                  scale={[r * 0.38, r * 0.8, 0.01]}
+                />
+              ))}
+              <Ball color="#F6CF4E" opacity={0.85} finish="gloss" scale={[r * 0.55, r * 0.55, 0.01]} />
+            </>
+          ) : id === 'lunettes_coeur' ? (
             // cœur : deux bosses + une pointe
             <>
               <Ball color={lens} opacity={lensOpacity} finish="gloss" position={[-r * 0.35, r * 0.2, 0]} scale={[r * 0.55, r * 0.55, 0.01]} />
@@ -193,7 +275,67 @@ function NeckWear({ id }: { id: string }) {
           </group>
         </>
       );
+    case 'collier_coeur':
+      return (
+        <>
+          <Ring color="#E2B43C" finish="gloss" scale={[0.185, 0.185, 0.12]} />
+          <group position={[0, -0.21, 0.05]} rotation={[0.3, 0, 0]}>
+            <Ball color="#E2557A" finish="gloss" position={[-0.018, 0.012, 0]} scale={[0.026, 0.026, 0.015]} />
+            <Ball color="#E2557A" finish="gloss" position={[0.018, 0.012, 0]} scale={[0.026, 0.026, 0.015]} />
+            <Cone
+              color="#E2557A"
+              finish="gloss"
+              position={[0, -0.018, 0]}
+              scale={[0.045, 0.04, 0.015]}
+              rotation={[0, 0, Math.PI]}
+            />
+          </group>
+        </>
+      );
+    case 'perles':
+      return (
+        <>
+          {Array.from({ length: 16 }, (_, i) => {
+            const a = (i / 16) * Math.PI * 2;
+            return (
+              <Ball
+                key={i}
+                color="#FBF6EE"
+                finish="gloss"
+                position={[Math.cos(a) * 0.19, Math.sin(a) * 0.19, 0]}
+                scale={0.026}
+              />
+            );
+          })}
+        </>
+      );
+    case 'cape':
+      return (
+        <>
+          <Ring color="#C0392B" finish="matte" scale={[0.18, 0.18, 0.25]} />
+          <Ball color="#F6CF4E" finish="matte" position={[0, -0.03, 0.17]} scale={0.03} />
+        </>
+      );
     default:
       return null;
   }
+}
+
+/** Cape de héros posée sur le dos, avec un petit éclair doré. */
+function Cape() {
+  return (
+    <>
+      <Ball color="#C0392B" position={[0, 0.02, -0.05]} scale={[0.3, 0.05, 0.44]} rotation={[-0.06, 0, 0]} />
+      {[-1, 1].map((side) => (
+        <Ball
+          key={side}
+          color="#A93226"
+          position={[side * 0.24, -0.08, -0.08]}
+          rotation={[0, 0, side * 0.9]}
+          scale={[0.16, 0.03, 0.4]}
+        />
+      ))}
+      <Cone color="#F6CF4E" finish="gloss" position={[0, 0.07, -0.08]} rotation={[-Math.PI / 2, 0, 0.5]} scale={[0.06, 0.12, 0.01]} />
+    </>
+  );
 }
