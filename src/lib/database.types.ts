@@ -640,7 +640,7 @@ isOneToOne: true
                            }
           }
           Enums: {
-            "event_kind": "note"|"photo"|"music"|"answer"|"answered_both"|"cuddle"|"treat"|"play"|"clean"|"challenge"|"perfect_day"|"purchase","item_type": "photo"|"note"|"music","mess_kind": "caca"|"pipi","pet_species": "chat"|"renard"|"lapin"|"panda_roux"|"chien"|"axolotl","pet_state": "content"|"affame"|"malade","treat_kind": "sucre"|"fruit"|"favori"
+            "event_kind": "note"|"photo"|"music"|"answer"|"answered_both"|"cuddle"|"treat"|"play"|"clean"|"challenge"|"perfect_day"|"purchase","item_type": "photo"|"note"|"music","mess_kind": "caca"|"pipi","pet_species": "chat"|"renard"|"lapin"|"panda_roux"|"chien"|"axolotl"|"panda"|"koala"|"ours"|"hamster"|"cochon"|"mouton"|"herisson"|"tigre"|"souris","pet_state": "content"|"affame"|"malade","treat_kind": "sucre"|"fruit"|"favori"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -760,7 +760,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "event_kind": ["note", "photo", "music", "answer", "answered_both", "cuddle", "treat", "play", "clean", "challenge", "perfect_day", "purchase"],"item_type": ["photo", "note", "music"],"mess_kind": ["caca", "pipi"],"pet_species": ["chat", "renard", "lapin", "panda_roux", "chien", "axolotl"],"pet_state": ["content", "affame", "malade"],"treat_kind": ["sucre", "fruit", "favori"]
+            "event_kind": ["note", "photo", "music", "answer", "answered_both", "cuddle", "treat", "play", "clean", "challenge", "perfect_day", "purchase"],"item_type": ["photo", "note", "music"],"mess_kind": ["caca", "pipi"],"pet_species": ["chat", "renard", "lapin", "panda_roux", "chien", "axolotl", "panda", "koala", "ours", "hamster", "cochon", "mouton", "herisson", "tigre", "souris"],"pet_state": ["content", "affame", "malade"],"treat_kind": ["sucre", "fruit", "favori"]
           }
         }
 } as const

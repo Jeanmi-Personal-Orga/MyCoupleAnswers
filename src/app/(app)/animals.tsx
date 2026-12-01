@@ -17,9 +17,18 @@ const ABOUT: Record<PetSpecies, string> = {
   panda_roux: 'Curieux et paresseux à la fois, avec son masque blanc et sa queue à anneaux.',
   chien: 'Fidèle et toujours content de vous voir : il remue la queue au moindre mot.',
   axolotl: 'Un petit être rose et rêveur aux branchies en plumeau. Il sourit tout le temps.',
+  panda: 'Tout rond et tout calme : il mâchouille du bambou et fait des roulades maladroites.',
+  koala: 'Un gros dormeur tout doux aux oreilles en pompon. Il adore les câlins (et l’eucalyptus).',
+  ours: 'Un ourson pataud et gourmand de miel, qui se dresse sur ses pattes pour dire bonjour.',
+  hamster: 'Une petite boule de poils qui remplit ses joues de graines et trottine partout.',
+  cochon: 'Rose, rigolo et très malin. Il remue son petit groin et sa queue en tire-bouchon.',
+  mouton: 'Une boule de laine toute douce qui bêle pour un rien et sautille de joie.',
+  herisson: 'Timide sous ses piquants : il se roule en boule, puis renifle partout avec son museau pointu.',
+  tigre: 'Un bébé tigre rayé, joueur comme un chaton, qui fait des « roaar » tout mignons.',
+  souris: 'Minuscule et curieuse, avec ses grandes oreilles rondes et sa longue queue rose.',
 };
 
-/** Galerie des 6 compagnons en 3D (on fait défiler avec ◀ ▶). */
+/** Galerie des compagnons en 3D (on fait défiler avec ◀ ▶). */
 export default function AnimalsScreen() {
   const styles = useStyles();
   const { profile } = useAuth();
@@ -58,7 +67,11 @@ export default function AnimalsScreen() {
       </View>
 
       <View style={styles.nav}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Précédent" onPress={() => go(-1)} style={styles.arrow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Précédent"
+          onPress={() => go(-1)}
+          style={styles.arrow}>
           <Text style={styles.arrowText}>◀</Text>
         </Pressable>
         <View style={styles.title}>

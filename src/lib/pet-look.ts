@@ -25,6 +25,15 @@ export const DEFAULT_COLORS: Record<PetSpecies, PetColors> = {
   panda_roux: { coat: '#B9502A', belly: '#FBEBD8', tail: '#B9502A', accent: '#33201C', eyes: '#3B2218' },
   chien: { coat: '#D49A55', belly: '#F3DDB8', tail: '#D49A55', accent: '#B67A3C', eyes: '#5A3618' },
   axolotl: { coat: '#F2AFC2', belly: '#FAD3DE', tail: '#F2AFC2', accent: '#DE5A86', eyes: '#1E1416' },
+  panda: { coat: '#F4F1EA', belly: '#F4F1EA', tail: '#F4F1EA', accent: '#211D1C', eyes: '#2A1A14' },
+  koala: { coat: '#9C9A98', belly: '#EDE8E2', tail: '#9C9A98', accent: '#F3EEE8', eyes: '#2A1A14' },
+  ours: { coat: '#8A5A3B', belly: '#C99A6E', tail: '#8A5A3B', accent: '#5A3824', eyes: '#2A1A14' },
+  hamster: { coat: '#E2A65C', belly: '#FFF4E6', tail: '#E2A65C', accent: '#F2B8BE', eyes: '#1E1416' },
+  cochon: { coat: '#F3B5B9', belly: '#F8CDD0', tail: '#F3B5B9', accent: '#E48C95', eyes: '#3A2418' },
+  mouton: { coat: '#FBF7EF', belly: '#FBF7EF', tail: '#FBF7EF', accent: '#3A302C', eyes: '#5A3618' },
+  herisson: { coat: '#6E5440', belly: '#F0DCC2', tail: '#6E5440', accent: '#E9D4B8', eyes: '#1E1416' },
+  tigre: { coat: '#E98A2E', belly: '#FFF6EA', tail: '#E98A2E', accent: '#241A16', eyes: '#C9A53A' },
+  souris: { coat: '#B8AFA8', belly: '#F3EEEA', tail: '#F0B8BE', accent: '#F2B8BE', eyes: '#1E1416' },
 };
 
 /** Ce que veut dire « détails » selon l'espèce (affiché dans l'écran de personnalisation). */
@@ -35,6 +44,15 @@ export const ACCENT_LABEL: Record<PetSpecies, string> = {
   panda_roux: 'Pattes et ventre',
   chien: 'Oreilles',
   axolotl: 'Branchies',
+  panda: 'Taches noires',
+  koala: 'Touffes d’oreilles',
+  ours: 'Pattes et oreilles',
+  hamster: 'Oreilles et joues',
+  cochon: 'Groin et oreilles',
+  mouton: 'Visage et pattes',
+  herisson: 'Bout des piquants',
+  tigre: 'Rayures',
+  souris: 'Oreilles',
 };
 
 export const LOOK_PARTS: { id: LookPart; label: string; emoji: string }[] = [

@@ -109,6 +109,15 @@ const SPECIAL_DURATION: Record<PetSpecies, number> = {
   renard: 1.8,
   panda_roux: 2.8,
   axolotl: 3,
+  panda: 3.4,
+  koala: 3.6,
+  ours: 2.8,
+  hamster: 2.2,
+  cochon: 3,
+  mouton: 1.8,
+  herisson: 3.2,
+  tigre: 2.6,
+  souris: 2.4,
 };
 
 type Rig = {
@@ -218,6 +227,114 @@ function specialMove(species: PetSpecies, e: number, t: number, r: Rig) {
       for (const leg of legs) if (leg) leg.rotation.x = rest(leg) + 0.9 * k;
       break;
     }
+    case 'panda': {
+      // Assis, il mâchouille son bambou en se balançant doucement.
+      sitDown(k, r.lie, root, legs, head, knees, ankles);
+      if (root) root.rotation.z = Math.sin(t * 2.2) * 0.12 * k;
+      for (const [leg, kn] of [
+        [fl, kfl],
+        [fr, knees[1]],
+      ] as const) {
+        if (leg) leg.rotation.x = rest(leg) - 1.3 * k;
+        if (kn) kn.rotation.x = rest(kn) + 1.6 * k;
+      }
+      if (head) head.rotation.x = 0.25 * k + Math.sin(t * 8) * 0.06 * k;
+      break;
+    }
+    case 'koala': {
+      // Il pique du nez : assis, la tête tombe doucement, les yeux se ferment.
+      sitDown(k, r.lie, root, legs, head, knees, ankles);
+      const nod = Math.max(0, Math.sin(t * 0.9));
+      if (head) head.rotation.x = (0.35 + 0.35 * nod) * k;
+      eyes?.scale.set(1, 1 - 0.9 * k, 1);
+      break;
+    }
+    case 'ours': {
+      // Il se dresse sur ses pattes arrière et fait coucou d'une patte.
+      if (root) {
+        root.rotation.x = -1.0 * k;
+        root.position.y = 0.08 * k;
+        root.position.z = -0.12 * k;
+      }
+      for (const leg of [bl, br]) if (leg) leg.rotation.x = rest(leg) + 1.0 * k;
+      for (const kn of [kbl, kbr]) if (kn) kn.rotation.x = rest(kn) - 0.6 * k;
+      if (fl) fl.rotation.x = rest(fl) + 0.3 * k;
+      if (fr) fr.rotation.set(rest(fr) - 0.4 * k, 0, (1.2 + Math.sin(t * 10) * 0.35) * k);
+      if (head) head.rotation.x = 0.8 * k;
+      break;
+    }
+    case 'hamster':
+    case 'souris': {
+      // Debout sur ses pattes arrière, il se frotte le museau à deux mains.
+      if (root) {
+        root.rotation.x = -0.95 * k;
+        root.position.y = 0.05 * k;
+        root.position.z = -0.1 * k;
+      }
+      for (const leg of [bl, br]) if (leg) leg.rotation.x = rest(leg) + 0.9 * k;
+      const rub = Math.sin(t * 14) * 0.25;
+      if (fl) fl.rotation.x = rest(fl) - (0.9 + rub) * k;
+      if (fr) fr.rotation.x = rest(fr) - (0.9 - rub) * k;
+      for (const kn of [kfl, knees[1]]) if (kn) kn.rotation.x = rest(kn) + 1.4 * k;
+      if (head) head.rotation.x = (0.85 + Math.sin(t * 14) * 0.05) * k;
+      eyes?.scale.set(1, 1 - 0.6 * k, 1);
+      break;
+    }
+    case 'cochon': {
+      // Il se laisse tomber sur le flanc, tout content, et pédale des pattes.
+      if (root) {
+        root.rotation.z = 1.35 * k;
+        root.position.y = -0.12 * k;
+      }
+      for (const [i, leg] of legs.entries()) if (leg) leg.rotation.x = rest(leg) + Math.sin(t * 8 + i * 1.6) * 0.45 * k;
+      if (tail) tail.rotation.z = t * 6 * k;
+      eyes?.scale.set(1, 1 - 0.7 * k, 1);
+      break;
+    }
+    case 'mouton': {
+      // Saut de cabri : deux bonds tout raides, les quatre pattes en même temps.
+      const u = e / SPECIAL_DURATION.mouton;
+      const hop = Math.abs(Math.sin(u * Math.PI * 2));
+      if (root) {
+        root.position.y = hop * 0.22;
+        root.rotation.z = Math.sin(u * Math.PI * 2) * 0.15;
+      }
+      for (const kn of knees) if (kn) kn.rotation.x = rest(kn) * (1 - hop);
+      if (tail) tail.rotation.y = Math.sin(t * 20) * 0.5;
+      break;
+    }
+    case 'herisson': {
+      // Il se roule en boule : tête rentrée, pattes cachées, puis se déroule.
+      sitDown(k, r.lie, root, legs, head, knees, ankles);
+      if (root) {
+        root.rotation.x = 0.35 * k;
+        root.position.y = -0.8 * r.lie * k;
+      }
+      for (const leg of legs) if (leg) leg.rotation.x = rest(leg) + 1.2 * k;
+      if (head) head.rotation.x = 1.1 * k;
+      eyes?.scale.set(1, 1 - 0.95 * k, 1);
+      break;
+    }
+    case 'tigre': {
+      // À l'affût : avant baissé, il remue l'arrière-train… puis bondit.
+      const pounce = e > 1.8 ? Math.sin(((e - 1.8) / 0.8) * Math.PI) : 0;
+      const crouch = e < 1.8 ? k : 0;
+      if (root) {
+        root.rotation.x = 0.22 * crouch - 0.25 * pounce;
+        root.rotation.z = Math.sin(t * 14) * 0.06 * crouch;
+        root.position.y = -0.06 * crouch + pounce * 0.3;
+      }
+      for (const [leg, kn] of [
+        [fl, kfl],
+        [fr, knees[1]],
+      ] as const) {
+        if (leg) leg.rotation.x = rest(leg) + 0.5 * crouch - 0.8 * pounce;
+        if (kn) kn.rotation.x = rest(kn) - 0.8 * crouch;
+      }
+      if (head) head.rotation.x = -0.25 * crouch;
+      if (tail) tail.rotation.y = Math.sin(t * 9) * 0.5 * crouch;
+      break;
+    }
   }
 }
 
@@ -283,6 +400,39 @@ const GAITS: Record<
   },
   // axolotl : il ondule
   axolotl: { kind: 'wiggle', cadence: 5, swing: 0.5, bounce: 0.004, tailWag: 0, tailAmp: 0.6, tailLift: 0, idleWag: 0 },
+  // panda, koala, ours : pas lourds et lents, en se dandinant
+  panda: { kind: 'waddle', cadence: 3.6, swing: 0.32, bounce: 0.012, tailWag: 0, tailAmp: 0, tailLift: 0, idleWag: 0 },
+  koala: { kind: 'waddle', cadence: 3.2, swing: 0.3, bounce: 0.01, tailWag: 0, tailAmp: 0, tailLift: 0, idleWag: 0 },
+  ours: { kind: 'waddle', cadence: 4, swing: 0.38, bounce: 0.015, tailWag: 0, tailAmp: 0, tailLift: 0, idleWag: 0 },
+  // hamster et souris : trottinent très vite à petits pas
+  hamster: { kind: 'trot', cadence: 14, swing: 0.45, bounce: 0.01, tailWag: 0, tailAmp: 0, tailLift: 0, idleWag: 0 },
+  souris: {
+    kind: 'trot',
+    cadence: 13,
+    swing: 0.5,
+    bounce: 0.008,
+    tailWag: 3,
+    tailAmp: 0.3,
+    tailLift: 0,
+    idleWag: 1.2,
+  },
+  // cochon : petit trot sautillant, queue qui frétille
+  cochon: { kind: 'trot', cadence: 7, swing: 0.4, bounce: 0.02, tailWag: 9, tailAmp: 0.3, tailLift: 0, idleWag: 4 },
+  // mouton : trot léger
+  mouton: { kind: 'trot', cadence: 7, swing: 0.45, bounce: 0.022, tailWag: 10, tailAmp: 0.35, tailLift: 0, idleWag: 3 },
+  // hérisson : trottine au ras du sol
+  herisson: { kind: 'walk', cadence: 11, swing: 0.4, bounce: 0.004, tailWag: 0, tailAmp: 0, tailLift: 0, idleWag: 0 },
+  // tigre : grands pas souples comme un chat, queue basse qui balance
+  tigre: {
+    kind: 'walk',
+    cadence: 5.5,
+    swing: 0.45,
+    bounce: 0.01,
+    tailWag: 1.8,
+    tailAmp: 0.3,
+    tailLift: 0.25,
+    idleWag: 1.2,
+  },
 };
 
 /** Son panier, au fond du tapis. */
@@ -627,8 +777,7 @@ function AnimatedCreature({
       const wantsPoop = needs.caca && !b.relieved.caca;
       const wantsPee = needs.pipi && !b.relieved.pipi;
       const character = traitsOf(traits);
-      const base =
-        mood === 'malade' ? WISHES.malade : withTraits(EMOTION_WISHES[emotion] ?? WISHES[mood], character);
+      const base = mood === 'malade' ? WISHES.malade : withTraits(EMOTION_WISHES[emotion] ?? WISHES[mood], character);
       // de temps en temps, son geste à lui (pas quand il est malade ou endormi)
       const wishes = mood === 'malade' || emotion === 'endormi' ? base : { ...base, special: 9 };
       const next: Behavior = (wantsPoop || wantsPee) && Math.random() < 0.5 ? 'squat' : pickWeighted(wishes);

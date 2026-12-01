@@ -151,7 +151,11 @@ export default function ShopScreen() {
       </View>
 
       {/* essayer sur un autre animal (juste pour voir) */}
-      <View style={styles.species}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.speciesRow}
+        contentContainerStyle={styles.species}>
         {SPECIES.map((sp) => (
           <Pressable
             key={sp.id}
@@ -162,7 +166,7 @@ export default function ShopScreen() {
             <Text style={styles.speciesEmoji}>{sp.emoji}</Text>
           </Pressable>
         ))}
-      </View>
+      </ScrollView>
 
       {/* catégories : toujours visibles, en grille */}
       <View style={styles.categories}>
@@ -205,8 +209,7 @@ export default function ShopScreen() {
               <Text style={styles.itemName} numberOfLines={2}>
                 {item.name}
               </Text>
-              <Text
-                style={[styles.itemState, !item.owned && progress.gold < item.price && styles.itemStateMuted]}>
+              <Text style={[styles.itemState, !item.owned && progress.gold < item.price && styles.itemStateMuted]}>
                 {item.equipped ? '✓ Porté' : item.owned ? 'À vous' : `🪙 ${item.price}`}
               </Text>
             </Pressable>
@@ -265,7 +268,8 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.card,
   },
   tryText: { fontFamily: fonts.bold, fontSize: 13, color: colors.ink },
-  species: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
+  speciesRow: { flexGrow: 0 },
+  species: { flexDirection: 'row', gap: 6, paddingHorizontal: 2 },
   speciesDot: {
     width: 34,
     height: 34,

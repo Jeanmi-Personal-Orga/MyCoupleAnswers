@@ -10,14 +10,23 @@ export type TreatKind = Database['public']['Enums']['treat_kind'];
 export type Mess = Database['public']['Tables']['pet_messes']['Row'];
 export type MessKind = Database['public']['Enums']['mess_kind'];
 
-/** Les 6 compagnons possibles (emojis en attendant des illustrations, cf. #11). */
+/** Les compagnons possibles (l'emoji sert d'icône dans les listes). */
 export const SPECIES: { id: PetSpecies; emoji: string; label: string }[] = [
   { id: 'chat', emoji: '🐱', label: 'Chat' },
   { id: 'renard', emoji: '🦊', label: 'Renard' },
   { id: 'lapin', emoji: '🐰', label: 'Lapin' },
-  { id: 'panda_roux', emoji: '🐼', label: 'Panda roux' },
+  { id: 'panda_roux', emoji: '🦝', label: 'Panda roux' },
   { id: 'chien', emoji: '🐶', label: 'Chien' },
   { id: 'axolotl', emoji: '🦎', label: 'Axolotl' },
+  { id: 'panda', emoji: '🐼', label: 'Panda' },
+  { id: 'koala', emoji: '🐨', label: 'Koala' },
+  { id: 'ours', emoji: '🐻', label: 'Ourson' },
+  { id: 'hamster', emoji: '🐹', label: 'Hamster' },
+  { id: 'cochon', emoji: '🐷', label: 'Cochon' },
+  { id: 'mouton', emoji: '🐑', label: 'Mouton' },
+  { id: 'herisson', emoji: '🦔', label: 'Hérisson' },
+  { id: 'tigre', emoji: '🐯', label: 'Tigre' },
+  { id: 'souris', emoji: '🐭', label: 'Souris' },
 ];
 
 export function speciesInfo(id: PetSpecies | null | undefined) {
@@ -79,16 +88,35 @@ export type MoodTier = {
 
 /** Du plus haut au plus bas. « malade » : jauge à 0 (ou pas encore soigné). */
 export const MOOD_TIERS: MoodTier[] = [
-  { id: 'anges', min: 80, emoji: '🥰', label: 'Aux anges', behavior: 'Il sautille de joie tout seul et remue la queue à toute vitesse.' },
+  {
+    id: 'anges',
+    min: 80,
+    emoji: '🥰',
+    label: 'Aux anges',
+    behavior: 'Il sautille de joie tout seul et remue la queue à toute vitesse.',
+  },
   { id: 'content', min: 50, emoji: '😊', label: 'Content', behavior: 'Il respire tranquillement et remue la queue.' },
-  { id: 'creux', min: 30, emoji: '🙂', label: 'Un petit creux', behavior: 'Il est plus calme et regarde un peu vers le sol.' },
-  { id: 'affame', min: 0.1, emoji: '🥺', label: 'Affamé', behavior: 'Tête basse, il bouge lentement : envoyez-vous quelque chose !' },
+  {
+    id: 'creux',
+    min: 30,
+    emoji: '🙂',
+    label: 'Un petit creux',
+    behavior: 'Il est plus calme et regarde un peu vers le sol.',
+  },
+  {
+    id: 'affame',
+    min: 0.1,
+    emoji: '🥺',
+    label: 'Affamé',
+    behavior: 'Tête basse, il bouge lentement : envoyez-vous quelque chose !',
+  },
   {
     id: 'malade',
     min: 0,
     emoji: '🤒',
     label: 'Malade',
-    behavior: 'Yeux mi-clos, il ne bouge presque plus. Il guérit quand vous vous envoyez chacun quelque chose dans la même heure.',
+    behavior:
+      'Yeux mi-clos, il ne bouge presque plus. Il guérit quand vous vous envoyez chacun quelque chose dans la même heure.',
   },
 ];
 
@@ -100,10 +128,18 @@ export function moodTier(pet: Pick<PetStatus, 'gauge' | 'state'>): MoodTier {
 export type ChubbyTier = { min: number; label: string; text: string };
 
 export const CHUBBY_TIERS: ChubbyTier[] = [
-  { min: 85, label: 'Trop gourmand !', text: 'Il est tout rond… au-delà de 95, il refuse les friandises le temps de digérer.' },
+  {
+    min: 85,
+    label: 'Trop gourmand !',
+    text: 'Il est tout rond… au-delà de 95, il refuse les friandises le temps de digérer.',
+  },
   { min: 60, label: 'Tout rond', text: 'Un ventre bien rebondi. Il adore ça, mais doucement sur les sucreries !' },
   { min: 25, label: 'Bien nourri', text: 'Joliment dodu, il a l’air bien.' },
-  { min: 0, label: 'Svelte', text: 'Tout fin. Les friandises le font grossir, puis il s’affine tout seul en 2 jours environ.' },
+  {
+    min: 0,
+    label: 'Svelte',
+    text: 'Tout fin. Les friandises le font grossir, puis il s’affine tout seul en 2 jours environ.',
+  },
 ];
 
 export function chubbyTier(chubby: number): ChubbyTier {
@@ -198,7 +234,12 @@ export type EmotionId =
 export type Emotion = { id: EmotionId; emoji: string; label: string; text: string; thoughts: string[] };
 
 export const EMOTIONS: Record<EmotionId, Omit<Emotion, 'id'>> = {
-  malade: { emoji: '🤒', label: 'Malade', text: 'Il a besoin de vous deux dans la même heure.', thoughts: ['💭 Je me sens pas bien…', '💭 Vous deux…'] },
+  malade: {
+    emoji: '🤒',
+    label: 'Malade',
+    text: 'Il a besoin de vous deux dans la même heure.',
+    thoughts: ['💭 Je me sens pas bien…', '💭 Vous deux…'],
+  },
   sieste: {
     emoji: '💤',
     label: 'Fait la sieste',
@@ -211,26 +252,66 @@ export const EMOTIONS: Record<EmotionId, Omit<Emotion, 'id'>> = {
     text: 'Le ménage n’est pas fait depuis longtemps, ou on l’a trop embêté. Il boude : caresse-le pour le calmer.',
     thoughts: ['💢 Grrr…', '💭 Hmpf !', '💭 Je boude.'],
   },
-  endormi: { emoji: '😴', label: 'Il a sommeil', text: 'C’est la nuit : il dort beaucoup.', thoughts: ['💤 Zzz…', '💭 Encore 5 minutes…'] },
+  endormi: {
+    emoji: '😴',
+    label: 'Il a sommeil',
+    text: 'C’est la nuit : il dort beaucoup.',
+    thoughts: ['💤 Zzz…', '💭 Encore 5 minutes…'],
+  },
   fatigue: {
     emoji: '🥱',
     label: 'Fatigué',
     text: 'Il bâille et traîne un peu : bientôt l’heure de la sieste.',
     thoughts: ['💭 *bâille*', '💭 Je ferais bien une petite sieste…'],
   },
-  gene: { emoji: '🤢', label: 'Gêné', text: 'Il y a des petits accidents à nettoyer.', thoughts: ['💭 Beurk, ça sent…', '💭 Un petit coup de balai ?'] },
-  affame: { emoji: '🥺', label: 'Il a faim', text: 'Envoyez-vous quelque chose pour le nourrir.', thoughts: ['💭 J’ai faim…', '💭 Un petit mot ?'] },
+  gene: {
+    emoji: '🤢',
+    label: 'Gêné',
+    text: 'Il y a des petits accidents à nettoyer.',
+    thoughts: ['💭 Beurk, ça sent…', '💭 Un petit coup de balai ?'],
+  },
+  affame: {
+    emoji: '🥺',
+    label: 'Il a faim',
+    text: 'Envoyez-vous quelque chose pour le nourrir.',
+    thoughts: ['💭 J’ai faim…', '💭 Un petit mot ?'],
+  },
   triste: {
     emoji: '😢',
     label: 'Triste',
     text: 'Vous ne vous êtes pas beaucoup parlé ces derniers temps : vos échanges lui manquent.',
     thoughts: ['💭 Vous me manquez…', '💭 Personne ne m’écrit…', '💭 Un petit mot ?'],
   },
-  calin: { emoji: '🥰', label: 'Il réclame des câlins', text: 'Pas de caresse depuis un moment : il vient vers toi.', thoughts: ['💭 Un câlin ?', '💭 Caresse-moi !'] },
-  joueur: { emoji: '🤸', label: 'Joueur', text: 'Humeur du jour : il court et danse partout.', thoughts: ['💭 On joue ?', '💭 Attrape-moi !'] },
-  curieux: { emoji: '🔍', label: 'Curieux', text: 'Humeur du jour : il renifle et observe tout.', thoughts: ['💭 Qu’est-ce que c’est ?', '💭 Ça sent bon par ici…'] },
-  paresseux: { emoji: '🦥', label: 'Paresseux', text: 'Humeur du jour : il traîne et fait la sieste.', thoughts: ['💭 Pas envie de bouger…', '💭 Une petite sieste ?'] },
-  heureux: { emoji: '😊', label: 'Heureux', text: 'Tout va bien dans son petit monde.', thoughts: ['💭 Je suis bien ici', '💭 ♡'] },
+  calin: {
+    emoji: '🥰',
+    label: 'Il réclame des câlins',
+    text: 'Pas de caresse depuis un moment : il vient vers toi.',
+    thoughts: ['💭 Un câlin ?', '💭 Caresse-moi !'],
+  },
+  joueur: {
+    emoji: '🤸',
+    label: 'Joueur',
+    text: 'Humeur du jour : il court et danse partout.',
+    thoughts: ['💭 On joue ?', '💭 Attrape-moi !'],
+  },
+  curieux: {
+    emoji: '🔍',
+    label: 'Curieux',
+    text: 'Humeur du jour : il renifle et observe tout.',
+    thoughts: ['💭 Qu’est-ce que c’est ?', '💭 Ça sent bon par ici…'],
+  },
+  paresseux: {
+    emoji: '🦥',
+    label: 'Paresseux',
+    text: 'Humeur du jour : il traîne et fait la sieste.',
+    thoughts: ['💭 Pas envie de bouger…', '💭 Une petite sieste ?'],
+  },
+  heureux: {
+    emoji: '😊',
+    label: 'Heureux',
+    text: 'Tout va bien dans son petit monde.',
+    thoughts: ['💭 Je suis bien ici', '💭 ♡'],
+  },
 };
 
 /** Sans caresse depuis ce temps, il réclame des câlins. */
@@ -371,7 +452,8 @@ export function petStats(pet: PetStatus, messes: Mess[], now = new Date()): PetS
       value: clean,
       good: clean / 100,
       status: messes.length === 0 ? 'Tout propre ✨' : 'À nettoyer',
-      note: messes.length === 0 ? 'Tout est propre' : `${messes.length} accident${messes.length > 1 ? 's' : ''} à nettoyer`,
+      note:
+        messes.length === 0 ? 'Tout est propre' : `${messes.length} accident${messes.length > 1 ? 's' : ''} à nettoyer`,
     },
     {
       id: 'rondeur',

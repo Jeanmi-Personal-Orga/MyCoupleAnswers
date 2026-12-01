@@ -53,8 +53,8 @@ export default function PetChoiceScreen() {
     <Screen>
       <ScrollView contentContainerStyle={styles.scroll}>
         <Body>
-          Chacun vote pour son préféré. Si vous êtes d’accord, c’est lui ! Sinon, c’est {tieBreaker} qui
-          tranche (la personne qui a rejoint le couple).
+          Chacun vote pour son préféré. Si vous êtes d’accord, c’est lui ! Sinon, c’est {tieBreaker} qui tranche (la
+          personne qui a rejoint le couple).
         </Body>
         <Pressable accessibilityRole="button" onPress={() => router.push('/animals')}>
           <Text style={styles.see3d}>👀 Les voir en 3D avant de voter</Text>
@@ -69,11 +69,7 @@ export default function PetChoiceScreen() {
                 accessibilityRole="button"
                 accessibilityState={{ selected: mine }}
                 onPress={() => onVote(s.id)}
-                style={({ pressed }) => [
-                  styles.tile,
-                  mine && styles.tileMine,
-                  pressed && styles.tilePressed,
-                ]}>
+                style={({ pressed }) => [styles.tile, mine && styles.tileMine, pressed && styles.tilePressed]}>
                 {busy === s.id ? (
                   <ActivityIndicator color={colors.terracotta} />
                 ) : (
@@ -102,10 +98,10 @@ const useStyles = makeStyles((colors) => ({
   centered: { justifyContent: 'center' },
   center: { textAlign: 'center' },
   scroll: { gap: spacing.md },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md, justifyContent: 'space-between' },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'space-between' },
   tile: {
-    width: '47%',
-    aspectRatio: 1,
+    width: '31%',
+    aspectRatio: 0.9,
     borderRadius: radius.lg,
     backgroundColor: colors.card,
     alignItems: 'center',
@@ -116,7 +112,7 @@ const useStyles = makeStyles((colors) => ({
   },
   tileMine: { borderColor: colors.terracotta, backgroundColor: colors.cream },
   tilePressed: { transform: [{ scale: 0.97 }] },
-  emoji: { fontSize: 56 },
-  label: { fontFamily: fonts.bold, fontSize: 17, color: colors.ink },
-  vote: { fontFamily: fonts.bold, fontSize: 13, color: colors.terracotta },
+  emoji: { fontSize: 44 },
+  label: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink, textAlign: 'center' },
+  vote: { fontFamily: fonts.bold, fontSize: 11, color: colors.terracotta, textAlign: 'center' },
 }));

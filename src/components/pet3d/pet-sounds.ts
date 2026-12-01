@@ -23,6 +23,15 @@ const VOICES: Record<PetSpecies, number> = {
   panda_roux: require('@/assets/sounds/voice-panda_roux.wav'),
   chien: require('@/assets/sounds/voice-chien.wav'),
   axolotl: require('@/assets/sounds/voice-axolotl.wav'),
+  panda: require('@/assets/sounds/voice-panda.wav'),
+  koala: require('@/assets/sounds/voice-koala.wav'),
+  ours: require('@/assets/sounds/voice-ours.wav'),
+  hamster: require('@/assets/sounds/voice-hamster.wav'),
+  cochon: require('@/assets/sounds/voice-cochon.wav'),
+  mouton: require('@/assets/sounds/voice-mouton.wav'),
+  herisson: require('@/assets/sounds/voice-herisson.wav'),
+  tigre: require('@/assets/sounds/voice-tigre.wav'),
+  souris: require('@/assets/sounds/voice-souris.wav'),
 };
 
 export type PetSound = keyof typeof SOUNDS | 'voice';
@@ -35,6 +44,15 @@ export const VOICE_TEXT: Record<PetSpecies, { hello: string; happy: string; purr
   panda_roux: { hello: 'Hiii !', happy: 'Hii ♡', purr: 'Mmmh… ♡' },
   chien: { hello: 'Wouf !', happy: 'Wouf wouf ♡', purr: 'Hmmm… ♡' },
   axolotl: { hello: 'Blub !', happy: 'Blub ♡', purr: 'Blub blub… ♡' },
+  panda: { hello: 'Mmmh ?', happy: 'Hmm hmm ♡', purr: '*mâchouille* ♡' },
+  koala: { hello: 'Grmmh…', happy: 'Mmmh ♡', purr: 'Zzz… ♡' },
+  ours: { hello: 'Grrrou !', happy: 'Grou ♡', purr: 'Mmmmh… ♡' },
+  hamster: { hello: 'Couic !', happy: 'Couic couic ♡', purr: '*grignote* ♡' },
+  cochon: { hello: 'Groin !', happy: 'Groin groin ♡', purr: 'Grou-grou… ♡' },
+  mouton: { hello: 'Bêêê !', happy: 'Bêê ♡', purr: 'Mêêê… ♡' },
+  herisson: { hello: 'Pfff !', happy: 'Snif snif ♡', purr: '*se roule en boule* ♡' },
+  tigre: { hello: 'Roaar !', happy: 'Rrrr ♡', purr: 'Rrrrrrr… ♡' },
+  souris: { hello: 'Hiii !', happy: 'Couiii ♡', purr: '*frotte son museau* ♡' },
 };
 
 /**

@@ -86,6 +86,20 @@ def blub():
     write('voice-axolotl', bubble() + silence(0.05) + bubble() + silence(0.04) + bubble(), volume=0.6)
 
 
+def grunt(name, base, length=0.28, wobble=0.0):
+    # Voix grave (ours, tigre, cochon…) : une note qui descend, riche en harmoniques.
+    g = tone(lambda p: base * (1.15 - 0.3 * p) * (1 + wobble * math.sin(2 * math.pi * 30 * p)), length,
+             harmonics=(1.0, 0.6, 0.4, 0.25, 0.15), attack=0.02, release=0.1)
+    write(name, g, volume=0.65)
+
+
+def bleat(name, base):
+    # Bêlement : note tremblée (vibrato fort) en deux temps.
+    a = tone(lambda p: base, 0.14, harmonics=(1.0, 0.5, 0.3), vibrato=0.06)
+    b = tone(lambda p: base * (1.05 - 0.1 * p), 0.3, harmonics=(1.0, 0.5, 0.3), vibrato=0.08)
+    write(name, a + silence(0.02) + b, volume=0.6)
+
+
 def crunch():
     out = []
     for k in range(3):
@@ -176,4 +190,14 @@ if __name__ == '__main__':
     trash()
     grr()
     snore()
+    # nouveaux animaux (après les autres : les sons déjà générés restent identiques)
+    grunt('voice-panda', 300, wobble=0.04)
+    grunt('voice-koala', 180, length=0.4, wobble=0.12)
+    grunt('voice-ours', 150, length=0.45, wobble=0.06)
+    chirp('voice-hamster', 1500, up=1.15)
+    grunt('voice-cochon', 260, length=0.22, wobble=0.2)
+    bleat('voice-mouton', 420)
+    chirp('voice-herisson', 1300, up=1.1)
+    grunt('voice-tigre', 170, length=0.5, wobble=0.1)
+    chirp('voice-souris', 1900, up=1.25)
     print('ok :', sorted(os.listdir(OUT)))

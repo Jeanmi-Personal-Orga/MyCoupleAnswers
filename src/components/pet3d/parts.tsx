@@ -725,6 +725,10 @@ export function Quadruped(props: {
   legWidth?: number;
   /** Longueur des pattes arrière au sol (lapin : grands pieds). */
   hindFoot?: number;
+  /** Couleur de la tête si elle diffère du corps (mouton : visage sombre). */
+  headColor?: string;
+  /** Taille de l'animal (1 = chat ; hamster, souris plus petits). */
+  size?: number;
 }) {
   const { body, belly } = props;
   const legs = props.legs ?? body;
@@ -770,7 +774,7 @@ export function Quadruped(props: {
   const torsoGeo = torsoGeometry(body, belly, torso);
   return (
     // userData.lie : de combien descendre pour qu'il soit couché (pattes repliées)
-    <group scale={SIZE}>
+    <group scale={SIZE * (props.size ?? 1)}>
       <group name={PART.root} userData={{ lie: hip - 0.2 }}>
         {/* tronc et cou d'un seul tenant */}
         <group position={[0, lift, 0]}>
@@ -855,7 +859,12 @@ export function Quadruped(props: {
             position={[0, 0.5 + lift, -0.02]}
             scale={[0.32 * torso.width, 0.32 * torso.height, 0.66]}
           />
-          <mesh visible={false} geometry={GEO.sphere} position={[0, headY, 0.55]} scale={0.36 * (props.headSize ?? 1)} />
+          <mesh
+            visible={false}
+            geometry={GEO.sphere}
+            position={[0, headY, 0.55]}
+            scale={0.36 * (props.headSize ?? 1)}
+          />
         </group>
         {/* queue */}
         <group name={PART.tail} position={[0, 0.58 + lift, -0.5]}>
@@ -864,7 +873,7 @@ export function Quadruped(props: {
         {/* tête, au bout du cou */}
         <group name={PART.head} position={[0, headY, 0.52]}>
           <group scale={k}>
-            <FurBall color={body} scale={headScale} fur={(fur * 0.3) / (headScale[1] * k)} />
+            <FurBall color={props.headColor ?? body} scale={headScale} fur={(fur * 0.3) / (headScale[1] * k)} />
             <group name={PART.earLeft} position={[-0.27, 0.3, -0.04]}>
               {props.ears?.left}
             </group>
@@ -873,7 +882,7 @@ export function Quadruped(props: {
             </group>
             {props.snout}
             {props.headExtras}
-            <Face lid={body} {...props.eyes} />
+            <Face lid={props.headColor ?? body} {...props.eyes} />
             {props.wear?.head}
           </group>
         </group>

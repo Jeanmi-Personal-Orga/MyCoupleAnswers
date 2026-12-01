@@ -14,7 +14,8 @@ Ce dépôt est public pour que tu puisses **faire ta propre version** pour ton c
   historique de toutes vos photos et musiques.
 - **Question du jour** : chacun répond ; on ne voit la réponse de l'autre qu'après avoir répondu.
   Historique « Nos questions ».
-- **Compagnon 3D** à choisir ensemble (chat, renard, lapin, panda roux, chien, axolotl) :
+- **Compagnon 3D** à choisir ensemble parmi 15 animaux (chat, chien, renard, lapin, panda, panda roux, koala,
+  ourson, hamster, cochon, mouton, hérisson, tigre, souris, axolotl) :
   - il vit sa vie (marche, dort, fait des bêtises) et a un caractère tiré au hasard ;
   - on le caresse, on le nourrit et on nettoie derrière lui ;
   - il a ses jauges (humeur, énergie, câlins, propreté, rondeur) ;

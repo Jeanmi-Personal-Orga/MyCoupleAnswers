@@ -12,6 +12,15 @@ export const FAVORITE_FOOD: Record<PetSpecies, string> = {
   panda_roux: 'bambou',
   chien: 'os',
   axolotl: 'ver',
+  panda: 'bambou',
+  koala: 'eucalyptus',
+  ours: 'miel',
+  hamster: 'graines',
+  cochon: 'pomme',
+  mouton: 'trefle',
+  herisson: 'fraise',
+  tigre: 'steak',
+  souris: 'fromage',
 };
 
 export async function fetchFoods(): Promise<FoodItem[]> {
