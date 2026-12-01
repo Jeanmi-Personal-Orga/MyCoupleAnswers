@@ -7,6 +7,11 @@ import { CATEGORY_LABELS, fetchQuestionHistory, type QuestionHistoryEntry } from
 import { dayLabel } from '@/lib/time';
 import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
+/** La question du jour reste secrète tant qu'on n'y a pas répondu ; les jours passés, tout est visible. */
+function isToday(day: string) {
+  return day === new Date().toLocaleDateString('en-CA', { timeZone: 'Europe/Paris' });
+}
+
 /** Historique des questions du jour, avec vos deux réponses. */
 export default function QuestionsHistoryScreen() {
   const styles = useStyles();
@@ -56,7 +61,7 @@ export default function QuestionsHistoryScreen() {
             <View style={styles.answer}>
               <Text style={styles.who}>{partnerName}</Text>
               <Text style={[styles.text, !theirs && styles.missing]}>
-                {theirs?.answer ?? (mine ? 'Pas de réponse' : '🤫 Visible si tu avais répondu')}
+                {theirs?.answer ?? (isToday(item.day) && !mine ? '🤫 Réponds à la question pour voir' : 'Pas de réponse')}
               </Text>
             </View>
           </View>
