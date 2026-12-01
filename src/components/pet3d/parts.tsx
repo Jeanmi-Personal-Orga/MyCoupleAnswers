@@ -139,6 +139,11 @@ export const PART = {
   kneeFrontRight: 'pet-knee-fr',
   kneeBackLeft: 'pet-knee-bl',
   kneeBackRight: 'pet-knee-br',
+  // chevilles / poignets : le pied, articulé lui aussi
+  ankleFrontLeft: 'pet-ankle-fl',
+  ankleFrontRight: 'pet-ankle-fr',
+  ankleBackLeft: 'pet-ankle-bl',
+  ankleBackRight: 'pet-ankle-br',
 } as const;
 
 /** Hauteur de la hanche (pattes de longueur 1) : la scène s'en sert pour le coucher. */
@@ -319,7 +324,7 @@ function torsoGeometry(body: string, belly: string, t: Required<Torso>): THREE.B
       THREE.MathUtils.smoothstep(z, 0.18, 0.32) * THREE.MathUtils.smoothstep(nz, 0.2, 0.7) * (ny < 0.55 ? 1 : 0);
     mix.copy(top).lerp(low, Math.min(1, under + chest));
     // petites variations du pelage (jamais tout à fait uni, comme un vrai)
-    const noise = 1 + (Math.sin(v * 12.9898 + pos.getZ(v) * 78.233) * 43758.5453 % 1) * 0.06;
+    const noise = 1 + ((Math.sin(v * 12.9898 + pos.getZ(v) * 78.233) * 43758.5453) % 1) * 0.06;
     mix.multiplyScalar(noise);
     colors.push(mix.r, mix.g, mix.b);
   }
@@ -475,45 +480,37 @@ function furVertexColors(body: string): THREE.Material {
 }
 
 const legCache = new Map<string, THREE.BufferGeometry>();
-/** Fraction de la patte au-dessus du genou / coude. */
-const KNEE_AT = 0.2;
-/**
- * Patte en deux morceaux tournés (profil en révolution) : le haut (épaule ou cuisse → genou, de 0 à −0.2)
- * et le bas (genou → pied, de 0 à −0.23), pour que la patte plie comme une vraie.
- */
-function legGeometry(width: number, part: 'upper' | 'lower'): THREE.BufferGeometry {
-  const key = `${width}-${part}`;
+/** Segment de patte tourné : du rayon `top` (en haut, y = 0) au rayon `bottom` (en bas, y = −length), bouts arrondis. */
+function legSegment(top: number, bottom: number, length: number): THREE.BufferGeometry {
+  const key = `${top.toFixed(4)}-${bottom.toFixed(4)}-${length.toFixed(4)}`;
   let g = legCache.get(key);
   if (!g) {
-    const profile: [number, number][] =
-      part === 'upper'
-        ? [
-            [0.001, -0.225],
-            [0.05, -0.215],
-            [0.056, -0.17],
-            [0.068, -0.09],
-            [0.076, 0.0],
-            [0.06, 0.05],
-            [0.001, 0.07],
-          ]
-        : [
-            [0.001, -0.235],
-            [0.038, -0.228],
-            [0.045, -0.205],
-            [0.042, -0.14],
-            [0.046, -0.06],
-            [0.052, -0.005],
-            [0.045, 0.03],
-            [0.001, 0.045],
-          ];
+    const profile: [number, number][] = [
+      [0.001, -length - bottom * 0.6],
+      [bottom * 0.75, -length - bottom * 0.45],
+      [bottom, -length],
+      [(top + bottom) / 2, -length / 2],
+      [top, 0],
+      [top * 0.75, top * 0.45],
+      [0.001, top * 0.6],
+    ];
     g = new THREE.LatheGeometry(
-      profile.map(([r, y]) => new THREE.Vector2(r * width, y)),
+      profile.map(([r, y]) => new THREE.Vector2(r, y)),
       18,
     );
     legCache.set(key, g);
   }
   return g;
 }
+
+/**
+ * Angles de repos des articulations (hanche/épaule, genou/coude, cheville/poignet), comme un vrai animal :
+ * pattes avant presque droites, légèrement coudées ; pattes arrière en « zigzag » (cuisse vers l'avant,
+ * jarret vers l'arrière, pied à plat). La somme vaut 0 : le pied reste à plat.
+ */
+export const LEG_REST = { front: [0.12, -0.26, 0.14], back: [-0.5, 1.05, -0.55] } as const;
+/** Part de la longueur de chaque segment. */
+const LEG_SPLIT = { front: [0.44, 0.42, 0.14], back: [0.36, 0.38, 0.26] } as const;
 
 // ---------------------------------------------------------------------------
 // Oreilles : vraies formes arrondies en relief (pas des cônes plats)
@@ -639,7 +636,8 @@ function tailGeometry(key: string, points: V3[], radius: (u: number) => number, 
     normal.crossVectors(tangent, helper).normalize();
     binormal.crossVectors(tangent, normal).normalize();
     // bouts arrondis : le rayon se referme aux deux extrémités
-    const close = Math.sin(Math.min(1, u / 0.06) * (Math.PI / 2)) * Math.sin(Math.min(1, (1 - u) / 0.08) * (Math.PI / 2));
+    const close =
+      Math.sin(Math.min(1, u / 0.06) * (Math.PI / 2)) * Math.sin(Math.min(1, (1 - u) / 0.08) * (Math.PI / 2));
     const r = radius(u) * Math.max(0.02, close);
     color.set(colorAt(u));
     for (let j = 0; j <= SEG; j++) {
@@ -742,8 +740,31 @@ export function Quadruped(props: {
   const fur = props.fur ?? 0.028;
   const headScale = props.headScale ?? [0.5, 0.44, 0.46];
   const legWidth = props.legWidth ?? 1.2;
-  const upperLeg = legGeometry(legWidth, 'upper');
-  const lowerLeg = legGeometry(legWidth, 'lower');
+  // longueur des segments : choisie pour que, avec les angles de repos, le pied touche juste le sol
+  const legParts = (back: boolean) => {
+    const rest = back ? LEG_REST.back : LEG_REST.front;
+    const split = back ? LEG_SPLIT.back : LEG_SPLIT.front;
+    let angle = 0;
+    let reach = 0;
+    split.forEach((share, i) => {
+      angle += rest[i];
+      reach += share * Math.cos(angle);
+    });
+    const total = (hip - 0.035) / reach;
+    const lengths = split.map((share) => share * total);
+    const w = legWidth;
+    return {
+      rest,
+      lengths,
+      geos: [
+        legSegment(0.076 * w, 0.052 * w, lengths[0]),
+        legSegment(0.05 * w, 0.042 * w, lengths[1]),
+        legSegment(0.042 * w, 0.04 * w, lengths[2]),
+      ],
+    };
+  };
+  const frontLeg = legParts(false);
+  const backLeg = legParts(true);
   const torsoGeo = torsoGeometry(body, belly, torso);
   return (
     // userData.lie : de combien descendre pour qu'il soit couché (pattes repliées)
@@ -768,35 +789,48 @@ export function Quadruped(props: {
         {/* pattes : articulées à la hanche pour marcher, s'asseoir, lever la patte */}
         {(
           [
-            [PART.legFrontLeft, PART.kneeFrontLeft, -0.13, 0.27, false],
-            [PART.legFrontRight, PART.kneeFrontRight, 0.13, 0.27, false],
-            [PART.legBackLeft, PART.kneeBackLeft, -0.14, -0.3, true],
-            [PART.legBackRight, PART.kneeBackRight, 0.14, -0.3, true],
+            [PART.legFrontLeft, PART.kneeFrontLeft, PART.ankleFrontLeft, -0.13, 0.27, false],
+            [PART.legFrontRight, PART.kneeFrontRight, PART.ankleFrontRight, 0.13, 0.27, false],
+            [PART.legBackLeft, PART.kneeBackLeft, PART.ankleBackLeft, -0.14, -0.3, true],
+            [PART.legBackRight, PART.kneeBackRight, PART.ankleBackRight, 0.14, -0.3, true],
           ] as const
-        ).map(([name, knee, x, z, back]) => (
-          <group key={name} name={name} position={[x, hip, z]}>
-            <group scale={[1, len, 1]}>
-              {/* cuisse (arrière) ou épaule (avant), en partie dans le tronc */}
+        ).map(([name, knee, ankle, x, z, back]) => {
+          const leg = back ? backLeg : frontLeg;
+          return (
+            // hanche / épaule → genou / coude → cheville / poignet → pied (userData.rest = angle de repos)
+            <group
+              key={name}
+              name={name}
+              position={[x, hip, z]}
+              rotation={[leg.rest[0], 0, 0]}
+              userData={{ rest: leg.rest[0] }}>
               {back ? (
-                <FurBall color={body} position={[0, -0.02, -0.02]} scale={[0.1, 0.17, 0.15]} fur={fur / 0.13} />
+                <FurBall color={body} position={[0, -0.03, 0.01]} scale={[0.1, 0.18, 0.15]} fur={fur / 0.13} />
               ) : null}
-              <mesh geometry={upperLeg} material={mat(legs, 1, 'fur')} />
-            </group>
-            {/* genou / coude : le bas de la patte et le pied plient ensemble */}
-            <group name={knee} position={[0, -KNEE_AT * len, 0]}>
-              <Ball color={legs} scale={0.05 * legWidth} />
-              <group scale={[1, len, 1]}>
-                <mesh geometry={lowerLeg} material={mat(legs, 1, 'fur')} />
+              <mesh geometry={leg.geos[0]} material={mat(legs, 1, 'fur')} />
+              <group
+                name={knee}
+                position={[0, -leg.lengths[0], 0]}
+                rotation={[leg.rest[1], 0, 0]}
+                userData={{ rest: leg.rest[1] }}>
+                <mesh geometry={leg.geos[1]} material={mat(legs, 1, 'fur')} />
+                <group
+                  name={ankle}
+                  position={[0, -leg.lengths[1], 0]}
+                  rotation={[leg.rest[2], 0, 0]}
+                  userData={{ rest: leg.rest[2] }}>
+                  <mesh geometry={leg.geos[2]} material={mat(legs, 1, 'fur')} />
+                  {/* pied à plat, un peu vers l'avant (grands pieds pour le lapin) */}
+                  <Ball
+                    color={paws}
+                    position={[0, -leg.lengths[2], back ? 0.03 * (props.hindFoot ?? 1) : 0.03]}
+                    scale={[0.068 * legWidth * 0.85, 0.042, 0.085 * (back ? (props.hindFoot ?? 1) : 1)]}
+                  />
+                </group>
               </group>
-              {/* pied posé au sol, un peu vers l'avant (grands pieds pour le lapin) */}
-              <Ball
-                color={paws}
-                position={[0, -hip + KNEE_AT * len + 0.035, back ? 0.03 * (props.hindFoot ?? 1) : 0.03]}
-                scale={[0.068 * legWidth * 0.85, 0.042, 0.085 * (back ? (props.hindFoot ?? 1) : 1)]}
-              />
             </group>
-          </group>
-        ))}
+          );
+        })}
         {props.wear?.neck ? (
           <group
             position={[0, 0.5 + lift + 0.17 * torso.neck, 0.39]}
