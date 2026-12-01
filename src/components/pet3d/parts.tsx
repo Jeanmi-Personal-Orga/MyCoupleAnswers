@@ -267,6 +267,7 @@ function torsoGeometry(body: string, belly: string, t: Required<Torso>): THREE.B
   const RINGS = 56;
   const SEG = 36;
   const positions: number[] = [];
+  const uvs: number[] = [];
   const indices: number[] = [];
   const side = new THREE.Vector3(1, 0, 0);
   const up = new THREE.Vector3();
@@ -278,6 +279,7 @@ function torsoGeometry(body: string, belly: string, t: Required<Torso>): THREE.B
     for (let j = 0; j <= SEG; j++) {
       const a = (j / SEG) * Math.PI * 2;
       positions.push(c.x + side.x * Math.cos(a) * r.x, c.y + up.y * Math.sin(a) * r.y, c.z + up.z * Math.sin(a) * r.y);
+      uvs.push(j / SEG, u);
     }
   }
   for (let i = 0; i < RINGS; i++) {
@@ -289,6 +291,7 @@ function torsoGeometry(body: string, belly: string, t: Required<Torso>): THREE.B
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   g.setIndex(indices);
   g.computeVertexNormals();
 
@@ -314,6 +317,128 @@ function torsoGeometry(body: string, belly: string, t: Required<Torso>): THREE.B
   return g;
 }
 
+// ---------------------------------------------------------------------------
+// Fourrure : quelques « coquilles » de la forme, de plus en plus grandes, percées de poils
+// (texture de bruit + alphaTest) : un vrai pelage duveteux, sans tri de transparence.
+// ---------------------------------------------------------------------------
+const FUR_SHELLS = 7;
+
+let furNoise: THREE.DataTexture | null = null;
+function furTexture(): THREE.DataTexture {
+  if (furNoise) return furNoise;
+  const size = 128;
+  const data = new Uint8Array(size * size * 4);
+  // pseudo-aléatoire stable : même pelage à chaque ouverture
+  let seed = 7;
+  const rnd = () => {
+    seed = (seed * 16807) % 2147483647;
+    return seed / 2147483647;
+  };
+  for (let i = 0; i < size * size; i++) {
+    const v = Math.floor(Math.pow(rnd(), 0.7) * 255);
+    data[i * 4] = v;
+    data[i * 4 + 1] = v;
+    data[i * 4 + 2] = v;
+    data[i * 4 + 3] = 255;
+  }
+  furNoise = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+  furNoise.wrapS = THREE.RepeatWrapping;
+  furNoise.wrapT = THREE.RepeatWrapping;
+  furNoise.magFilter = THREE.NearestFilter;
+  furNoise.minFilter = THREE.NearestFilter;
+  furNoise.generateMipmaps = false;
+  furNoise.repeat.set(2, 2);
+  furNoise.needsUpdate = true;
+  return furNoise;
+}
+
+const shellMaterials = new Map<string, THREE.Material>();
+/** Matériau d'une coquille de poils : plus on s'éloigne de la peau, moins il reste de poils. */
+function shellMaterial(color: string | null, layer: number): THREE.Material {
+  const key = `${color ?? 'vertex'}-${layer}`;
+  let m = shellMaterials.get(key);
+  if (!m) {
+    const k = layer / FUR_SHELLS;
+    m = new THREE.MeshStandardMaterial({
+      color: color ? new THREE.Color(color).lerp(new THREE.Color('#FFFFFF'), 0.12 * k) : '#FFFFFF',
+      vertexColors: color === null,
+      alphaMap: furTexture(),
+      alphaTest: 0.2 + 0.72 * k,
+      roughness: 1,
+      metalness: 0,
+    });
+    shellMaterials.set(key, m);
+  }
+  return m;
+}
+
+const shellGeoCache = new Map<string, THREE.BufferGeometry>();
+/** La même forme, gonflée de `h` le long de ses normales. */
+function shellGeometry(key: string, base: THREE.BufferGeometry, h: number): THREE.BufferGeometry {
+  const k = `${key}-${h.toFixed(4)}`;
+  let g = shellGeoCache.get(k);
+  if (!g) {
+    g = base.clone();
+    const pos = g.getAttribute('position');
+    const nor = g.getAttribute('normal');
+    for (let i = 0; i < pos.count; i++) {
+      pos.setXYZ(i, pos.getX(i) + nor.getX(i) * h, pos.getY(i) + nor.getY(i) * h, pos.getZ(i) + nor.getZ(i) * h);
+    }
+    pos.needsUpdate = true;
+    shellGeoCache.set(k, g);
+  }
+  return g;
+}
+
+/** Les couches de poils d'une forme (tronc à couleurs par sommet si `color` est null). */
+function FurShells({
+  geometryKey,
+  geometry,
+  color,
+  length,
+}: {
+  geometryKey: string;
+  geometry: THREE.BufferGeometry;
+  color: string | null;
+  length: number;
+}) {
+  if (length <= 0) return null;
+  return (
+    <>
+      {Array.from({ length: FUR_SHELLS }, (_, i) => (
+        <mesh
+          key={i}
+          geometry={shellGeometry(geometryKey, geometry, (length * (i + 1)) / FUR_SHELLS)}
+          material={shellMaterial(color, i + 1)}
+        />
+      ))}
+    </>
+  );
+}
+
+/** Boule à poils : la sphère et ses couches (pour la tête). */
+export function FurBall({
+  color,
+  position,
+  scale = 1,
+  rotation,
+  fur,
+}: {
+  color: string;
+  position?: V3;
+  scale?: V3 | number;
+  rotation?: V3;
+  /** Longueur des poils dans le repère de la sphère (0 = lisse). */
+  fur: number;
+}) {
+  return (
+    <group position={position} scale={scale} rotation={rotation}>
+      <mesh geometry={GEO.sphere} material={mat(color, 1, 'fur')} />
+      <FurShells geometryKey="sphere" geometry={GEO.sphere} color={color} length={fur} />
+    </group>
+  );
+}
+
 /** Pelage à couleurs par sommet (tronc), reflet teinté comme le reste du pelage. */
 function furVertexColors(body: string): THREE.Material {
   const key = `${body}-torso`;
@@ -330,6 +455,32 @@ function furVertexColors(body: string): THREE.Material {
     materials.set(key, m);
   }
   return m;
+}
+
+const legCache = new Map<number, THREE.BufferGeometry>();
+/** Patte tournée (profil en révolution) : large à l'épaule, fine à la cheville, du haut (0) au pied (−0.43). */
+function legGeometry(width: number): THREE.BufferGeometry {
+  let g = legCache.get(width);
+  if (!g) {
+    const profile: [number, number][] = [
+      [0.001, -0.43],
+      [0.038, -0.425],
+      [0.045, -0.4],
+      [0.043, -0.33],
+      [0.048, -0.25],
+      [0.06, -0.16],
+      [0.072, -0.08],
+      [0.076, 0.0],
+      [0.06, 0.05],
+      [0.001, 0.07],
+    ];
+    g = new THREE.LatheGeometry(
+      profile.map(([r, y]) => new THREE.Vector2(r * width, y)),
+      20,
+    );
+    legCache.set(width, g);
+  }
+  return g;
 }
 
 /** Taille d'ensemble de l'animal dans la scène. */
@@ -355,6 +506,12 @@ export function Quadruped(props: {
   eyes?: EyeStyle;
   /** Accessoires : `head` dans le repère de la tête (rayon ~0.5), `neck` centré sur le cou. */
   wear?: { head?: ReactNode; neck?: ReactNode; back?: ReactNode };
+  /** Longueur des poils (0 = peau lisse, comme l'axolotl). */
+  fur?: number;
+  /** Épaisseur des pattes (1 = fines). */
+  legWidth?: number;
+  /** Longueur des pattes arrière au sol (lapin : grands pieds). */
+  hindFoot?: number;
 }) {
   const { body, belly } = props;
   const legs = props.legs ?? body;
@@ -369,12 +526,24 @@ export function Quadruped(props: {
   const headY = 0.5 + lift + 0.38 * torso.neck;
   // collier : à mi-cou, perpendiculaire au cou
   const neckTilt = Math.atan2(0.14 * torso.neck, 0.11);
+  const fur = props.fur ?? 0.028;
+  const headScale = props.headScale ?? [0.5, 0.44, 0.46];
+  const legGeo = legGeometry(props.legWidth ?? 1.2);
+  const torsoGeo = torsoGeometry(body, belly, torso);
   return (
     // userData.lie : de combien descendre pour qu'il soit couché (pattes repliées)
     <group scale={SIZE}>
       <group name={PART.root} userData={{ lie: hip - 0.2 }}>
         {/* tronc et cou d'un seul tenant */}
-        <mesh geometry={torsoGeometry(body, belly, torso)} material={furVertexColors(body)} position={[0, lift, 0]} />
+        <group position={[0, lift, 0]}>
+          <mesh geometry={torsoGeo} material={furVertexColors(body)} />
+          <FurShells
+            geometryKey={`torso-${body}-${belly}-${JSON.stringify(torso)}`}
+            geometry={torsoGeo}
+            color={null}
+            length={fur}
+          />
+        </group>
         {props.bodyExtras ? <group position={[0, 0.5 + lift, -0.02]}>{props.bodyExtras}</group> : null}
         {/* ventre : caché dans le tronc, il ressort quand la scène l'arrondit (rondeur) */}
         <group name={PART.tummy} position={[0, 0.47 + lift, -0.06]}>
@@ -394,14 +563,17 @@ export function Quadruped(props: {
             <group scale={[1, len, 1]}>
               {/* cuisse (arrière) ou épaule (avant), en partie dans le tronc */}
               {back ? (
-                <Ball color={body} position={[0, -0.02, -0.02]} scale={[0.095, 0.17, 0.14]} />
-              ) : (
-                <Capsule color={body} position={[0, -0.06, 0]} scale={[0.072, 0.07, 0.075]} />
-              )}
-              <Capsule color={legs} position={[0, -0.255, 0]} scale={[0.056, 0.11, 0.056]} />
+                <FurBall color={body} position={[0, -0.02, -0.02]} scale={[0.1, 0.17, 0.15]} fur={fur / 0.13} />
+              ) : null}
+              {/* patte d'une seule pièce : épaule, coude, cheville fine */}
+              <mesh geometry={legGeo} material={mat(legs, 1, 'fur')} />
             </group>
-            {/* patte : coussinet posé au sol, un peu vers l'avant */}
-            <Ball color={paws} position={[0, -hip + 0.04, 0.03]} scale={[0.07, 0.045, 0.09]} />
+            {/* patte : posée au sol, un peu vers l'avant (grands pieds pour le lapin) */}
+            <Ball
+              color={paws}
+              position={[0, -hip + 0.035, back ? 0.03 * (props.hindFoot ?? 1) : 0.03]}
+              scale={[0.068 * (props.legWidth ?? 1.2) * 0.85, 0.042, 0.085 * (back ? (props.hindFoot ?? 1) : 1)]}
+            />
           </group>
         ))}
         {props.wear?.neck ? (
@@ -425,7 +597,7 @@ export function Quadruped(props: {
         {/* tête, au bout du cou */}
         <group name={PART.head} position={[0, headY, 0.52]}>
           <group scale={k}>
-            <Ball color={body} scale={props.headScale ?? [0.5, 0.44, 0.46]} />
+            <FurBall color={body} scale={headScale} fur={(fur * 0.3) / (headScale[1] * k)} />
             <group name={PART.earLeft} position={[-0.27, 0.3, -0.04]}>
               {props.ears?.left}
             </group>

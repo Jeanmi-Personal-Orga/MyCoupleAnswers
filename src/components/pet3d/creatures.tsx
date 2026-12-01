@@ -23,7 +23,7 @@ function Mouth({ y = -0.2, z = 0.42, color = '#6B3A3A', width = 0.05 }) {
           finish="matte"
           position={[s * width * 0.5, y, z]}
           scale={[0.008, width * 0.35, 0.008]}
-          rotation={[0, 0, s * 1.0]}
+          rotation={[0, 0, -s * 1.0]}
         />
       ))}
     </>
@@ -106,6 +106,9 @@ function Chat({ outfit, look }: CreatureProps) {
       body={body}
       belly={cream}
       paws={cream}
+      legLength={0.92}
+      legWidth={1.2}
+      torso={{ width: 1.04, height: 1.02 }}
       headScale={[0.52, 0.44, 0.46]}
       ears={{ left: ear(-1), right: ear(1) }}
       eyes={{ iris: c.eyes, pupil: 'slit', size: 0.085, spread: 0.19 }}
@@ -177,6 +180,7 @@ function Renard({ outfit, look }: CreatureProps) {
       body={body}
       belly={cream}
       legs={dark}
+      legWidth={1.05}
       headScale={[0.5, 0.42, 0.46]}
       ears={{ left: ear(-1), right: ear(1) }}
       eyes={{
@@ -239,10 +243,13 @@ function Lapin({ outfit, look }: CreatureProps) {
       body={body}
       belly={light}
       paws={light}
-      legLength={0.8}
-      headSize={1.08}
+      legLength={0.62}
+      legWidth={1.45}
+      hindFoot={2}
+      fur={0.04}
+      headSize={1.1}
       headScale={[0.46, 0.44, 0.5]}
-      torso={{ width: 1.08, height: 1.05, rump: 1.25, neck: 0.75 }}
+      torso={{ width: 1.15, height: 1.12, rump: 1.3, neck: 0.6 }}
       ears={{ left: ear(-1), right: ear(1) }}
       eyes={{
         iris: c.eyes,
@@ -290,7 +297,10 @@ function PandaRoux({ outfit, look }: CreatureProps) {
       body={body}
       belly={dark}
       legs={dark}
-      legLength={0.85}
+      legLength={0.7}
+      legWidth={1.45}
+      fur={0.034}
+      torso={{ width: 1.1, height: 1.0, neck: 0.8 }}
       headScale={[0.54, 0.44, 0.44]}
       ears={{ left: ear(-1), right: ear(1) }}
       eyes={{ iris: c.eyes, size: 0.08, spread: 0.2, height: 0.05 }}
@@ -355,7 +365,9 @@ function Chien({ outfit, look }: CreatureProps) {
       outfit={outfit}
       body={body}
       belly={cream}
-      legLength={1.08}
+      legLength={0.95}
+      legWidth={1.35}
+      torso={{ width: 1.08, height: 1.05 }}
       headScale={[0.48, 0.44, 0.46]}
       ears={{ left: ear(-1), right: ear(1) }}
       eyes={{ iris: c.eyes, size: 0.075, spread: 0.19, height: 0.09 }}
@@ -409,6 +421,7 @@ function Axolotl({ outfit, look }: CreatureProps) {
       body={body}
       belly={c.belly}
       legLength={0.5}
+      fur={0}
       headSize={1.12}
       headScale={[0.62, 0.36, 0.48]}
       torso={{ width: 0.95, height: 0.75, neck: 0.15 }}
