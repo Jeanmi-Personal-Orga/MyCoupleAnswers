@@ -1,6 +1,16 @@
 // Pur (sans réseau) : utilisé aussi par les modèles 3D. Lecture / enregistrement : src/lib/pet.ts.
 import type { PetSpecies } from './pet';
 
+/** Prix d'une nouvelle couleur (aligné avec set_pet_look() en SQL) ; revenir à l'origine est gratuit. */
+export const LOOK_COLOR_PRICE = 20;
+
+/** Nombre de couleurs nouvelles (payantes) entre l'enregistré et le brouillon. */
+export function paidChanges(saved: PetLook, draft: PetLook): number {
+  return (Object.keys(draft) as LookPart[]).filter(
+    (k) => draft[k] && draft[k]!.toUpperCase() !== saved[k]?.toUpperCase(),
+  ).length;
+}
+
 /** Parties du compagnon dont on peut changer la couleur. */
 export type LookPart = 'coat' | 'belly' | 'tail' | 'accent' | 'eyes';
 /** Couleurs choisies (absentes = couleur d'origine de l'espèce). */
@@ -37,13 +47,41 @@ export const LOOK_PARTS: { id: LookPart; label: string; emoji: string }[] = [
 
 /** Nuancier du pelage (naturel + pastel + fantaisie). */
 export const FUR_SWATCHES = [
-  '#FFFFFF', '#F7F1E9', '#F3DDB8', '#E9C38F', '#E9A867', '#D9692E', '#B9502A', '#8B5A3C',
-  '#5A3B2A', '#C9C3BC', '#8E8A86', '#4A4542', '#232020', '#F2AFC2', '#C9A7F4', '#9FD3E6',
-  '#A8D5B5', '#F6D97A', '#E2B43C', '#7A5CC9',
+  '#FFFFFF',
+  '#F7F1E9',
+  '#F3DDB8',
+  '#E9C38F',
+  '#E9A867',
+  '#D9692E',
+  '#B9502A',
+  '#8B5A3C',
+  '#5A3B2A',
+  '#C9C3BC',
+  '#8E8A86',
+  '#4A4542',
+  '#232020',
+  '#F2AFC2',
+  '#C9A7F4',
+  '#9FD3E6',
+  '#A8D5B5',
+  '#F6D97A',
+  '#E2B43C',
+  '#7A5CC9',
 ];
 
 /** Nuancier des yeux. */
-export const EYE_SWATCHES = ['#9BB54A', '#4C9A5E', '#D9A030', '#C27A2C', '#5A3618', '#3A2418', '#4F8FD9', '#8FC7F0', '#7A5CC9', '#1E1416'];
+export const EYE_SWATCHES = [
+  '#9BB54A',
+  '#4C9A5E',
+  '#D9A030',
+  '#C27A2C',
+  '#5A3618',
+  '#3A2418',
+  '#4F8FD9',
+  '#8FC7F0',
+  '#7A5CC9',
+  '#1E1416',
+];
 
 /** Couleurs finales d'un compagnon : celles choisies, sinon celles de son espèce. */
 export function petColors(species: PetSpecies, look: PetLook | null | undefined): PetColors {

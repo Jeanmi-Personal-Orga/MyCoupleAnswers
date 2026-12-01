@@ -5,7 +5,9 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'rea
 
 import { createPetControls, PetScene } from '@/components/pet3d/pet-scene';
 import { Button, Screen } from '@/components/ui';
+import { GoldBadge } from '@/components/gold-badge';
 import { useOutfit } from '@/hooks/use-outfit';
+import { useProgress } from '@/hooks/use-progress';
 import { usePet } from '@/hooks/use-pet';
 import { useAuth } from '@/lib/auth';
 import { savePetLook, speciesInfo } from '@/lib/pet';
@@ -13,7 +15,9 @@ import {
   ACCENT_LABEL,
   EYE_SWATCHES,
   FUR_SWATCHES,
+  LOOK_COLOR_PRICE,
   LOOK_PARTS,
+  paidChanges,
   petColors,
   type LookPart,
   type PetLook,
@@ -27,6 +31,7 @@ export default function PetLookScreen() {
   const { profile } = useAuth();
   const { pet, look: saved, reload } = usePet(profile?.couple_id);
   const outfit = useOutfit(profile?.couple_id);
+  const { progress, reload: reloadGold } = useProgress(profile?.couple_id, profile?.id);
   const controlsRef = useRef(createPetControls());
   const [draft, setDraft] = useState<PetLook | null>(null);
   const [part, setPart] = useState<LookPart>('coat');
@@ -45,6 +50,9 @@ export default function PetLookScreen() {
   const current = petColors(info.id, look);
   const swatches = part === 'eyes' ? EYE_SWATCHES : FUR_SWATCHES;
   const changed = draft !== null && JSON.stringify(draft) !== JSON.stringify(saved);
+  const cost = draft ? paidChanges(saved, draft) * LOOK_COLOR_PRICE : 0;
+  const gold = progress?.gold ?? 0;
+  const tooPoor = cost > gold;
 
   function pick(color: string | null) {
     Haptics.selectionAsync().catch(() => {});
@@ -59,12 +67,13 @@ export default function PetLookScreen() {
     setSaving(true);
     try {
       await savePetLook(draft);
-      await reload();
+      await Promise.all([reload(), reloadGold()]);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       router.back();
     } catch (e) {
       console.warn(e);
-      Alert.alert('Oups', 'Les couleurs n’ont pas pu être enregistrées.');
+      const message = (e as { message?: string })?.message ?? '';
+      Alert.alert('Oups', message.includes('or') ? message.replace(/'/g, '’') : 'Les couleurs n’ont pas pu être enregistrées.');
       setSaving(false);
     }
   }
@@ -125,8 +134,26 @@ export default function PetLookScreen() {
         ))}
       </ScrollView>
 
-      <Text style={styles.hint}>↺ = couleur d’origine · les couleurs sont les mêmes pour vous deux</Text>
-      <Button label="Enregistrer ses couleurs" onPress={save} loading={saving} disabled={!changed} />
+      <View style={styles.footer}>
+        <Text style={styles.hint}>
+          🪙 {LOOK_COLOR_PRICE} par nouvelle couleur · ↺ couleur d’origine gratuite · pour vous deux
+        </Text>
+        <GoldBadge gold={gold} />
+      </View>
+      <Button
+        label={
+          !changed
+            ? 'Choisis une couleur'
+            : tooPoor
+              ? `Il manque 🪙 ${cost - gold}`
+              : cost > 0
+                ? `Teindre · 🪙 ${cost}`
+                : 'Enregistrer (gratuit)'
+        }
+        onPress={save}
+        loading={saving}
+        disabled={!changed || tooPoor}
+      />
     </Screen>
   );
 }
@@ -155,5 +182,6 @@ const useStyles = makeStyles((colors) => ({
   swatchOn: { borderColor: colors.terracotta, transform: [{ scale: 1.1 }] },
   reset: { backgroundColor: colors.card, alignItems: 'center', justifyContent: 'center' },
   resetText: { fontFamily: fonts.extraBold, fontSize: 20, color: colors.ink },
-  hint: { fontFamily: fonts.regular, fontSize: 12, color: colors.inkSoft, textAlign: 'center' },
+  hint: { flex: 1, fontFamily: fonts.regular, fontSize: 12, color: colors.inkSoft },
+  footer: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
 }));
