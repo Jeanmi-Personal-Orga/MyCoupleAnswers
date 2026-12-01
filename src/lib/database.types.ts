@@ -371,14 +371,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "couple_id": string | null,"created_at": string,"display_name": string | null,"expo_push_token": string | null,"id": string,"joined_at": string | null
+                    "couple_id": string | null,"created_at": string,"display_name": string | null,"expo_push_token": string | null,"heart": string,"id": string,"joined_at": string | null,"partner_nickname": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "couple_id"?: string | null,"created_at"?: string,"display_name"?: string | null,"expo_push_token"?: string | null,"id": string,"joined_at"?: string | null
+                    "couple_id"?: string | null,"created_at"?: string,"display_name"?: string | null,"expo_push_token"?: string | null,"heart"?: string,"id": string,"joined_at"?: string | null,"partner_nickname"?: string | null
                   }
                   Update: {
-                    "couple_id"?: string | null,"created_at"?: string,"display_name"?: string | null,"expo_push_token"?: string | null,"id"?: string,"joined_at"?: string | null
+                    "couple_id"?: string | null,"created_at"?: string,"display_name"?: string | null,"expo_push_token"?: string | null,"heart"?: string,"id"?: string,"joined_at"?: string | null,"partner_nickname"?: string | null
                   }
                   Relationships: [
                     {
