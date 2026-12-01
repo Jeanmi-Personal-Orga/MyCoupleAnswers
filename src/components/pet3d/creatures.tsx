@@ -2,13 +2,12 @@ import type { PetSpecies } from '@/lib/pet';
 import { petColors, shade, type PetLook } from '@/lib/pet-look';
 import type { Outfit } from '@/lib/progress';
 
-import { Ball, Capsule, Cone, Cylinder, Quadruped } from './parts';
+import { Ball, Capsule, Cone, Cylinder, Ear, FurTail, Quadruped } from './parts';
 import { wearFor } from './wardrobe';
 
 const NOSE = '#2E211C';
 const PINK = '#E9A3AE';
 
-type V3 = [number, number, number];
 
 type CreatureProps = { outfit?: Outfit; look?: PetLook };
 
@@ -33,37 +32,6 @@ function Mouth({ y = -0.2, z = 0.42, color = '#6B3A3A', width = 0.05 }) {
 /** Le corps commun, habillé avec les articles de la boutique. */
 function Dressed({ outfit, ...props }: Parameters<typeof Quadruped>[0] & CreatureProps) {
   return <Quadruped {...props} wear={wearFor(outfit, props)} />;
-}
-
-/**
- * Queue en chapelet de boules le long d'une courbe (repère de la queue : +z = vers la tête).
- * `at(u)` donne la position pour u ∈ [0, 1] ; le rayon va de `r0` (base) à `r1` (bout).
- */
-function Tail({
-  color,
-  tip,
-  tipFrom = 1,
-  n = 9,
-  r0,
-  r1,
-  at,
-}: {
-  color: string;
-  tip?: string;
-  tipFrom?: number;
-  n?: number;
-  r0: number;
-  r1: number;
-  at: (u: number) => V3;
-}) {
-  return (
-    <>
-      {Array.from({ length: n }, (_, i) => {
-        const u = i / (n - 1);
-        return <Ball key={i} color={tip && u >= tipFrom ? tip : color} position={at(u)} scale={r0 + (r1 - r0) * u} />;
-      })}
-    </>
-  );
 }
 
 /** Moustaches : 3 de chaque côté, en éventail. */
@@ -93,12 +61,13 @@ function Chat({ outfit, look }: CreatureProps) {
   const stripe = c.accent;
   const cream = c.belly;
   const ear = (side: 1 | -1) => (
-    <group rotation={[-0.1, side * 0.25, side * -0.2]}>
-      <Cone color={body} position={[0, 0.12, 0]} scale={[0.2, 0.34, 0.1]} />
-      <Cone color={PINK} position={[0, 0.1, 0.035]} scale={[0.12, 0.24, 0.05]} />
-      {/* touffe claire à l'intérieur */}
-      <Cone color={cream} position={[0, 0.05, 0.05]} scale={[0.06, 0.12, 0.03]} />
-    </group>
+    <Ear
+      shape="pointy"
+      color={body}
+      inner={PINK}
+      size={[0.36, 0.38, 0.12]}
+      rotation={[-0.12, side * 0.3, side * -0.22]}
+    />
   );
   return (
     <Dressed
@@ -147,14 +116,19 @@ function Chat({ outfit, look }: CreatureProps) {
         </>
       }
       tail={
-        <Tail
-          color={c.tail}
-          tip={stripe}
-          tipFrom={0.8}
-          r0={0.06}
-          r1={0.045}
-          n={18}
-          at={(u) => [0, Math.sin(u * 1.4) * 0.42, -0.05 - u * 0.3 + Math.max(0, u - 0.6) * 0.35]}
+        <FurTail
+          id={`chat-${c.tail}-${stripe}`}
+          baseColor={c.tail}
+          points={[
+            [0, 0, 0],
+            [0, 0.12, -0.12],
+            [0, 0.32, -0.2],
+            [0, 0.46, -0.13],
+            [0, 0.52, -0.03],
+          ]}
+          radius={(u) => 0.065 - u * 0.02}
+          colorAt={(u) => (u > 0.82 ? stripe : c.tail)}
+          fur={0.022}
         />
       }
     />
@@ -168,11 +142,14 @@ function Renard({ outfit, look }: CreatureProps) {
   const cream = c.belly;
   const dark = c.accent;
   const ear = (side: 1 | -1) => (
-    <group rotation={[-0.05, side * 0.2, side * -0.16]}>
-      <Cone color={body} position={[0, 0.15, 0]} scale={[0.19, 0.42, 0.1]} />
-      <Cone color={cream} position={[0, 0.12, 0.035]} scale={[0.11, 0.3, 0.05]} />
-      <Cone color={dark} position={[0, 0.31, 0.005]} scale={[0.08, 0.12, 0.09]} />
-    </group>
+    <Ear
+      shape="pointy"
+      color={body}
+      inner={cream}
+      tip={dark}
+      size={[0.4, 0.52, 0.12]}
+      rotation={[-0.08, side * 0.25, side * -0.18]}
+    />
   );
   return (
     <Dressed
@@ -212,14 +189,18 @@ function Renard({ outfit, look }: CreatureProps) {
         </>
       }
       tail={
-        <Tail
-          color={c.tail}
-          tip={cream}
-          tipFrom={0.82}
-          n={16}
-          r0={0.11}
-          r1={0.13}
-          at={(u) => [0, 0.02 - Math.sin(u * 2.2) * 0.12 + u * 0.05, -0.08 - u * 0.48]}
+        <FurTail
+          id={`renard-${c.tail}-${cream}`}
+          baseColor={c.tail}
+          points={[
+            [0, 0, 0],
+            [0, -0.06, -0.25],
+            [0, -0.04, -0.5],
+            [0, 0.05, -0.72],
+          ]}
+          radius={(u) => 0.07 + 0.1 * Math.sin(Math.PI * Math.min(1, u * 1.05))}
+          colorAt={(u) => (u > 0.8 ? cream : c.tail)}
+          fur={0.045}
         />
       }
     />
@@ -232,10 +213,14 @@ function Lapin({ outfit, look }: CreatureProps) {
   const body = c.coat;
   const light = c.belly;
   const ear = (side: 1 | -1) => (
-    <group position={[-side * 0.1, 0.0, -0.04]} rotation={[-0.35, side * 0.2, side * -0.14]}>
-      <Capsule color={body} position={[0, 0.34, 0]} scale={[0.085, 0.3, 0.045]} />
-      <Capsule color={c.accent} position={[0, 0.34, 0.03]} scale={[0.05, 0.25, 0.02]} />
-    </group>
+    <Ear
+      shape="long"
+      color={body}
+      inner={c.accent}
+      size={[0.18, 0.62, 0.08]}
+      position={[-side * 0.1, 0, -0.04]}
+      rotation={[-0.35, side * 0.2, side * -0.14]}
+    />
   );
   return (
     <Dressed
@@ -286,10 +271,14 @@ function PandaRoux({ outfit, look }: CreatureProps) {
   const dark = c.accent;
   const light = c.belly;
   const ear = (side: 1 | -1) => (
-    <group rotation={[0, side * 0.2, side * -0.3]}>
-      <Ball color={light} position={[0, 0.05, 0]} scale={[0.15, 0.15, 0.06]} />
-      <Ball color={body} position={[0, 0.04, 0.025]} scale={[0.1, 0.1, 0.04]} />
-    </group>
+    // grandes oreilles bordées de blanc, roux dedans
+    <Ear
+      shape="round"
+      color={light}
+      inner={body}
+      size={[0.32, 0.32, 0.1]}
+      rotation={[-0.05, side * 0.2, side * -0.35]}
+    />
   );
   return (
     <Dressed
@@ -329,19 +318,20 @@ function PandaRoux({ outfit, look }: CreatureProps) {
         </>
       }
       tail={
-        <>
-          {Array.from({ length: 9 }, (_, i) => {
-            const u = i / 8;
-            return (
-              <Ball
-                key={i}
-                color={Math.floor(i / 2) % 2 === 0 ? c.tail : shade(c.tail, 0.5)}
-                position={[0, -0.02 + Math.sin(u * 2) * 0.06, -0.08 - u * 0.62]}
-                scale={0.12 - u * 0.025}
-              />
-            );
-          })}
-        </>
+        <FurTail
+          id={`panda-${c.tail}`}
+          baseColor={c.tail}
+          points={[
+            [0, 0, 0],
+            [0, -0.05, -0.3],
+            [0, -0.02, -0.6],
+            [0, 0.08, -0.86],
+          ]}
+          radius={(u) => 0.085 + 0.04 * Math.sin(Math.PI * u)}
+          // anneaux clairs et roux en alternance
+          colorAt={(u) => (Math.floor(u * 8) % 2 === 1 ? shade(c.tail, 0.5) : c.tail)}
+          fur={0.04}
+        />
       }
     />
   );
@@ -353,11 +343,13 @@ function Chien({ outfit, look }: CreatureProps) {
   const body = c.coat;
   const cream = c.belly;
   const ear = (side: 1 | -1) => (
-    <Ball
+    // oreilles tombantes le long des joues
+    <Ear
+      shape="drop"
       color={c.accent}
-      position={[side * 0.1, -0.2, 0.02]}
-      scale={[0.1, 0.24, 0.07]}
-      rotation={[0.1, 0, side * 0.25]}
+      size={[0.22, 0.34, 0.09]}
+      position={[side * 0.2, 0.04, 0.02]}
+      rotation={[0.1, side * 0.15, side * 0.32]}
     />
   );
   return (
@@ -386,14 +378,18 @@ function Chien({ outfit, look }: CreatureProps) {
         </>
       }
       tail={
-        <Tail
-          color={c.tail}
-          tip={cream}
-          tipFrom={0.75}
-          n={13}
-          r0={0.06}
-          r1={0.07}
-          at={(u) => [0, Math.sin(u * 1.3) * 0.3, -0.06 - u * 0.25]}
+        <FurTail
+          id={`chien-${c.tail}-${cream}`}
+          baseColor={c.tail}
+          points={[
+            [0, 0, 0],
+            [0, 0.15, -0.1],
+            [0, 0.3, -0.12],
+            [0, 0.4, -0.04],
+          ]}
+          radius={(u) => 0.055 + 0.03 * Math.sin(Math.PI * u)}
+          colorAt={(u) => (u > 0.78 ? cream : c.tail)}
+          fur={0.04}
         />
       }
     />
