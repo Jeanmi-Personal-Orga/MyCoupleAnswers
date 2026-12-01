@@ -11,10 +11,52 @@ import { usePet } from '@/hooks/use-pet';
 import { useProgress } from '@/hooks/use-progress';
 import { useAuth } from '@/lib/auth';
 import { speciesInfo } from '@/lib/pet';
-import { buyItem, friendlyProgressError, SLOTS, toggleItem, type Progress, type Slot } from '@/lib/progress';
+import {
+  buyItem,
+  friendlyProgressError,
+  SLOTS,
+  toggleItem,
+  type Outfit,
+  type Progress,
+  type Slot,
+} from '@/lib/progress';
 import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
 type ShopEntry = Progress['shop'][number];
+
+/** La tenue « essayée » : celle du moment, avec l'article choisi en plus (sans rien acheter). */
+function tryOn(outfit: Outfit, item: ShopEntry | null): Outfit {
+  if (!item) return outfit;
+  switch (item.slot) {
+    case 'tete':
+    case 'cou':
+    case 'yeux':
+      return { ...outfit, [item.slot]: item.id };
+    case 'panier':
+    case 'lieu':
+      return { ...outfit, [item.slot]: item.id };
+    case 'deco':
+      return outfit.deco.includes(item.id) ? outfit : { ...outfit, deco: [...outfit.deco, item.id] };
+    default:
+      return outfit;
+  }
+}
+
+/** Ce que fait le bouton principal pour un article. */
+function actionFor(item: ShopEntry, gold: number): { label: string; kind: 'buy' | 'toggle' | 'none' | 'poor' } {
+  if (!item.owned) {
+    return gold >= item.price
+      ? { label: `Acheter · 🪙 ${item.price}`, kind: 'buy' }
+      : { label: `Il manque 🪙 ${item.price - gold}`, kind: 'poor' };
+  }
+  const single = item.slot === 'panier' || item.slot === 'lieu';
+  if (item.equipped) {
+    if (single) return { label: 'Déjà choisi ✓', kind: 'none' };
+    return { label: item.slot === 'deco' ? 'Ranger' : 'Lui enlever', kind: 'toggle' };
+  }
+  if (single) return { label: 'Choisir', kind: 'toggle' };
+  return { label: item.slot === 'deco' ? 'Poser' : 'Lui mettre', kind: 'toggle' };
+}
 
 export default function ShopScreen() {
   const styles = useStyles();
@@ -24,45 +66,22 @@ export default function ShopScreen() {
   const { pet } = usePet(profile?.couple_id);
   const controlsRef = useRef(createPetControls());
   const [slot, setSlot] = useState<Slot>('tete');
-  const [busy, setBusy] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   const info = speciesInfo(pet?.species);
 
-  async function run(id: string, action: () => Promise<unknown>) {
-    setBusy(id);
+  async function run(action: () => Promise<unknown>, success?: string) {
+    setBusy(true);
     try {
       await action();
-      Haptics.selectionAsync().catch(() => {});
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       await reload();
+      if (success) Alert.alert(success);
     } catch (e) {
       Alert.alert('Oups', friendlyProgressError(e));
     } finally {
-      setBusy(null);
+      setBusy(false);
     }
-  }
-
-  function onPressItem(item: ShopEntry) {
-    if (!progress) return;
-    if (item.owned) {
-      // panier et lieu : on en choisit un autre, on ne l'enlève pas
-      if (item.equipped && (item.slot === 'panier' || item.slot === 'lieu')) return;
-      run(item.id, () => toggleItem(item.id));
-      return;
-    }
-    if (progress.gold < item.price) {
-      Alert.alert(
-        'Pas encore assez d’or',
-        `Il vous manque ${item.price - progress.gold} 🪙. Relevez les défis du jour pour en gagner !`,
-        [
-          { text: 'Plus tard', style: 'cancel' },
-          { text: 'Voir les défis', onPress: () => router.push('/challenges') },
-        ],
-      );
-      return;
-    }
-    Alert.alert(`${item.emoji} ${item.name}`, `L’acheter pour ${item.price} 🪙 ? Il sera à vous deux.`, [
-      { text: 'Annuler', style: 'cancel' },
-      { text: 'Acheter', onPress: () => run(item.id, () => buyItem(item.id)) },
-    ]);
   }
 
   if (!progress || !pet || !info) {
@@ -75,15 +94,30 @@ export default function ShopScreen() {
   }
 
   const items = progress.shop.filter((i) => i.slot === slot);
+  const selected = progress.shop.find((i) => i.id === selectedId) ?? null;
+  const action = selected ? actionFor(selected, progress.gold) : null;
+
+  function onAction() {
+    if (!selected || !action || !progress) return;
+    if (action.kind === 'poor') {
+      router.push('/challenges');
+      return;
+    }
+    if (action.kind === 'buy') {
+      run(() => buyItem(selected.id), `${selected.emoji} ${selected.name} est à vous deux !`);
+      return;
+    }
+    if (action.kind === 'toggle') run(() => toggleItem(selected.id));
+  }
 
   return (
-    <Screen>
+    <Screen style={styles.screen}>
       <View style={styles.header}>
-        <Text style={styles.title}>Boutique</Text>
+        <Text style={styles.headerText}>Votre pot commun</Text>
         <GoldBadge gold={progress.gold} onPress={() => router.push('/challenges')} />
       </View>
 
-      {/* aperçu en direct : il essaie ce que vous achetez */}
+      {/* aperçu en direct : il essaie l'article touché */}
       <View style={styles.preview} pointerEvents="none">
         <PetScene
           species={info.id}
@@ -94,88 +128,135 @@ export default function ShopScreen() {
           needs={{ caca: false, pipi: false }}
           onRelieve={() => {}}
           sleeping={false}
-          outfit={progress.outfit}
+          outfit={tryOn(progress.outfit, selected)}
           controlsRef={controlsRef}
         />
+        {selected && !selected.owned ? (
+          <View style={styles.tryBadge}>
+            <Text style={styles.tryText}>👀 Essayage</Text>
+          </View>
+        ) : null}
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabs}>
-        {SLOTS.map((s) => (
-          <Pressable
-            key={s.id}
-            accessibilityRole="tab"
-            accessibilityState={{ selected: slot === s.id }}
-            onPress={() => setSlot(s.id)}
-            style={[styles.tab, slot === s.id && styles.tabActive]}>
-            <Text style={[styles.tabText, slot === s.id && styles.tabTextActive]}>
-              {s.emoji} {s.label}
-            </Text>
-          </Pressable>
-        ))}
+      {/* catégories : toujours visibles, en grille */}
+      <View style={styles.categories}>
+        {SLOTS.map((s) => {
+          const on = slot === s.id;
+          return (
+            <Pressable
+              key={s.id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on }}
+              onPress={() => {
+                setSlot(s.id);
+                setSelectedId(null);
+              }}
+              style={[styles.category, on && styles.categoryOn]}>
+              <Text style={[styles.categoryText, on && styles.categoryTextOn]}>
+                {s.emoji} {s.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      <ScrollView style={styles.flex} contentContainerStyle={styles.grid} showsVerticalScrollIndicator={false}>
+        {items.map((item) => {
+          const isSelected = item.id === selectedId;
+          return (
+            <Pressable
+              key={item.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${item.name}, ${item.owned ? 'à vous' : `${item.price} pièces`}`}
+              onPress={() => setSelectedId(isSelected ? null : item.id)}
+              style={({ pressed }) => [
+                styles.item,
+                item.equipped && styles.itemEquipped,
+                isSelected && styles.itemSelected,
+                pressed && styles.pressed,
+              ]}>
+              <Text style={styles.itemEmoji}>{item.emoji}</Text>
+              <Text style={styles.itemName} numberOfLines={2}>
+                {item.name}
+              </Text>
+              <Text
+                style={[styles.itemState, !item.owned && progress.gold < item.price && styles.itemStateMuted]}>
+                {item.equipped ? '✓ Porté' : item.owned ? 'À vous' : `🪙 ${item.price}`}
+              </Text>
+            </Pressable>
+          );
+        })}
       </ScrollView>
 
-      <ScrollView contentContainerStyle={styles.grid} showsVerticalScrollIndicator={false}>
-        {items.map((item) => (
-          <Pressable
-            key={item.id}
-            accessibilityRole="button"
-            onPress={() => onPressItem(item)}
-            disabled={busy !== null}
-            style={({ pressed }) => [styles.item, item.equipped && styles.itemOn, pressed && styles.pressed]}>
-            <Text style={styles.itemEmoji}>{item.emoji}</Text>
-            <Text style={styles.itemName} numberOfLines={2}>
-              {item.name}
+      {/* fiche de l'article touché : acheter, mettre, enlever */}
+      {selected && action ? (
+        <View style={styles.sheet}>
+          <Text style={styles.sheetEmoji}>{selected.emoji}</Text>
+          <View style={styles.flex}>
+            <Text style={styles.sheetName}>{selected.name}</Text>
+            <Text style={styles.sheetHint}>
+              {selected.owned ? 'À vous deux' : action.kind === 'poor' ? 'Relevez des défis pour en gagner' : 'Il l’essaie au-dessus 👆'}
             </Text>
-            {busy === item.id ? (
-              <ActivityIndicator color={colors.terracotta} />
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            disabled={busy || action.kind === 'none'}
+            onPress={onAction}
+            style={({ pressed }) => [
+              styles.sheetButton,
+              action.kind === 'poor' && styles.sheetButtonPoor,
+              action.kind === 'none' && styles.sheetButtonNone,
+              pressed && styles.pressed,
+            ]}>
+            {busy ? (
+              <ActivityIndicator color={colors.onAccent} />
             ) : (
-              <Text style={[styles.itemState, !item.owned && progress.gold < item.price && styles.tooExpensive]}>
-                {item.equipped
-                  ? item.slot === 'panier' || item.slot === 'lieu'
-                    ? 'Choisi ✓'
-                    : 'Porté ✓'
-                  : item.owned
-                    ? item.slot === 'deco'
-                      ? 'Poser'
-                      : item.slot === 'panier' || item.slot === 'lieu'
-                        ? 'Choisir'
-                        : 'Mettre'
-                    : `🪙 ${item.price}`}
+              <Text style={[styles.sheetButtonText, action.kind === 'none' && styles.sheetButtonTextNone]}>
+                {action.label}
               </Text>
             )}
           </Pressable>
-        ))}
-      </ScrollView>
-      <Text style={styles.small}>
-        {slot === 'deco'
-          ? 'Les décorations se cumulent. Touchez-en une posée pour la ranger.'
-          : slot === 'panier' || slot === 'lieu'
-            ? 'Un seul à la fois : touchez-en un autre pour changer.'
-            : 'Touchez un article porté pour le lui enlever.'}
-      </Text>
+        </View>
+      ) : (
+        <Text style={styles.small}>Touche un article pour le lui faire essayer ✨</Text>
+      )}
     </Screen>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
   centered: { justifyContent: 'center' },
+  screen: { gap: spacing.sm, paddingTop: spacing.sm },
+  flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  title: { fontFamily: fonts.extraBold, fontSize: 28, color: colors.ink },
-  preview: { height: 230, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.creamDark },
-  tabs: { gap: spacing.sm, paddingVertical: 2 },
-  tab: {
-    paddingHorizontal: spacing.md,
+  headerText: { fontFamily: fonts.bold, fontSize: 15, color: colors.inkSoft },
+  preview: { height: 210, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.creamDark },
+  tryBadge: {
+    position: 'absolute',
+    top: spacing.sm,
+    left: spacing.sm,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 4,
+    borderRadius: radius.pill,
+    backgroundColor: colors.card,
+  },
+  tryText: { fontFamily: fonts.bold, fontSize: 13, color: colors.ink },
+  categories: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  category: {
+    width: '32.5%',
+    flexGrow: 1,
+    alignItems: 'center',
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
     backgroundColor: colors.card,
   },
-  tabActive: { backgroundColor: colors.terracotta },
-  tabText: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
-  tabTextActive: { color: colors.onAccent },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingBottom: spacing.md },
+  categoryOn: { backgroundColor: colors.terracotta },
+  categoryText: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
+  categoryTextOn: { color: colors.onAccent },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingBottom: spacing.sm },
   item: {
     width: '31.5%',
-    minHeight: 120,
+    minHeight: 112,
     padding: spacing.sm,
     gap: 4,
     borderRadius: radius.md,
@@ -185,11 +266,37 @@ const useStyles = makeStyles((colors) => ({
     borderWidth: 2,
     borderColor: colors.card,
   },
-  itemOn: { borderColor: colors.sage, backgroundColor: colors.sageLight },
-  itemEmoji: { fontSize: 32 },
+  itemEquipped: { backgroundColor: colors.sageLight, borderColor: colors.sageLight },
+  itemSelected: { borderColor: colors.terracotta },
+  itemEmoji: { fontSize: 30 },
   itemName: { fontFamily: fonts.bold, fontSize: 13, color: colors.ink, textAlign: 'center' },
-  itemState: { fontFamily: fonts.extraBold, fontSize: 14, color: colors.terracotta },
-  tooExpensive: { color: colors.inkSoft },
+  itemState: { fontFamily: fonts.extraBold, fontSize: 13, color: colors.terracotta },
+  itemStateMuted: { color: colors.inkSoft },
   pressed: { opacity: 0.7 },
+  sheet: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    padding: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.card,
+    borderWidth: 2,
+    borderColor: colors.terracotta,
+  },
+  sheetEmoji: { fontSize: 34 },
+  sheetName: { fontFamily: fonts.extraBold, fontSize: 16, color: colors.ink },
+  sheetHint: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkSoft },
+  sheetButton: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    minHeight: 44,
+    justifyContent: 'center',
+    borderRadius: radius.pill,
+    backgroundColor: colors.terracotta,
+  },
+  sheetButtonPoor: { backgroundColor: colors.sage },
+  sheetButtonNone: { backgroundColor: colors.creamDark },
+  sheetButtonText: { fontFamily: fonts.extraBold, fontSize: 15, color: colors.onAccent },
+  sheetButtonTextNone: { color: colors.inkSoft },
   small: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkSoft, textAlign: 'center' },
 }));
