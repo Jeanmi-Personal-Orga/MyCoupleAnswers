@@ -162,7 +162,7 @@ export default function PetInfoScreen() {
         <Card>
           <Text style={styles.section}>Défis, or et boutique</Text>
           {[
-            ['🎯', 'Défis du jour', 'Chacun a ses 3 défis (les mêmes pour vous deux) : réussissez-les tous les deux pour gagner deux fois plus.'],
+            ['🎯', 'Défis du jour', 'Chacun a ses 3 défis (les mêmes pour vous deux). Les 3 réussis = journée parfaite 🌟 : +50 🪙 de bonus.'],
             ['🏅', 'Succès', 'Chacun les siens : des étapes à vie (100 mots, 30 questions à deux…), chacune avec sa récompense.'],
             ['🪙', 'L’or', 'Un pot commun : toutes vos récompenses y vont. Touchez « +🪙 » pour récupérer la vôtre.'],
             ['🛍️', 'Boutique', 'Chapeaux, colliers, lunettes, paniers, lieux et déco : ce que vous achetez est à vous deux.'],

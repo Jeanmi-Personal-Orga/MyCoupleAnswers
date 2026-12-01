@@ -8,7 +8,7 @@ import { Card, Screen } from '@/components/ui';
 import { usePartner } from '@/hooks/use-partner';
 import { useProgress } from '@/hooks/use-progress';
 import { useAuth } from '@/lib/auth';
-import { claimAchievement, claimChallenge, friendlyProgressError } from '@/lib/progress';
+import { claimAchievement, claimChallenge, friendlyProgressError, PERFECT_DAY_BONUS } from '@/lib/progress';
 import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
 /** Barre de progression arrondie. */
@@ -30,12 +30,13 @@ export default function ChallengesScreen() {
   const { partnerName } = usePartner(profile?.couple_id, profile?.id);
   const [busy, setBusy] = useState<string | null>(null);
 
-  async function claim(key: string, run: () => Promise<number>) {
+  async function claim(key: string, run: () => Promise<number>, celebrate?: string) {
     setBusy(key);
     try {
       await run();
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       await reload();
+      if (celebrate) Alert.alert(celebrate);
     } catch (e) {
       Alert.alert('Oups', friendlyProgressError(e));
       reload();
@@ -91,7 +92,16 @@ export default function ChallengesScreen() {
                   <ClaimButton
                     label={`+${c.reward} 🪙`}
                     loading={busy === `c${c.id}`}
-                    onPress={() => claim(`c${c.id}`, () => claimChallenge(c.id))}
+                    onPress={() =>
+                      claim(
+                        `c${c.id}`,
+                        () => claimChallenge(c.id),
+                        // dernier des 3 : bonus de la journée parfaite
+                        progress.challenges.every((o) => o.id === c.id || o.claimed_at)
+                          ? `🌟 Journée parfaite ! +${c.reward} 🪙 et +${PERFECT_DAY_BONUS} 🪙 de bonus`
+                          : undefined,
+                      )
+                    }
                   />
                 ) : null}
               </View>
@@ -118,8 +128,8 @@ export default function ChallengesScreen() {
           </Card>
         ) : null}
         <Text style={styles.small}>
-          Chacun ses défis, les mêmes pour vous deux. Réussis tes 3 pour une « journée parfaite » 🌟 · nouveaux défis à
-          minuit.
+          Chacun ses défis, les mêmes pour vous deux. Réussis tes 3 pour une « journée parfaite » 🌟 : +
+          {PERFECT_DAY_BONUS} 🪙 de bonus · nouveaux défis à minuit.
         </Text>
 
         <Text style={[styles.title, styles.section]}>Tes succès</Text>

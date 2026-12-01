@@ -21,6 +21,9 @@ export type Outfit = {
   deco: string[];
 };
 
+/** Bonus quand on récupère ses 3 défis du jour (aligné avec claim_challenge() en SQL). */
+export const PERFECT_DAY_BONUS = 50;
+
 export const DEFAULT_OUTFIT: Outfit = { tete: null, cou: null, yeux: null, panier: 'coussin', lieu: 'salon', deco: [] };
 
 export const SLOTS: { id: Slot; label: string; emoji: string }[] = [
