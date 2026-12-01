@@ -24,18 +24,23 @@ const SIGNED_URL_TTL_SECONDS = 60 * 60;
 /** Côté le plus long d'une photo envoyée : assez net sur iPhone, léger à envoyer. */
 const PHOTO_MAX_SIDE = 1600;
 
-/** Envoie un mot / une citation à sa moitié. Lève une erreur si l'envoi échoue. */
-export async function sendNote(params: { coupleId: string; authorId: string; text: string }) {
+/** Envoie un mot / un message à sa moitié et renvoie l'envoi créé. Lève une erreur si l'envoi échoue. */
+export async function sendNote(params: { coupleId: string; authorId: string; text: string }): Promise<Item> {
   const text = params.text.trim();
   if (!text) throw new Error('Le mot est vide.');
 
-  const { error } = await supabase.from('items').insert({
-    couple_id: params.coupleId,
-    author_id: params.authorId,
-    type: 'note',
-    text: text.slice(0, NOTE_MAX_LENGTH),
-  });
+  const { data, error } = await supabase
+    .from('items')
+    .insert({
+      couple_id: params.coupleId,
+      author_id: params.authorId,
+      type: 'note',
+      text: text.slice(0, NOTE_MAX_LENGTH),
+    })
+    .select()
+    .single();
   if (error) throw error;
+  return data;
 }
 
 /**
@@ -105,8 +110,34 @@ export async function fetchLastPartnerItem(coupleId: string, myId: string): Prom
   return data;
 }
 
-/** URL temporaire (1 h) pour afficher une photo du bucket privé "items". */
+/**
+ * Historique du couple, du plus récent au plus ancien, par pages.
+ * `before` = date du plus ancien déjà affiché ; `type` = seulement les photos, les mots ou les musiques.
+ */
+export async function fetchItems(
+  coupleId: string,
+  options: { before?: string; type?: Item['type']; limit?: number } = {},
+): Promise<Item[]> {
+  let query = supabase
+    .from('items')
+    .select('*')
+    .eq('couple_id', coupleId)
+    .order('created_at', { ascending: false })
+    .limit(options.limit ?? 40);
+  if (options.before) query = query.lt('created_at', options.before);
+  if (options.type) query = query.eq('type', options.type);
+  const { data, error } = await query;
+  if (error) throw error;
+  return data ?? [];
+}
+
+// URLs signées déjà obtenues (une photo revient souvent à l'écran : on évite de redemander).
+const signedUrls = new Map<string, { url: string; expiresAt: number }>();
+
+/** URL temporaire (1 h) pour afficher une photo du bucket privé "items" (mise en cache). */
 export async function getImageUrl(imagePath: string): Promise<string | null> {
+  const cached = signedUrls.get(imagePath);
+  if (cached && cached.expiresAt > Date.now() + 60_000) return cached.url;
   const { data, error } = await supabase.storage
     .from('items')
     .createSignedUrl(imagePath, SIGNED_URL_TTL_SECONDS);
@@ -114,6 +145,7 @@ export async function getImageUrl(imagePath: string): Promise<string | null> {
     console.warn('URL signée impossible', error.message);
     return null;
   }
+  signedUrls.set(imagePath, { url: data.signedUrl, expiresAt: Date.now() + SIGNED_URL_TTL_SECONDS * 1000 });
   return data.signedUrl;
 }
 
