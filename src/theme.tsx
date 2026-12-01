@@ -23,6 +23,10 @@ export type Colors = {
   inkSoft: string;
   danger: string;
   gold: string;
+  /** Jauges : mauvais → moyen → bon. */
+  bad: string;
+  warn: string;
+  good: string;
 };
 
 export const lightColors: Colors = {
@@ -38,6 +42,9 @@ export const lightColors: Colors = {
   inkSoft: '#8A7A70',
   danger: '#B4483C',
   gold: '#E2B43C',
+  bad: '#D9534F',
+  warn: '#E8A33D',
+  good: '#5FAF6A',
 };
 
 /** Sombre chaleureux : brun profond plutôt que noir, mêmes accents un peu plus lumineux. */
@@ -54,6 +61,9 @@ export const darkColors: Colors = {
   inkSoft: '#B5A598',
   danger: '#E07A6E',
   gold: '#E2B43C',
+  bad: '#E5675F',
+  warn: '#F0B04F',
+  good: '#74C27E',
 };
 
 export const fonts = {

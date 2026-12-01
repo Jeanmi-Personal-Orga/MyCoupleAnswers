@@ -28,6 +28,28 @@ export default function PetInfoScreen() {
     <Screen>
       <ScrollView contentContainerStyle={styles.scroll}>
         <Card>
+          <Text style={styles.section}>Ses jauges</Text>
+          <Text style={styles.hint}>
+            Chaque jauge va de 0 à 100 : rouge = ça ne va pas, orange = moyen, vert = tout va bien.
+          </Text>
+          {[
+            ['❤️', 'Humeur', 'Monte avec vos envois et vos réponses, baisse doucement avec le temps.'],
+            ['⚡', 'Énergie', 'Baisse quand vous jouez avec lui, remonte pendant ses siestes.'],
+            ['🤗', 'Câlins', 'Pleine juste après une caresse, vide au bout de 6 h sans câlin.'],
+            ['🧹', 'Propreté', 'Chaque caca ou pipi oublié la fait baisser : nettoyez-les.'],
+            ['🍪', 'Rondeur', 'À l’envers : verte quand il est mince, rouge s’il a trop mangé de friandises.'],
+          ].map(([emoji, label, text]) => (
+            <View key={label} style={styles.tier}>
+              <Text style={styles.tierEmoji}>{emoji}</Text>
+              <View style={styles.tierText}>
+                <Text style={styles.tierLabel}>{label}</Text>
+                <Text style={styles.hint}>{text}</Text>
+              </View>
+            </View>
+          ))}
+        </Card>
+
+        <Card>
           <Text style={styles.section}>Son humeur</Text>
           <Text style={styles.hint}>
             Elle va de 0 à 100 et baisse d’environ 1,5 point par heure. Seuls vos vrais échanges la font

@@ -307,3 +307,74 @@ export async function petWake() {
   const { error } = await supabase.rpc('pet_wake');
   if (error) throw error;
 }
+
+// ---------------------------------------------------------------------------
+// Jauges chiffrées (fiche du compagnon) : 0–100, et à quel point c'est « bien » (0 = rouge, 1 = vert).
+// ---------------------------------------------------------------------------
+
+export type PetStat = {
+  id: 'humeur' | 'energie' | 'calins' | 'proprete' | 'rondeur';
+  emoji: string;
+  label: string;
+  /** Valeur affichée, 0–100. */
+  value: number;
+  /** 0 = ça ne va pas (rouge) … 1 = parfait (vert). */
+  good: number;
+  /** Petit mot sous la barre. */
+  note: string;
+};
+
+const clamp100 = (v: number) => Math.round(Math.max(0, Math.min(100, v)));
+
+export function petStats(pet: PetStatus, messes: Mess[], now = new Date()): PetStat[] {
+  const mood = pet.state === 'malade' ? 0 : clamp100(pet.gauge);
+  const napping = isNapping(pet, now);
+  const energy = clamp100(100 - pet.tiredness);
+  const sinceCuddle = pet.last_cuddle_at ? now.getTime() - new Date(pet.last_cuddle_at).getTime() : Infinity;
+  const cuddles = clamp100(100 * (1 - sinceCuddle / CUDDLE_AFTER_MS));
+  const clean = clamp100(100 - messes.length * 34);
+  const chubby = clamp100(pet.chubby);
+  return [
+    {
+      id: 'humeur',
+      emoji: '❤️',
+      label: 'Humeur',
+      value: mood,
+      good: mood / 100,
+      note: mood >= 70 ? 'Il est comblé' : mood >= 40 ? 'Envoyez-vous des petits mots' : 'Il a besoin de vous deux',
+    },
+    {
+      id: 'energie',
+      emoji: '⚡',
+      label: 'Énergie',
+      value: energy,
+      good: energy / 100,
+      note: napping ? 'Il recharge ses batteries 💤' : energy >= 40 ? 'Prêt à jouer' : 'Il a besoin d’une sieste',
+    },
+    {
+      id: 'calins',
+      emoji: '🤗',
+      label: 'Câlins',
+      value: cuddles,
+      good: cuddles / 100,
+      note: cuddles >= 50 ? 'Il se sent aimé' : cuddles > 0 ? 'Un petit câlin bientôt ?' : 'Il réclame des caresses',
+    },
+    {
+      id: 'proprete',
+      emoji: '🧹',
+      label: 'Propreté',
+      value: clean,
+      good: clean / 100,
+      note: messes.length === 0 ? 'Tout est propre' : `${messes.length} accident${messes.length > 1 ? 's' : ''} à nettoyer`,
+    },
+    {
+      id: 'rondeur',
+      emoji: '🍪',
+      label: 'Rondeur',
+      value: chubby,
+      // la rondeur, c'est l'inverse : vert quand il est mince, rouge quand il a trop mangé
+      good: 1 - chubby / 100,
+      note: chubby < 30 ? 'Silhouette parfaite' : chubby < 70 ? 'Un peu gourmand' : 'Stop les friandises !',
+    },
+  ];
+}

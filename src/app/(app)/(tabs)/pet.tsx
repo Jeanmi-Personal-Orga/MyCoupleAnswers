@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
 import { MoodHearts, PetCard } from '@/components/pet-card';
+import { StatBars } from '@/components/stat-bars';
 import { PetPlayground } from '@/components/pet3d/pet-playground';
 import { Card, Screen } from '@/components/ui';
 import { useOutfit } from '@/hooks/use-outfit';
@@ -18,6 +19,7 @@ import {
   isNapping,
   moodText,
   moodTier,
+  petStats,
   petCuddled,
   petNap,
   petPlay,
@@ -219,6 +221,16 @@ export default function PetScreen() {
             <Text style={styles.shortcutText}>🛍️ Boutique</Text>
           </Pressable>
         </View>
+
+        <Card>
+          <View style={styles.row}>
+            <Text style={styles.label}>Ses jauges</Text>
+            <Pressable accessibilityRole="button" onPress={() => router.push('/pet-info')} hitSlop={8}>
+              <Text style={styles.value}>ⓘ</Text>
+            </Pressable>
+          </View>
+          <StatBars stats={petStats(pet, messes, new Date())} />
+        </Card>
 
         <Card>
           <View style={styles.row}>
