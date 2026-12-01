@@ -1,5 +1,5 @@
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, Tabs } from 'expo-router';
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -112,10 +112,16 @@ export default function ShopScreen() {
 
   return (
     <Screen style={styles.screen}>
-      <View style={styles.header}>
-        <Text style={styles.headerText}>Votre pot commun</Text>
-        <GoldBadge gold={progress.gold} onPress={() => router.push('/challenges')} />
-      </View>
+      {/* l'or est dans l'en-tête (à droite) : plus de place pour la boutique */}
+      <Tabs.Screen
+        options={{
+          headerRight: () => (
+            <View style={styles.headerGold}>
+              <GoldBadge gold={progress.gold} onPress={() => router.push('/challenges')} />
+            </View>
+          ),
+        }}
+      />
 
       {/* aperçu en direct : il essaie l'article touché */}
       <View style={styles.preview} pointerEvents="none">
@@ -228,8 +234,7 @@ const useStyles = makeStyles((colors) => ({
   centered: { justifyContent: 'center' },
   screen: { gap: spacing.sm, paddingTop: spacing.sm },
   flex: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  headerText: { fontFamily: fonts.bold, fontSize: 15, color: colors.inkSoft },
+  headerGold: { marginRight: spacing.md },
   preview: { height: 210, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.creamDark },
   tryBadge: {
     position: 'absolute',
@@ -277,26 +282,27 @@ const useStyles = makeStyles((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    padding: spacing.md,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: spacing.md,
     borderRadius: radius.lg,
     backgroundColor: colors.card,
     borderWidth: 2,
     borderColor: colors.terracotta,
   },
-  sheetEmoji: { fontSize: 34 },
-  sheetName: { fontFamily: fonts.extraBold, fontSize: 16, color: colors.ink },
-  sheetHint: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkSoft },
+  sheetEmoji: { fontSize: 26 },
+  sheetName: { fontFamily: fonts.extraBold, fontSize: 15, color: colors.ink },
+  sheetHint: { fontFamily: fonts.regular, fontSize: 12, color: colors.inkSoft },
   sheetButton: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    minHeight: 44,
+    paddingHorizontal: spacing.sm + 4,
+    paddingVertical: 6,
+    minHeight: 34,
     justifyContent: 'center',
     borderRadius: radius.pill,
     backgroundColor: colors.terracotta,
   },
   sheetButtonPoor: { backgroundColor: colors.sage },
   sheetButtonNone: { backgroundColor: colors.creamDark },
-  sheetButtonText: { fontFamily: fonts.extraBold, fontSize: 15, color: colors.onAccent },
+  sheetButtonText: { fontFamily: fonts.extraBold, fontSize: 13, color: colors.onAccent },
   sheetButtonTextNone: { color: colors.inkSoft },
   small: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkSoft, textAlign: 'center' },
 }));
