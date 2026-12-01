@@ -1,8 +1,8 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { Card, Screen } from '@/components/ui';
 import { CHUBBY_TIERS, EMOTIONS, FEED_RULES, MOOD_TIERS, TREAT_RULES } from '@/lib/pet';
-import { colors, fonts, spacing } from '@/theme';
+import { fonts, makeStyles, spacing } from '@/theme';
 
 const PLAY = [
   { emoji: '🫳', label: 'Caresse', text: 'Glisse le doigt sur lui : il se penche vers ta main, se trémousse, fond de plaisir, lève la patte ou ronronne. Après une longue caresse, il fait parfois une pirouette.' },
@@ -20,6 +20,7 @@ function range(i: number, mins: number[], max = 100) {
 }
 
 export default function PetInfoScreen() {
+  const styles = useStyles();
   const moodMins = MOOD_TIERS.filter((t) => t.id !== 'malade').map((t) => Math.ceil(t.min));
   const chubbyMins = CHUBBY_TIERS.map((t) => t.min);
 
@@ -171,7 +172,7 @@ export default function PetInfoScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   scroll: { gap: spacing.md, paddingBottom: spacing.lg },
   section: { fontFamily: fonts.extraBold, fontSize: 18, color: colors.ink },
   hint: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
@@ -183,4 +184,4 @@ const styles = StyleSheet.create({
   rule: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   ruleText: { fontFamily: fonts.regular, fontSize: 15, color: colors.ink, flex: 1 },
   points: { fontFamily: fonts.bold, fontSize: 15, color: colors.sage },
-});
+}));

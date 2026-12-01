@@ -1,9 +1,10 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { GoldBadge } from '@/components/gold-badge';
+import { PetCard } from '@/components/pet-card';
 import { createPetControls, PetScene } from '@/components/pet3d/pet-scene';
 import { Screen } from '@/components/ui';
 import { usePet } from '@/hooks/use-pet';
@@ -11,11 +12,13 @@ import { useProgress } from '@/hooks/use-progress';
 import { useAuth } from '@/lib/auth';
 import { speciesInfo } from '@/lib/pet';
 import { buyItem, friendlyProgressError, SLOTS, toggleItem, type Progress, type Slot } from '@/lib/progress';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
 type ShopEntry = Progress['shop'][number];
 
 export default function ShopScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { profile } = useAuth();
   const { progress, reload } = useProgress(profile?.couple_id, profile?.id);
   const { pet } = usePet(profile?.couple_id);
@@ -65,7 +68,8 @@ export default function ShopScreen() {
   if (!progress || !pet || !info) {
     return (
       <Screen style={styles.centered}>
-        <ActivityIndicator color={colors.terracotta} />
+        {/* la boutique habille votre compagnon : il faut d'abord l'avoir choisi */}
+        {pet && !info ? <PetCard pet={pet} /> : <ActivityIndicator color={colors.terracotta} />}
       </Screen>
     );
   }
@@ -153,7 +157,7 @@ export default function ShopScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   centered: { justifyContent: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   title: { fontFamily: fonts.extraBold, fontSize: 28, color: colors.ink },
@@ -163,11 +167,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
   },
   tabActive: { backgroundColor: colors.terracotta },
   tabText: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
-  tabTextActive: { color: colors.white },
+  tabTextActive: { color: colors.onAccent },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingBottom: spacing.md },
   item: {
     width: '31.5%',
@@ -175,11 +179,11 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
     gap: 4,
     borderRadius: radius.md,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: colors.white,
+    borderColor: colors.card,
   },
   itemOn: { borderColor: colors.sage, backgroundColor: colors.sageLight },
   itemEmoji: { fontSize: 32 },
@@ -188,4 +192,4 @@ const styles = StyleSheet.create({
   tooExpensive: { color: colors.inkSoft },
   pressed: { opacity: 0.7 },
   small: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkSoft, textAlign: 'center' },
-});
+}));

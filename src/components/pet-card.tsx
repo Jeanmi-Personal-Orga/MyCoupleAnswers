@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { currentEmotion, moodText, moodTier, speciesInfo, type Mess, type PetStatus } from '@/lib/pet';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, makeStyles, radius, spacing } from '@/theme';
 
 export function PetCard({ pet, messes = [] }: { pet: PetStatus; messes?: Mess[] }) {
+  const styles = useStyles();
   const info = speciesInfo(pet.species);
 
   if (!info) {
@@ -49,6 +50,7 @@ export function PetCard({ pet, messes = [] }: { pet: PetStatus; messes?: Mess[] 
 }
 
 export function PetAvatar({ emoji, sick, size }: { emoji: string; sick: boolean; size: number }) {
+  const styles = useStyles();
   return (
     <View>
       <Text style={{ fontSize: size, opacity: sick ? 0.6 : 1 }}>{emoji}</Text>
@@ -59,6 +61,7 @@ export function PetAvatar({ emoji, sick, size }: { emoji: string; sick: boolean;
 
 /** Humeur en 5 cœurs (un cœur par tranche de 20 points) + l'emoji du palier. */
 export function MoodHearts({ pet, size = 18 }: { pet: Pick<PetStatus, 'gauge' | 'state'>; size?: number }) {
+  const styles = useStyles();
   const tier = moodTier(pet);
   const full = pet.state === 'malade' ? 0 : Math.ceil(Math.max(0, Math.min(100, pet.gauge)) / 20);
   return (
@@ -77,9 +80,9 @@ export function MoodHearts({ pet, size = 18 }: { pet: Pick<PetStatus, 'gauge' | 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderRadius: radius.lg,
     padding: spacing.lg,
     gap: spacing.sm,
@@ -98,4 +101,4 @@ const styles = StyleSheet.create({
   streak: { fontFamily: fonts.bold, fontSize: 15, color: colors.terracotta },
   sickBadge: { position: 'absolute', right: -6, bottom: -4 },
   hearts: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-});
+}));

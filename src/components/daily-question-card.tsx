@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, Text } from 'react-native';
 
 import type { DailyQuestion } from '@/lib/questions';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, makeStyles, radius, spacing } from '@/theme';
 
 export function DailyQuestionCard(props: { question: DailyQuestion; partnerName: string }) {
+  const styles = useStyles();
   const { question, partnerName } = props;
 
   let status: string;
@@ -27,7 +28,7 @@ export function DailyQuestionCard(props: { question: DailyQuestion; partnerName:
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: {
     backgroundColor: colors.sageLight,
     borderRadius: radius.lg,
@@ -38,4 +39,4 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.bold, fontSize: 14, color: colors.sage },
   question: { fontFamily: fonts.extraBold, fontSize: 20, lineHeight: 27, color: colors.ink },
   status: { fontFamily: fonts.bold, fontSize: 15, color: colors.terracotta },
-});
+}));

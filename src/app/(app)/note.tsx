@@ -1,13 +1,15 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, StyleSheet, Text, TextInput } from 'react-native';
+import { Alert, KeyboardAvoidingView, Text, TextInput } from 'react-native';
 
 import { Button, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { NOTE_MAX_LENGTH, sendNote } from '@/lib/items';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
 export default function NoteScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { profile } = useAuth();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -47,7 +49,7 @@ export default function NoteScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   flex: { flex: 1 },
   input: {
     flex: 1,
@@ -55,10 +57,10 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 28,
     color: colors.ink,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderRadius: radius.lg,
     padding: spacing.lg,
     textAlignVertical: 'top',
   },
   counter: { fontFamily: fonts.regular, color: colors.inkSoft, textAlign: 'right' },
-});
+}));

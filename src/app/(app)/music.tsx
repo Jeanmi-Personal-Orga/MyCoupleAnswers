@@ -7,7 +7,6 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Pressable,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -18,11 +17,13 @@ import { usePreviewPlayer } from '@/hooks/use-preview-player';
 import { useAuth } from '@/lib/auth';
 import { sendMusic, type MusicInfo } from '@/lib/items';
 import { searchSongs } from '@/lib/music';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
 const SEARCH_DELAY_MS = 400;
 
 export default function MusicScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { profile } = useAuth();
   const player = usePreviewPlayer();
   const [term, setTerm] = useState('');
@@ -134,6 +135,7 @@ function TrackRow(props: {
   onPress: () => void;
   onTogglePreview?: () => void;
 }) {
+  const styles = useStyles();
   const { music } = props;
   return (
     <Pressable
@@ -168,13 +170,13 @@ function TrackRow(props: {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   flex: { flex: 1 },
   search: {
     fontFamily: fonts.regular,
     fontSize: 18,
     color: colors.ink,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
@@ -188,7 +190,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     padding: spacing.sm,
     borderRadius: radius.md,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderWidth: 2,
     borderColor: 'transparent',
   },
@@ -207,4 +209,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   playIcon: { fontSize: 18 },
-});
+}));

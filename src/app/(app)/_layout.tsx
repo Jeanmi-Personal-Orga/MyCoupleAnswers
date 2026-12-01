@@ -4,9 +4,10 @@ import { useEffect } from 'react';
 
 import { useAuth } from '@/lib/auth';
 import { registerForPushNotifications, urlFromNotification } from '@/lib/notifications';
-import { colors, fonts } from '@/theme';
+import { fonts, useColors } from '@/theme';
 
 export default function AppLayout() {
+  const colors = useColors();
   const { profile } = useAuth();
   const userId = profile?.id;
   const lastResponse = Notifications.useLastNotificationResponse();
@@ -32,23 +33,13 @@ export default function AppLayout() {
         headerTintColor: colors.terracotta,
         headerShadowVisible: false,
       }}>
-      <Stack.Screen name="index" />
-      <Stack.Screen name="send" options={{ headerShown: true, title: 'Envoyer', headerBackTitle: 'Accueil' }} />
-      <Stack.Screen
-        name="pet"
-        // Pas de balayage « retour » : on joue avec le doigt dans la scène ; on sort par « Accueil ».
-        options={{ headerShown: true, title: 'Votre compagnon', headerBackTitle: 'Accueil', gestureEnabled: false }}
-      />
-      <Stack.Screen name="chat" options={{ headerShown: true, title: 'Conversation', headerBackTitle: 'Accueil' }} />
+      <Stack.Screen name="(tabs)" />
+      <Stack.Screen name="settings" options={{ headerShown: true, title: 'Réglages', presentation: 'modal' }} />
+      <Stack.Screen name="send" options={{ headerShown: true, title: 'Envoyer', headerBackTitle: 'Retour' }} />
       <Stack.Screen
         name="photo-view"
         options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }}
       />
-      <Stack.Screen
-        name="challenges"
-        options={{ headerShown: true, title: 'Défis & succès', headerBackTitle: 'Retour' }}
-      />
-      <Stack.Screen name="shop" options={{ headerShown: true, title: 'Boutique', headerBackTitle: 'Retour' }} />
       <Stack.Screen
         name="pet-info"
         options={{ headerShown: true, title: 'Comment ça marche', presentation: 'modal' }}

@@ -1,11 +1,12 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { rewardsReady, type Progress } from '@/lib/progress';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, makeStyles, radius, spacing } from '@/theme';
 
 /** Accueil : défis du jour, or du couple, accès à la boutique. */
 export function ChallengesCard({ progress }: { progress: Progress }) {
+  const styles = useStyles();
   const done = progress.challenges.filter((c) => c.completed_at).length;
   const ready = rewardsReady(progress);
   const next = progress.challenges.find((c) => !c.completed_at);
@@ -40,16 +41,16 @@ export function ChallengesCard({ progress }: { progress: Progress }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   card: { flexDirection: 'row', gap: spacing.sm },
-  main: { flex: 1, backgroundColor: colors.white, borderRadius: radius.lg, padding: spacing.md, gap: 4 },
+  main: { flex: 1, backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.md, gap: 4 },
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   title: { fontFamily: fonts.extraBold, fontSize: 17, color: colors.ink },
   count: { fontFamily: fonts.extraBold, fontSize: 17, color: colors.terracotta },
   sub: { fontFamily: fonts.regular, fontSize: 14, color: colors.inkSoft },
   shop: {
     width: 84,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderRadius: radius.lg,
     alignItems: 'center',
     justifyContent: 'center',
@@ -60,4 +61,4 @@ const styles = StyleSheet.create({
   shopEmoji: { fontSize: 26 },
   gold: { fontFamily: fonts.extraBold, fontSize: 14, color: colors.ink },
   pressed: { opacity: 0.7 },
-});
+}));

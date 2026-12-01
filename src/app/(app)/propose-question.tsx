@@ -1,13 +1,15 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, StyleSheet, TextInput } from 'react-native';
+import { Alert, KeyboardAvoidingView, TextInput } from 'react-native';
 
 import { Body, Button, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { proposeQuestion, QUESTION_MAX_LENGTH } from '@/lib/questions';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
 export default function ProposeQuestionScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { profile } = useAuth();
   const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
@@ -46,7 +48,7 @@ export default function ProposeQuestionScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   flex: { flex: 1 },
   input: {
     flex: 1,
@@ -54,9 +56,9 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 28,
     color: colors.ink,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderRadius: radius.lg,
     padding: spacing.lg,
     textAlignVertical: 'top',
   },
-});
+}));

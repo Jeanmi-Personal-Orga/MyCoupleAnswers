@@ -23,13 +23,14 @@ pour le widget et les modules natifs absents d'Expo Go. `expo-widgets` n'existe 
 src/app/            routes expo-router (_layout.tsx = aiguillage par Stack.Protected)
   sign-in.tsx       connexion Apple
   couple.tsx        créer un couple (affiche le code) / rejoindre avec un code
-  (app)/            écrans réservés aux membres d'un couple (index = accueil, chat = conversation et historique)
+  (app)/            écrans réservés aux membres d'un couple (pile : réglages, question, photo, musique…)
+    (tabs)/         onglets du bas : index (accueil), chat (conversation), pet, challenges, shop
 src/components/     composants UI partagés (ui.tsx, item-card, pet-card…)
   pet3d/            compagnon 3D (React Three Fiber + expo-gl) : modèles en primitives, scène, gestes
 src/lib/            supabase.ts (client), auth.tsx, items.ts, questions.ts, pet.ts, music.ts, widget.ts, database.types.ts
 src/hooks/          use-partner, use-last-partner-item, use-daily-question, use-pet (chargement au focus + Realtime)
 src/widgets/        composants widget (directive 'widget')
-src/theme.ts        couleurs, polices, rayons, espacements
+src/theme.tsx       palettes claire/sombre, ThemeProvider, useColors, makeStyles, polices, rayons, espacements
 supabase/migrations SQL versionné (schéma + RLS + Storage + logique du compagnon en triggers)
 supabase/dev/       scripts DEV : faux partenaire « Test 💛 » (créer, envoyer, répondre, voter, supprimer), reset-pet
 ```
@@ -37,8 +38,11 @@ supabase/dev/       scripts DEV : faux partenaire « Test 💛 » (créer, envoy
 ## Conventions
 
 - **Interface 100 % en français**, ton chaleureux et tutoiement. Apostrophes typographiques (’) dans les textes affichés.
-- Style cosy : utiliser `src/theme.ts` (crème `#FBF5EC`, terracotta `#C96F4A`, sauge `#8FA98A`, police Nunito, coins très arrondis).
-  Pas de couleur ni de police en dur hors du thème (sauf dans les widgets, voir plus bas).
+- Style cosy : utiliser `src/theme.tsx` (crème `#FBF5EC`, terracotta `#C96F4A`, sauge `#8FA98A`, police Nunito, coins très arrondis).
+  Pas de couleur ni de police en dur hors du thème (sauf dans les widgets et la scène 3D).
+- **Thème clair / sombre / automatique** (Réglages, gardé dans AsyncStorage) : jamais de `colors` statique.
+  Styles : `const useStyles = makeStyles((colors) => ({ … }))` puis `const styles = useStyles()` dans chaque composant ;
+  couleur dans le JSX : `const colors = useColors()`. Jetons : `card` = cartes/champs, `onAccent` = texte sur terracotta.
 - Imports via l'alias `@/` (= `src/`).
 - Ajouter une dépendance avec `npx expo install <pkg>` (jamais `npm install <pkg>` directement) pour des versions compatibles SDK.
 - Pas de dossier `ios/` dans le repo (Continuous Native Generation) : toute config native passe par `app.json` et les config plugins.

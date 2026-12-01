@@ -1,15 +1,17 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { Body, Screen } from '@/components/ui';
 import { usePartner } from '@/hooks/use-partner';
 import { usePet } from '@/hooks/use-pet';
 import { useAuth } from '@/lib/auth';
 import { SPECIES, speciesInfo, votePet, type PetSpecies } from '@/lib/pet';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
 export default function PetChoiceScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { profile } = useAuth();
   const { partnerName } = usePartner(profile?.couple_id, profile?.id);
   const { pet, loading, reload } = usePet(profile?.couple_id);
@@ -18,7 +20,7 @@ export default function PetChoiceScreen() {
   // Dès que l'animal est choisi (par son vote ou celui de l'autre), on passe à sa fiche.
   const chosen = speciesInfo(pet?.species);
   useEffect(() => {
-    if (chosen) router.replace('/pet');
+    if (chosen) router.dismissTo('/pet');
   }, [chosen]);
 
   async function onVote(species: PetSpecies) {
@@ -92,7 +94,7 @@ export default function PetChoiceScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   centered: { justifyContent: 'center' },
   center: { textAlign: 'center' },
   scroll: { gap: spacing.md },
@@ -101,7 +103,7 @@ const styles = StyleSheet.create({
     width: '47%',
     aspectRatio: 1,
     borderRadius: radius.lg,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.xs,
@@ -113,4 +115,4 @@ const styles = StyleSheet.create({
   emoji: { fontSize: 56 },
   label: { fontFamily: fonts.bold, fontSize: 17, color: colors.ink },
   vote: { fontFamily: fonts.bold, fontSize: 13, color: colors.terracotta },
-});
+}));

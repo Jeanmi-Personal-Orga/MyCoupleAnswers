@@ -10,7 +10,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 
 import { AuthProvider, useAuth } from '@/lib/auth';
-import { colors } from '@/theme';
+import { ThemeProvider, useColors, useTheme } from '@/theme';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -18,15 +18,24 @@ export default function RootLayout() {
   const [fontsLoaded] = useFonts({ Nunito_400Regular, Nunito_700Bold, Nunito_800ExtraBold });
 
   return (
-    <AuthProvider>
-      <StatusBar style="dark" />
-      {fontsLoaded ? <RootNavigator /> : null}
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <ThemedStatusBar />
+        {fontsLoaded ? <RootNavigator /> : null}
+      </AuthProvider>
+    </ThemeProvider>
   );
+}
+
+/** Heure, batterie… en clair sur le thème sombre, en foncé sur le clair. */
+function ThemedStatusBar() {
+  const { dark } = useTheme();
+  return <StatusBar style={dark ? 'light' : 'dark'} />;
 }
 
 // Aiguillage : pas connecté → sign-in ; connecté sans couple → couple ; sinon → l'app.
 function RootNavigator() {
+  const colors = useColors();
   const { loading, session, profile } = useAuth();
   const inCouple = !!profile?.couple_id;
 

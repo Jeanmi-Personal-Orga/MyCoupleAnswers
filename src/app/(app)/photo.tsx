@@ -1,14 +1,16 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Alert, KeyboardAvoidingView, ScrollView, StyleSheet, TextInput, type ScrollViewInstance } from 'react-native';
+import { Alert, KeyboardAvoidingView, ScrollView, TextInput, type ScrollViewInstance } from 'react-native';
 
 import { Button, Screen } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { CAPTION_MAX_LENGTH, sendPhoto } from '@/lib/items';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
 export default function PhotoScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { profile } = useAuth();
   const { uri, width, height } = useLocalSearchParams<{ uri: string; width: string; height: string }>();
   const [caption, setCaption] = useState('');
@@ -68,7 +70,7 @@ export default function PhotoScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   flex: { flex: 1 },
   scroll: { gap: spacing.md },
   preview: { width: '100%', maxHeight: 420, borderRadius: radius.lg, backgroundColor: colors.creamDark },
@@ -76,9 +78,9 @@ const styles = StyleSheet.create({
     fontFamily: fonts.regular,
     fontSize: 17,
     color: colors.ink,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderRadius: radius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
   },
-});
+}));

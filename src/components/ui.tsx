@@ -2,7 +2,6 @@ import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  StyleSheet,
   Text,
   type TextProps,
   View,
@@ -10,9 +9,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
 export function Screen({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  const styles = useStyles();
   return (
     <SafeAreaView style={styles.screen}>
       <View style={[styles.content, style]}>{children}</View>
@@ -21,10 +21,12 @@ export function Screen({ children, style }: { children: ReactNode; style?: ViewS
 }
 
 export function Title(props: TextProps) {
+  const styles = useStyles();
   return <Text {...props} style={[styles.title, props.style]} />;
 }
 
 export function Body(props: TextProps) {
+  const styles = useStyles();
   return <Text {...props} style={[styles.body, props.style]} />;
 }
 
@@ -37,6 +39,8 @@ type ButtonProps = {
 };
 
 export function Button({ label, onPress, variant = 'primary', loading, disabled }: ButtonProps) {
+  const styles = useStyles();
+  const colors = useColors();
   const isPrimary = variant === 'primary';
   return (
     <Pressable
@@ -49,9 +53,9 @@ export function Button({ label, onPress, variant = 'primary', loading, disabled 
         (pressed || disabled) && { opacity: 0.6 },
       ]}>
       {loading ? (
-        <ActivityIndicator color={isPrimary ? colors.white : colors.ink} />
+        <ActivityIndicator color={isPrimary ? colors.onAccent : colors.ink} />
       ) : (
-        <Text style={[styles.buttonLabel, { color: isPrimary ? colors.white : colors.ink }]}>
+        <Text style={[styles.buttonLabel, { color: isPrimary ? colors.onAccent : colors.ink }]}>
           {label}
         </Text>
       )}
@@ -60,10 +64,11 @@ export function Button({ label, onPress, variant = 'primary', loading, disabled 
 }
 
 export function Card({ children, style }: { children: ReactNode; style?: ViewStyle }) {
+  const styles = useStyles();
   return <View style={[styles.card, style]}>{children}</View>;
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   content: { flex: 1, padding: spacing.lg, gap: spacing.md },
   title: { fontFamily: fonts.extraBold, fontSize: 30, color: colors.ink },
@@ -79,7 +84,7 @@ const styles = StyleSheet.create({
   buttonSecondary: { backgroundColor: colors.sageLight },
   buttonLabel: { fontFamily: fonts.bold, fontSize: 17 },
   card: {
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderRadius: radius.lg,
     padding: spacing.lg,
     gap: spacing.sm,
@@ -88,4 +93,4 @@ const styles = StyleSheet.create({
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 6 },
   },
-});
+}));

@@ -1,15 +1,12 @@
 import { Image } from 'expo-image';
-import * as ImagePicker from 'expo-image-picker';
-import { router, Stack } from 'expo-router';
+import { router, Tabs } from 'expo-router';
 import { useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
   FlatList,
   KeyboardAvoidingView,
-  Linking,
   Pressable,
-  StyleSheet,
   Text,
   TextInput,
   View,
@@ -17,6 +14,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MessageBubble, MusicRow, openPhoto } from '@/components/chat/message-bubble';
+import { choosePhoto } from '@/lib/photo-pick';
 import { useConversation } from '@/hooks/use-conversation';
 import { useImageUrl } from '@/hooks/use-image-url';
 import { usePartner } from '@/hooks/use-partner';
@@ -24,7 +22,7 @@ import { usePreviewPlayer } from '@/hooks/use-preview-player';
 import { useAuth } from '@/lib/auth';
 import { NOTE_MAX_LENGTH, sendNote, type Item, type MusicInfo } from '@/lib/items';
 import { dayLabel, sameDay, timeAgo } from '@/lib/time';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
 type Tab = 'tout' | 'photo' | 'music';
 const TABS: { id: Tab; label: string }[] = [
@@ -33,50 +31,18 @@ const TABS: { id: Tab; label: string }[] = [
   { id: 'music', label: '🎵 Musiques' },
 ];
 
-function openPhotoPreview(result: ImagePicker.ImagePickerResult) {
-  if (result.canceled) return;
-  const asset = result.assets[0];
-  router.push({
-    pathname: '/photo',
-    params: { uri: asset.uri, width: String(asset.width), height: String(asset.height) },
-  });
-}
-
-async function takePhoto() {
-  const permission = await ImagePicker.requestCameraPermissionsAsync();
-  if (!permission.granted) {
-    Alert.alert('Appareil photo bloqué', 'Autorise l’accès à l’appareil photo dans les Réglages pour envoyer une photo.', [
-      { text: 'Plus tard', style: 'cancel' },
-      { text: 'Ouvrir les Réglages', onPress: () => Linking.openSettings() },
-    ]);
-    return;
-  }
-  openPhotoPreview(await ImagePicker.launchCameraAsync({ mediaTypes: 'images', quality: 1 }));
-}
-
-async function pickPhoto() {
-  openPhotoPreview(await ImagePicker.launchImageLibraryAsync({ mediaTypes: 'images', quality: 1 }));
-}
-
-function choosePhoto() {
-  Alert.alert('Envoyer une photo', undefined, [
-    { text: '📷 Prendre une photo', onPress: () => takePhoto() },
-    { text: '🖼️ Choisir dans la galerie', onPress: () => pickPhoto() },
-    { text: 'Annuler', style: 'cancel' },
-  ]);
-}
-
 /** La conversation du couple : messages, photos et musiques, et l'historique de chaque. */
 export default function ChatScreen() {
+  const styles = useStyles();
   const { profile } = useAuth();
   const coupleId = profile?.couple_id;
   const myId = profile?.id;
-  const { partnerName } = usePartner(coupleId, myId);
+  const { partner, partnerName } = usePartner(coupleId, myId);
   const [tab, setTab] = useState<Tab>('tout');
 
   return (
     <>
-      <Stack.Screen options={{ title: partnerName ? `💬 ${partnerName}` : 'Conversation' }} />
+      <Tabs.Screen options={{ headerTitle: partner ? `💬 ${partnerName} ${partner.heart}` : 'Conversation' }} />
       <View style={styles.screen}>
         <View style={styles.tabs}>
           {TABS.map((t) => (
@@ -99,6 +65,8 @@ export default function ChatScreen() {
 }
 
 function Messages({ coupleId, myId }: { coupleId?: string | null; myId?: string }) {
+  const styles = useStyles();
+  const colors = useColors();
   const { items, loading, loadingMore, loadMore, addLocal } = useConversation(coupleId);
   const player = usePreviewPlayer();
   const insets = useSafeAreaInsets();
@@ -155,7 +123,7 @@ function Messages({ coupleId, myId }: { coupleId?: string | null; myId?: string 
           }
         />
       )}
-      <View style={[styles.composer, { paddingBottom: Math.max(insets.bottom, spacing.sm) }]}>
+      <View style={styles.composer}>
         <Pressable accessibilityRole="button" accessibilityLabel="Envoyer une photo" onPress={choosePhoto} style={styles.tool}>
           <Text style={styles.toolIcon}>📷</Text>
         </Pressable>
@@ -181,7 +149,7 @@ function Messages({ coupleId, myId }: { coupleId?: string | null; myId?: string 
           onPress={send}
           disabled={!text.trim() || sending}
           style={[styles.send, (!text.trim() || sending) && styles.sendOff]}>
-          {sending ? <ActivityIndicator color={colors.white} /> : <Text style={styles.sendIcon}>➤</Text>}
+          {sending ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.sendIcon}>➤</Text>}
         </Pressable>
       </View>
     </KeyboardAvoidingView>
@@ -189,6 +157,8 @@ function Messages({ coupleId, myId }: { coupleId?: string | null; myId?: string 
 }
 
 function Photos({ coupleId, myId, partnerName }: { coupleId?: string | null; myId?: string; partnerName: string }) {
+  const styles = useStyles();
+  const colors = useColors();
   const { items, loading, loadMore } = useConversation(coupleId, 'photo');
   if (loading) return <ActivityIndicator style={styles.flex} color={colors.terracotta} />;
   return (
@@ -219,6 +189,7 @@ function Photos({ coupleId, myId, partnerName }: { coupleId?: string | null; myI
 }
 
 function Thumb({ item }: { item: Item }) {
+  const styles = useStyles();
   const uri = useImageUrl(item.image_path);
   return (
     <Pressable accessibilityRole="imagebutton" onPress={() => openPhoto(item)} style={styles.thumbWrap}>
@@ -232,6 +203,8 @@ function Thumb({ item }: { item: Item }) {
 }
 
 function Musics({ coupleId, myId, partnerName }: { coupleId?: string | null; myId?: string; partnerName: string }) {
+  const styles = useStyles();
+  const colors = useColors();
   const { items, loading, loadMore } = useConversation(coupleId, 'music');
   const player = usePreviewPlayer();
   if (loading) return <ActivityIndicator style={styles.flex} color={colors.terracotta} />;
@@ -260,7 +233,7 @@ function Musics({ coupleId, myId, partnerName }: { coupleId?: string | null; myI
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.cream },
   flex: { flex: 1 },
   tabs: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
@@ -269,11 +242,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
   },
   tabActive: { backgroundColor: colors.terracotta },
   tabText: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
-  tabTextActive: { color: colors.white },
+  tabTextActive: { color: colors.onAccent },
   list: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   day: {
     alignSelf: 'center',
@@ -292,7 +265,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     gap: spacing.xs,
     paddingHorizontal: spacing.sm,
-    paddingTop: spacing.sm,
+    paddingVertical: spacing.sm,
     backgroundColor: colors.creamDark,
   },
   tool: { width: 40, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -305,7 +278,7 @@ const styles = StyleSheet.create({
     paddingTop: 11,
     paddingBottom: 11,
     borderRadius: radius.md,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     fontFamily: fonts.regular,
     fontSize: 17,
     color: colors.ink,
@@ -319,7 +292,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   sendOff: { opacity: 0.4 },
-  sendIcon: { fontSize: 20, color: colors.white },
+  sendIcon: { fontSize: 20, color: colors.onAccent },
   empty: { alignItems: 'center', gap: spacing.sm, padding: spacing.xl },
   // la liste des messages est inversée : son contenu vide aussi, on le remet à l'endroit
   emptyFlipped: { transform: [{ scaleY: -1 }] },
@@ -332,6 +305,6 @@ const styles = StyleSheet.create({
   placeholder: { backgroundColor: colors.creamDark },
   count: { fontFamily: fonts.bold, fontSize: 14, color: colors.inkSoft, marginBottom: spacing.sm },
   musicList: { paddingHorizontal: spacing.md, paddingBottom: spacing.lg, gap: spacing.sm },
-  musicCard: { backgroundColor: colors.white, borderRadius: radius.md, padding: spacing.md, gap: spacing.xs },
+  musicCard: { backgroundColor: colors.card, borderRadius: radius.md, padding: spacing.md, gap: spacing.xs },
   musicMeta: { fontFamily: fonts.bold, fontSize: 13, color: colors.terracotta },
-});
+}));

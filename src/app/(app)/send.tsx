@@ -1,9 +1,9 @@
 import * as ImagePicker from 'expo-image-picker';
 import { router } from 'expo-router';
-import { Alert, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, Text, View } from 'react-native';
 
 import { Body, Screen } from '@/components/ui';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, makeStyles, radius, spacing } from '@/theme';
 
 type Action = {
   emoji: string;
@@ -43,6 +43,7 @@ async function pickPhoto() {
 
 // Cible du tap sur le widget (mycoupleanswers:///send).
 export default function SendScreen() {
+  const styles = useStyles();
   const actions: Action[] = [
     { emoji: '📷', label: 'Appareil photo', onPress: takePhoto },
     { emoji: '🖼️', label: 'Galerie', onPress: pickPhoto },
@@ -63,6 +64,7 @@ export default function SendScreen() {
 }
 
 function BigButton({ emoji, label, onPress }: Action) {
+  const styles = useStyles();
   const soon = !onPress;
   return (
     <Pressable
@@ -78,13 +80,13 @@ function BigButton({ emoji, label, onPress }: Action) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md },
   tile: {
     width: '47%',
     aspectRatio: 1,
     borderRadius: radius.lg,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
     gap: spacing.sm,
@@ -98,4 +100,4 @@ const styles = StyleSheet.create({
   emoji: { fontSize: 48 },
   label: { fontFamily: fonts.bold, fontSize: 17, color: colors.ink },
   soon: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkSoft },
-});
+}));

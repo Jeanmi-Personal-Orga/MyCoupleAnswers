@@ -5,7 +5,6 @@ import {
   Alert,
   KeyboardAvoidingView,
   ScrollView,
-  StyleSheet,
   Text,
   TextInput,
   type ScrollViewInstance,
@@ -16,9 +15,11 @@ import { useDailyQuestion } from '@/hooks/use-daily-question';
 import { usePartner } from '@/hooks/use-partner';
 import { useAuth } from '@/lib/auth';
 import { ANSWER_MAX_LENGTH, CATEGORY_LABELS, submitAnswer } from '@/lib/questions';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
 export default function QuestionScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { profile } = useAuth();
   const coupleId = profile?.couple_id;
   const { partnerName } = usePartner(coupleId, profile?.id);
@@ -138,6 +139,7 @@ export default function QuestionScreen() {
 }
 
 function AnswerCard({ label, text, highlight }: { label: string; text: string; highlight?: boolean }) {
+  const styles = useStyles();
   return (
     <Card style={highlight ? styles.highlight : undefined}>
       <Text style={styles.answerLabel}>{label}</Text>
@@ -147,6 +149,7 @@ function AnswerCard({ label, text, highlight }: { label: string; text: string; h
 }
 
 function ProposeLink() {
+  const styles = useStyles();
   return (
     <Link href="/propose-question" style={styles.link}>
       Proposer une question ✍️
@@ -154,7 +157,7 @@ function ProposeLink() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   flex: { flex: 1 },
   centered: { justifyContent: 'center' },
   center: { textAlign: 'center' },
@@ -167,7 +170,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     lineHeight: 26,
     color: colors.ink,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderRadius: radius.lg,
     padding: spacing.lg,
     textAlignVertical: 'top',
@@ -182,4 +185,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingVertical: spacing.sm,
   },
-});
+}));

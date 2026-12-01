@@ -1,17 +1,18 @@
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui';
 import { usePreviewPlayer } from '@/hooks/use-preview-player';
 import { getImageUrl, type Item, type MusicInfo } from '@/lib/items';
 import { songLinkUrl } from '@/lib/music';
 import { timeAgo } from '@/lib/time';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, makeStyles, radius, spacing } from '@/theme';
 
 const EMOJI: Record<Item['type'], string> = { note: '✍️', photo: '📷', music: '🎵' };
 
 export function ItemCard({ item, authorName }: { item: Item; authorName: string }) {
+  const styles = useStyles();
   return (
     <Card>
       <Text style={styles.header}>
@@ -27,6 +28,7 @@ export function ItemCard({ item, authorName }: { item: Item; authorName: string 
 }
 
 function Photo({ path, caption }: { path: string; caption: string | null }) {
+  const styles = useStyles();
   const [uri, setUri] = useState<string | null>(null);
 
   useEffect(() => {
@@ -50,6 +52,7 @@ function Photo({ path, caption }: { path: string; caption: string | null }) {
 }
 
 function Music({ music }: { music: MusicInfo }) {
+  const styles = useStyles();
   const player = usePreviewPlayer();
   const playing = player.isPlaying(music.previewUrl);
   const link = songLinkUrl(music);
@@ -84,7 +87,7 @@ function Music({ music }: { music: MusicInfo }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   header: { fontFamily: fonts.bold, fontSize: 14, color: colors.terracotta },
   note: { fontFamily: fonts.regular, fontSize: 20, lineHeight: 28, color: colors.ink },
   photoWrap: { gap: spacing.sm },
@@ -106,4 +109,4 @@ const styles = StyleSheet.create({
   },
   playIcon: { fontSize: 22 },
   listen: { fontFamily: fonts.bold, fontSize: 15, color: colors.sage, marginTop: spacing.xs },
-});
+}));

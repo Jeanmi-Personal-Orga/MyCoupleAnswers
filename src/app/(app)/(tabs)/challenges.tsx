@@ -1,7 +1,7 @@
 import * as Haptics from 'expo-haptics';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { GoldBadge } from '@/components/gold-badge';
 import { Card, Screen } from '@/components/ui';
@@ -9,10 +9,11 @@ import { usePartner } from '@/hooks/use-partner';
 import { useProgress } from '@/hooks/use-progress';
 import { useAuth } from '@/lib/auth';
 import { claimAchievement, claimChallenge, friendlyProgressError } from '@/lib/progress';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
 /** Barre de progression arrondie. */
 function ProgressBar({ value, max }: { value: number; max: number }) {
+  const styles = useStyles();
   const ratio = Math.max(0, Math.min(1, max > 0 ? value / max : 0));
   return (
     <View style={styles.bar}>
@@ -22,6 +23,8 @@ function ProgressBar({ value, max }: { value: number; max: number }) {
 }
 
 export default function ChallengesScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { profile } = useAuth();
   const { progress, reload } = useProgress(profile?.couple_id, profile?.id);
   const { partnerName } = usePartner(profile?.couple_id, profile?.id);
@@ -157,18 +160,20 @@ export default function ChallengesScreen() {
 }
 
 function ClaimButton({ label, loading, onPress }: { label: string; loading: boolean; onPress: () => void }) {
+  const styles = useStyles();
+  const colors = useColors();
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       disabled={loading}
       style={({ pressed }) => [styles.claim, pressed && styles.pressed]}>
-      {loading ? <ActivityIndicator color={colors.white} /> : <Text style={styles.claimText}>{label}</Text>}
+      {loading ? <ActivityIndicator color={colors.onAccent} /> : <Text style={styles.claimText}>{label}</Text>}
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   centered: { justifyContent: 'center' },
   scroll: { gap: spacing.md, paddingBottom: spacing.lg },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
@@ -194,6 +199,6 @@ const styles = StyleSheet.create({
     backgroundColor: colors.terracotta,
     alignItems: 'center',
   },
-  claimText: { fontFamily: fonts.extraBold, fontSize: 15, color: colors.white },
+  claimText: { fontFamily: fonts.extraBold, fontSize: 15, color: colors.onAccent },
   pressed: { opacity: 0.7 },
-});
+}));

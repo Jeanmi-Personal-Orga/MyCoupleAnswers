@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { KeyboardAvoidingView, Share, StyleSheet, Text, TextInput } from 'react-native';
+import { KeyboardAvoidingView, Share, Text, TextInput } from 'react-native';
 
 import { HeartLogo } from '@/components/heart-logo';
 import { Body, Button, Card, Screen, Title } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { supabase } from '@/lib/supabase';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
 type Mode = 'choose' | 'join' | 'created';
 
@@ -15,6 +15,8 @@ function friendlyError(message: string): string {
 }
 
 export default function CoupleScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { refreshProfile, signOut } = useAuth();
   const [mode, setMode] = useState<Mode>('choose');
   const [code, setCode] = useState('');
@@ -103,7 +105,7 @@ export default function CoupleScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   flex: { flex: 1 },
   centered: { justifyContent: 'center' },
   codeCard: { alignItems: 'center', paddingVertical: spacing.xl },
@@ -114,10 +116,10 @@ const styles = StyleSheet.create({
     letterSpacing: 8,
     textAlign: 'center',
     color: colors.ink,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderRadius: radius.md,
     paddingVertical: spacing.md,
   },
   error: { fontFamily: fonts.bold, color: colors.danger, textAlign: 'center' },
   link: { fontFamily: fonts.bold, color: colors.inkSoft, textAlign: 'center', marginTop: spacing.md },
-});
+}));

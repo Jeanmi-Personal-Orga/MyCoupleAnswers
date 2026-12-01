@@ -1,8 +1,8 @@
-import { router, Stack } from 'expo-router';
+import { router, Tabs } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { MoodHearts } from '@/components/pet-card';
+import { MoodHearts, PetCard } from '@/components/pet-card';
 import { PetPlayground } from '@/components/pet3d/pet-playground';
 import { Card, Screen } from '@/components/ui';
 import { useOutfit } from '@/hooks/use-outfit';
@@ -28,9 +28,11 @@ import {
   type MessKind,
   type TreatKind,
 } from '@/lib/pet';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
 export default function PetScreen() {
+  const styles = useStyles();
+  const colors = useColors();
   const { profile } = useAuth();
   const { pet, messes, loading, reload } = usePet(profile?.couple_id);
   const outfit = useOutfit(profile?.couple_id);
@@ -92,10 +94,6 @@ export default function PetScreen() {
   const [playing, setPlaying] = useState(false);
   const info = speciesInfo(pet?.species);
 
-  // Pas encore d'animal : retour au vote.
-  useEffect(() => {
-    if (!loading && pet && !info) router.replace('/pet-choice');
-  }, [loading, pet, info]);
 
   async function saveName() {
     if (name === null || name.trim() === (pet?.name ?? '')) return;
@@ -143,7 +141,8 @@ export default function PetScreen() {
   if (!pet || !info) {
     return (
       <Screen style={styles.centered}>
-        <ActivityIndicator color={colors.terracotta} />
+        {/* pas encore choisi : la carte invite à voter */}
+        {pet && !loading ? <PetCard pet={pet} /> : <ActivityIndicator color={colors.terracotta} />}
       </Screen>
     );
   }
@@ -156,7 +155,7 @@ export default function PetScreen() {
 
   return (
     <Screen>
-      <Stack.Screen
+      <Tabs.Screen
         options={{
           headerRight: () => (
             <Pressable
@@ -276,7 +275,7 @@ export default function PetScreen() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   centered: { justifyContent: 'center' },
   scroll: { gap: spacing.md, paddingBottom: spacing.lg },
   name: {
@@ -301,7 +300,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
   },
   shortcutText: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
   pressed: { opacity: 0.7 },
@@ -315,4 +314,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   infoText: { fontFamily: fonts.extraBold, fontSize: 15, color: colors.terracotta },
-});
+}));

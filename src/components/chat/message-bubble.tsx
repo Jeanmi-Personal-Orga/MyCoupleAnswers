@@ -1,13 +1,13 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 
 import { useImageUrl } from '@/hooks/use-image-url';
 import type { usePreviewPlayer } from '@/hooks/use-preview-player';
 import type { Item, MusicInfo } from '@/lib/items';
 import { songLinkUrl } from '@/lib/music';
 import { hourLabel } from '@/lib/time';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, makeStyles, radius, spacing } from '@/theme';
 
 type Player = ReturnType<typeof usePreviewPlayer>;
 
@@ -19,6 +19,7 @@ export function openPhoto(item: Item) {
 
 /** Une bulle de la conversation : mot, photo ou musique ; à droite si c'est moi. */
 export function MessageBubble({ item, mine, player }: { item: Item; mine: boolean; player: Player }) {
+  const styles = useStyles();
   return (
     <View style={[styles.row, mine ? styles.rowMine : styles.rowTheirs]}>
       {item.type === 'note' ? (
@@ -39,6 +40,7 @@ export function MessageBubble({ item, mine, player }: { item: Item; mine: boolea
 }
 
 function PhotoBubble({ item, mine }: { item: Item; mine: boolean }) {
+  const styles = useStyles();
   const uri = useImageUrl(item.image_path);
   return (
     <Pressable
@@ -59,6 +61,7 @@ function PhotoBubble({ item, mine }: { item: Item; mine: boolean }) {
 
 /** Morceau : pochette, titre, extrait 30 s et lien « écouter en entier ». */
 export function MusicRow({ music, player, light }: { music: MusicInfo; player: Player; light?: boolean }) {
+  const styles = useStyles();
   const playing = player.isPlaying(music.previewUrl);
   const link = songLinkUrl(music);
   return (
@@ -95,7 +98,7 @@ export function MusicRow({ music, player, light }: { music: MusicInfo; player: P
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', marginVertical: 3 },
   rowMine: { justifyContent: 'flex-end' },
   rowTheirs: { justifyContent: 'flex-start' },
@@ -107,9 +110,9 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   mine: { backgroundColor: colors.terracotta, borderBottomRightRadius: 6 },
-  theirs: { backgroundColor: colors.white, borderBottomLeftRadius: 6 },
+  theirs: { backgroundColor: colors.card, borderBottomLeftRadius: 6 },
   text: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 23, color: colors.ink },
-  textMine: { color: colors.white },
+  textMine: { color: colors.onAccent },
   time: { fontFamily: fonts.regular, fontSize: 11, color: colors.inkSoft, alignSelf: 'flex-end' },
   timeMine: { color: colors.creamDark },
   photoBubble: { width: 240, borderRadius: radius.md, padding: 4, gap: 4 },
@@ -133,4 +136,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   playIcon: { fontSize: 18 },
-});
+}));

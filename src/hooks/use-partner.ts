@@ -1,10 +1,15 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 
+import { useAuth } from '@/lib/auth';
 import { supabase, type Profile } from '@/lib/supabase';
 
-/** Profil de sa moitié (null tant qu'elle n'a pas rejoint) et code d'invitation du couple. */
+/**
+ * Profil de sa moitié (null tant qu'elle n'a pas rejoint), son nom à afficher (surnom donné, sinon prénom)
+ * et code d'invitation du couple.
+ */
 export function usePartner(coupleId: string | null | undefined, myId: string | undefined) {
+  const { profile } = useAuth();
   const [partner, setPartner] = useState<Profile | null>(null);
   const [inviteCode, setInviteCode] = useState<string | null>(null);
 
@@ -28,5 +33,7 @@ export function usePartner(coupleId: string | null | undefined, myId: string | u
     }, [coupleId, myId]),
   );
 
-  return { partner, partnerName: partner?.display_name ?? 'Ta moitié', inviteCode };
+  // Le surnom qu'on lui a donné (Réglages) passe avant son prénom.
+  const partnerName = profile?.partner_nickname?.trim() || partner?.display_name || 'Ta moitié';
+  return { partner, partnerName, inviteCode };
 }

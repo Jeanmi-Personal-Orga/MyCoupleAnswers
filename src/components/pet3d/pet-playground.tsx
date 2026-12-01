@@ -13,7 +13,7 @@ import {
 
 import { EMOTIONS, type EmotionId, type Mess, type MessKind, type MoodTier, type PetSpecies, type TreatKind } from '@/lib/pet';
 import type { Outfit } from '@/lib/progress';
-import { colors, fonts, radius, spacing } from '@/theme';
+import { fonts, makeStyles, radius, spacing } from '@/theme';
 
 import { createPetControls, PetScene, type PetReaction } from './pet-scene';
 import { usePetSounds, VOICE_TEXT } from './pet-sounds';
@@ -119,6 +119,7 @@ export function PetPlayground(props: {
   /** Tenue et décor achetés à la boutique. */
   outfit?: Outfit;
 }) {
+  const styles = useStyles();
   const controlsRef = useRef(createPetControls());
   const [hearts, setHearts] = useState<Heart[]>([]);
   const [toast, setToast] = useState<string | null>(null);
@@ -690,6 +691,7 @@ function Draggable(props: {
   /** Résout true si l'objet a servi (mangé, ramassé, jeté…). */
   onDrop: (pageX: number, pageY: number) => Promise<boolean>;
 }) {
+  const styles = useStyles();
   const [position] = useState(() => new Animated.ValueXY());
   const [scale] = useState(() => new Animated.Value(1));
   const start = useRef({ x: 0, y: 0 });
@@ -745,7 +747,7 @@ function Draggable(props: {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = makeStyles((colors) => ({
   wrap: { gap: spacing.sm },
   stage: { height: 340, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.cream },
   heart: { position: 'absolute', fontSize: 24 },
@@ -753,7 +755,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: spacing.md,
     alignSelf: 'center',
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderRadius: radius.pill,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
@@ -769,7 +771,7 @@ const styles = StyleSheet.create({
     maxWidth: BUBBLE_W,
     minWidth: 44,
     alignItems: 'center',
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     borderRadius: radius.md,
     paddingHorizontal: spacing.sm,
     paddingVertical: 6,
@@ -784,7 +786,7 @@ const styles = StyleSheet.create({
     bottom: -6,
     width: 12,
     height: 12,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     transform: [{ rotate: '45deg' }],
   },
   soundButton: {
@@ -794,7 +796,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: radius.pill,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
     opacity: 0.9,
@@ -806,7 +808,7 @@ const styles = StyleSheet.create({
     width: 60,
     height: 60,
     borderRadius: radius.pill,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: colors.ink,
@@ -818,4 +820,4 @@ const styles = StyleSheet.create({
   snackEmoji: { fontSize: 30 },
   bin: { backgroundColor: colors.creamDark },
   binActive: { borderWidth: 2, borderColor: colors.sage, transform: [{ scale: 1.08 }] },
-});
+}));
