@@ -34,8 +34,8 @@ export function StatBars({ stats }: { stats: PetStat[] }) {
             accessibilityLabel={`${stat.label} : ${stat.value} sur 100. ${stat.note}`}
             accessibilityValue={{ min: 0, max: 100, now: stat.value }}>
             <View style={styles.head}>
-              <Text style={styles.label}>
-                {stat.emoji} {stat.label}
+              <Text style={styles.label} numberOfLines={1}>
+                {stat.emoji} {stat.label} <Text style={[styles.status, { color }]}>· {stat.status}</Text>
               </Text>
               <Text style={[styles.value, { color }]}>
                 {stat.value}
@@ -54,13 +54,14 @@ export function StatBars({ stats }: { stats: PetStat[] }) {
 }
 
 const useStyles = makeStyles((colors) => ({
-  list: { gap: spacing.md },
+  list: { gap: spacing.sm + 4 },
   row: { gap: 4 },
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  label: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
+  label: { flex: 1, fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
+  status: { fontFamily: fonts.bold, fontSize: 14 },
   value: { fontFamily: fonts.extraBold, fontSize: 17 },
   max: { fontFamily: fonts.regular, fontSize: 12, color: colors.inkSoft },
-  track: { height: 12, borderRadius: radius.pill, backgroundColor: colors.creamDark, overflow: 'hidden' },
+  track: { height: 10, borderRadius: radius.pill, backgroundColor: colors.creamDark, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill },
-  note: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkSoft },
+  note: { fontFamily: fonts.regular, fontSize: 12, lineHeight: 16, color: colors.inkSoft },
 }));

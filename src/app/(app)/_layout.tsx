@@ -29,7 +29,7 @@ export default function AppLayout() {
         headerShown: false,
         contentStyle: { backgroundColor: colors.cream },
         headerStyle: { backgroundColor: colors.cream },
-        headerTitleStyle: { fontFamily: fonts.bold, color: colors.ink },
+        headerTitleStyle: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
         headerTintColor: colors.terracotta,
         headerShadowVisible: false,
       }}>

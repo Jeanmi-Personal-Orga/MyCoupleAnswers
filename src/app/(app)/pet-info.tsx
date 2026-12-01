@@ -2,6 +2,7 @@ import { ScrollView, Text, View } from 'react-native';
 
 import { Card, Screen } from '@/components/ui';
 import { CHUBBY_TIERS, EMOTIONS, FEED_RULES, MOOD_TIERS, TREAT_RULES } from '@/lib/pet';
+import { TRAITS } from '@/lib/traits';
 import { fonts, makeStyles, spacing } from '@/theme';
 
 const PLAY = [
@@ -27,6 +28,32 @@ export default function PetInfoScreen() {
   return (
     <Screen>
       <ScrollView contentContainerStyle={styles.scroll}>
+        <Card>
+          <Text style={styles.section}>Son caractère</Text>
+          <Text style={styles.hint}>
+            Quand vous le choisissez, il reçoit 2 traits au hasard, pour toujours. Ils changent ce qu’il fait le plus
+            souvent, sa vitesse et ses pensées.
+          </Text>
+          {Object.values(TRAITS).map((trait) => (
+            <View key={trait.label} style={styles.tier}>
+              <Text style={styles.tierEmoji}>{trait.emoji}</Text>
+              <View style={styles.tierText}>
+                <Text style={styles.tierLabel}>{trait.label}</Text>
+                <Text style={styles.hint}>{trait.text}</Text>
+              </View>
+            </View>
+          ))}
+        </Card>
+
+        <Card>
+          <Text style={styles.section}>Lui donner à manger</Text>
+          <Text style={styles.hint}>
+            Sous la scène, l’onglet 🍽️ Nourriture propose 14 aliments avec leur prix. Glisse-en un jusqu’à lui :
+            l’or n’est retiré que s’il le mange (s’il n’a plus faim, il refuse et tu ne paies rien). Son plat préféré
+            est entouré 💖. Les sucreries le font grossir plus vite.
+          </Text>
+        </Card>
+
         <Card>
           <Text style={styles.section}>Ses jauges</Text>
           <Text style={styles.hint}>

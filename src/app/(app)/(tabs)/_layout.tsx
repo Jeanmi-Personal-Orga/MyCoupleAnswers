@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import { Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { fonts, useColors } from '@/theme';
 
@@ -10,11 +11,13 @@ function TabIcon({ emoji, focused }: { emoji: string; focused: boolean }) {
 /** Onglets du bas : les pages principales de l'app. */
 export default function TabsLayout() {
   const colors = useColors();
+  const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={{
-        headerStyle: { backgroundColor: colors.cream },
-        headerTitleStyle: { fontFamily: fonts.bold, color: colors.ink },
+        // en-tête fin : plus de place pour le contenu
+        headerStyle: { backgroundColor: colors.cream, height: insets.top + 36 },
+        headerTitleStyle: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
         headerTintColor: colors.terracotta,
         headerShadowVisible: false,
         sceneStyle: { backgroundColor: colors.cream },

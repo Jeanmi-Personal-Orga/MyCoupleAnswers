@@ -2,22 +2,21 @@ import { router, Tabs } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 
-import { MoodHearts, PetCard } from '@/components/pet-card';
+import { PetCard } from '@/components/pet-card';
 import { StatBars } from '@/components/stat-bars';
+import { traitsOf } from '@/lib/traits';
 import { PetPlayground } from '@/components/pet3d/pet-playground';
 import { Card, Screen } from '@/components/ui';
 import { useOutfit } from '@/hooks/use-outfit';
+import { useProgress } from '@/hooks/use-progress';
+import { feedFood, fetchFoods, type FoodItem } from '@/lib/food';
 import { usePet } from '@/hooks/use-pet';
 import { useAuth } from '@/lib/auth';
 import {
-  chubbyTier,
   cleanMess,
   currentEmotion,
-  energyText,
   EXHAUSTED,
-  giveTreat,
   isNapping,
-  moodText,
   moodTier,
   petStats,
   petCuddled,
@@ -28,7 +27,6 @@ import {
   renamePet,
   speciesInfo,
   type MessKind,
-  type TreatKind,
 } from '@/lib/pet';
 import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
@@ -36,7 +34,7 @@ export default function PetScreen() {
   const styles = useStyles();
   const colors = useColors();
   const { profile } = useAuth();
-  const { pet, messes, look, loading, reload } = usePet(profile?.couple_id);
+  const { pet, messes, look, traits, loading, reload } = usePet(profile?.couple_id);
   const outfit = useOutfit(profile?.couple_id);
   const lastCuddleSaved = useRef(0);
   // Colère passagère quand on l'embête trop (20 s, propre à ce téléphone).
@@ -110,9 +108,19 @@ export default function PetScreen() {
     }
   }
 
-  async function onTreat(kind: TreatKind) {
-    const result = await giveTreat(kind);
+  // Menu (payant) : chargé une fois ; l'or du pot commun vient des défis.
+  const [foods, setFoods] = useState<FoodItem[]>([]);
+  useEffect(() => {
+    fetchFoods()
+      .then(setFoods)
+      .catch((e) => console.warn('Menu indisponible', e));
+  }, []);
+  const { progress, reload: reloadGold } = useProgress(profile?.couple_id, profile?.id);
+
+  async function onFeed(food: FoodItem) {
+    const result = await feedFood(food.id);
     reload();
+    reloadGold();
     return result;
   }
 
@@ -149,11 +157,8 @@ export default function PetScreen() {
     );
   }
 
-  const petName = pet.name || info.label;
   const tier = moodTier(pet);
-  const roundness = chubbyTier(pet.chubby);
   const emotion = currentEmotion(pet, messes, new Date(), annoyed);
-  const energy = energyText(pet);
 
   return (
     <Screen>
@@ -182,7 +187,9 @@ export default function PetScreen() {
           chubby={pet.chubby}
           messes={messes}
           needs={{ caca: pet.poop_due, pipi: pet.pee_due }}
-          onTreat={onTreat}
+          onFeed={onFeed}
+          foods={foods}
+          gold={progress?.gold ?? 0}
           onRelieve={onRelieve}
           onClean={onClean}
           onCuddle={onCuddle}
@@ -195,6 +202,7 @@ export default function PetScreen() {
           onInteractionChange={setPlaying}
           outfit={outfit}
           look={look}
+          traits={traits}
         />
 
         <TextInput
@@ -207,6 +215,23 @@ export default function PetScreen() {
           returnKeyType="done"
           style={styles.name}
         />
+
+        {/* son caractère (tiré au hasard quand vous l'avez choisi) */}
+        {traits.length > 0 ? (
+          <View style={styles.traits}>
+            {traitsOf(traits).map((trait) => (
+              <Pressable
+                key={trait.label}
+                accessibilityRole="button"
+                onPress={() => Alert.alert(`${trait.emoji} ${trait.label}`, trait.text)}
+                style={styles.trait}>
+                <Text style={styles.traitText}>
+                  {trait.emoji} {trait.label}
+                </Text>
+              </Pressable>
+            ))}
+          </View>
+        ) : null}
 
         <View style={styles.shortcuts}>
           <Pressable
@@ -230,53 +255,14 @@ export default function PetScreen() {
               <Text style={styles.value}>ⓘ</Text>
             </Pressable>
           </View>
+          {/* émotion du moment et série, en une ligne chacune */}
+          <Text style={styles.emotion}>
+            {emotion.emoji} {emotion.label} <Text style={styles.hint}>· {emotion.text}</Text>
+          </Text>
           <StatBars stats={petStats(pet, messes, new Date())} />
-        </Card>
-
-        <Card>
-          <View style={styles.row}>
-            <Text style={styles.label}>Émotion du moment</Text>
-            <Text style={styles.value}>
-              {emotion.emoji} {emotion.label}
-            </Text>
-          </View>
-          <Text style={styles.hint}>{emotion.text}</Text>
-        </Card>
-
-        <Card>
-          <View style={styles.row}>
-            <Text style={styles.label}>Humeur</Text>
-            <Text style={styles.value}>{tier.label}</Text>
-          </View>
-          <MoodHearts pet={pet} size={22} />
-          <Text style={styles.hint}>{moodText(pet, petName)}</Text>
-        </Card>
-
-        <Card>
-          <View style={styles.row}>
-            <Text style={styles.label}>Énergie</Text>
-            <Text style={styles.value}>{energy.label}</Text>
-          </View>
-          <Text style={styles.hint}>{energy.text}</Text>
-        </Card>
-
-        <Card>
-          <View style={styles.row}>
-            <Text style={styles.label}>Rondeur</Text>
-            <Text style={styles.value}>{roundness.label}</Text>
-          </View>
-          <Text style={styles.hint}>{roundness.text}</Text>
-        </Card>
-
-        <Card>
-          <View style={styles.row}>
-            <Text style={styles.label}>Série « vous deux »</Text>
-            <Text style={styles.value}>⭐ {pet.streak} jour{pet.streak > 1 ? 's' : ''}</Text>
-          </View>
           <Text style={styles.hint}>
-            {pet.both_today
-              ? 'Vous avez tous les deux donné signe de vie aujourd’hui ✨'
-              : 'Envoyez-vous chacun quelque chose aujourd’hui pour gagner une étoile.'}
+            ⭐ Série « vous deux » : {pet.streak} jour{pet.streak > 1 ? 's' : ''}
+            {pet.both_today ? ' · vous avez tous les deux donné signe de vie ✨' : ' · envoyez-vous chacun quelque chose'}
           </Text>
         </Card>
 
@@ -305,8 +291,17 @@ const useStyles = makeStyles((colors) => ({
   row: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   label: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
   value: { fontFamily: fonts.bold, fontSize: 15, color: colors.terracotta },
-  hint: { fontFamily: fonts.regular, fontSize: 14, lineHeight: 20, color: colors.inkSoft },
+  hint: { fontFamily: fonts.regular, fontSize: 13, lineHeight: 18, color: colors.inkSoft },
+  emotion: { fontFamily: fonts.bold, fontSize: 15, color: colors.ink },
   link: { fontFamily: fonts.bold, fontSize: 15, color: colors.terracotta, textAlign: 'center' },
+  traits: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm },
+  trait: {
+    paddingHorizontal: spacing.md,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    backgroundColor: colors.sageLight,
+  },
+  traitText: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
   shortcuts: { flexDirection: 'row', gap: spacing.sm },
   shortcut: {
     flex: 1,

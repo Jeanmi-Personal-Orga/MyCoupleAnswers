@@ -70,7 +70,7 @@ export function Card({ children, style }: { children: ReactNode; style?: ViewSty
 
 const useStyles = makeStyles((colors) => ({
   screen: { flex: 1, backgroundColor: colors.cream },
-  content: { flex: 1, padding: spacing.lg, gap: spacing.md },
+  content: { flex: 1, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.md },
   title: { fontFamily: fonts.extraBold, fontSize: 30, color: colors.ink },
   body: { fontFamily: fonts.regular, fontSize: 17, lineHeight: 24, color: colors.inkSoft },
   button: {
