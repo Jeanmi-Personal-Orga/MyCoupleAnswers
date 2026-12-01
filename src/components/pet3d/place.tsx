@@ -556,21 +556,7 @@ export function BedModel({ id }: { id: string }) {
         </>
       );
     case 'royal':
-      return (
-        <>
-          <Ball color="#9E2B3A" position={[0, 0.06, 0]} scale={[0.62, 0.09, 0.48]} />
-          <Ring color="#E2B43C" finish="gloss" position={[0, 0.07, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.6, 0.46, 0.35]} />
-          <Ball color="#C2475A" position={[0, 0.085, 0]} scale={[0.46, 0.05, 0.34]} />
-          {[
-            [-0.55, -0.4],
-            [0.55, -0.4],
-            [-0.55, 0.4],
-            [0.55, 0.4],
-          ].map(([x, z], i) => (
-            <Ball key={i} color="#E2B43C" finish="gloss" position={[x, 0.08, z]} scale={0.05} />
-          ))}
-        </>
-      );
+      return <Castle />;
     case 'coeur':
       return (
         <group rotation={[0, 0, 0]}>
@@ -605,6 +591,73 @@ export function BedModel({ id }: { id: string }) {
         </>
       );
   }
+}
+
+/** Demi-anneau (arche de porte). */
+const HALF_RING = new THREE.TorusGeometry(1, 0.14, 10, 24, Math.PI);
+const STONE = '#EDE3D1';
+const STONE_DARK = '#D8CBB2';
+
+/** Château : murs crénelés, porte ouverte vers l'avant, 4 tours à toits pointus ; un coussin rouge dedans. */
+function Castle() {
+  const wallH = 0.34;
+  const wall = (x: number, z: number, w: number, d: number, key: string) => (
+    <group key={key}>
+      <mesh geometry={GEO.box} material={mat(STONE)} position={[x, wallH / 2, z]} scale={[w, wallH, d]} />
+      {/* créneaux */}
+      {Array.from({ length: Math.max(1, Math.round(Math.max(w, d) / 0.16)) }, (_, i) => {
+        const n = Math.max(1, Math.round(Math.max(w, d) / 0.16));
+        const f = (i + 0.5) / n - 0.5;
+        return (
+          <mesh
+            key={i}
+            geometry={GEO.box}
+            material={mat(STONE_DARK)}
+            position={[x + (w > d ? f * w : 0), wallH + 0.04, z + (w > d ? 0 : f * d)]}
+            scale={[w > d ? 0.07 : d > w ? 0.09 : 0.07, 0.08, w > d ? 0.09 : 0.07]}
+          />
+        );
+      })}
+    </group>
+  );
+  return (
+    <>
+      {/* coussin à l'intérieur */}
+      <Ball color="#9E2B3A" position={[0, 0.05, 0]} scale={[0.5, 0.08, 0.4]} />
+      <Ball color="#C2475A" position={[0, 0.08, 0]} scale={[0.4, 0.05, 0.3]} />
+      {/* murs : fond, côtés, et façade avec une grande porte au milieu */}
+      {wall(0, -0.55, 1.36, 0.08, 'back')}
+      {wall(-0.68, 0, 0.08, 1.1, 'left')}
+      {wall(0.68, 0, 0.08, 1.1, 'right')}
+      {wall(-0.46, 0.55, 0.44, 0.08, 'front-left')}
+      {wall(0.46, 0.55, 0.44, 0.08, 'front-right')}
+      {/* arche de la porte */}
+      <mesh geometry={HALF_RING} material={mat(STONE_DARK)} position={[0, wallH * 0.55, 0.55]} scale={[0.24, 0.24, 0.45]} />
+      {/* tours */}
+      {(
+        [
+          [-0.68, -0.55],
+          [0.68, -0.55],
+          [-0.68, 0.55],
+          [0.68, 0.55],
+        ] as const
+      ).map(([x, z], i) => (
+        <group key={i} position={[x, 0, z]}>
+          <Cylinder color={STONE} finish="matte" position={[0, 0.3, 0]} scale={[0.13, 0.6, 0.13]} />
+          <Cone color="#C2475A" finish="matte" position={[0, 0.74, 0]} scale={[0.17, 0.28, 0.17]} />
+          <Cylinder color="#8A6343" finish="matte" position={[0, 0.95, 0]} scale={[0.008, 0.16, 0.008]} />
+          <mesh
+            geometry={GEO.box}
+            material={mat(i % 2 ? '#E2B43C' : '#4F8FD9')}
+            position={[0.045, 0.99, 0]}
+            scale={[0.08, 0.05, 0.005]}
+          />
+          {/* fenêtre */}
+          <mesh geometry={GEO.box} material={mat('#3A2A22')} position={[0, 0.42, z > 0 ? 0.128 : -0.128]} scale={[0.04, 0.07, 0.01]} />
+        </group>
+      ))}
+    </>
+  );
 }
 
 /** Emplacement fixe de chaque décoration (au bord, loin du panier). */

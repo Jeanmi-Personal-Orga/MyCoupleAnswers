@@ -82,8 +82,40 @@ const EMOTION_WISHES: Partial<Record<EmotionId, Partial<Record<Behavior, number>
   colere: { sulk: 60, walk: 25, sit: 15 },
   fatigue: { yawn: 25, sit: 35, look: 25, walk: 15 },
 };
+/** Démarche de chaque espèce (cadence des pas, amplitude, rebond, queue). */
+const GAITS: Record<
+  PetSpecies,
+  {
+    kind: 'walk' | 'trot' | 'hop' | 'waddle' | 'wiggle';
+    cadence: number;
+    swing: number;
+    bounce: number;
+    tailWag: number;
+    tailAmp: number;
+    tailLift: number;
+    idleWag: number;
+  }
+> = {
+  // chat : pas souples, presque sans rebond, queue haute qui ondule lentement
+  chat: { kind: 'walk', cadence: 6, swing: 0.4, bounce: 0.008, tailWag: 2.2, tailAmp: 0.25, tailLift: -0.15, idleWag: 1.4 },
+  // renard : trot léger, queue à l'horizontale
+  renard: { kind: 'trot', cadence: 8, swing: 0.5, bounce: 0.02, tailWag: 4, tailAmp: 0.15, tailLift: 0.15, idleWag: 1.8 },
+  // lapin : sauts
+  lapin: { kind: 'hop', cadence: 7, swing: 0, bounce: 0, tailWag: 0, tailAmp: 0, tailLift: 0, idleWag: 0 },
+  // panda roux : petits pas lents en se dandinant
+  panda_roux: { kind: 'waddle', cadence: 4.5, swing: 0.3, bounce: 0.012, tailWag: 2, tailAmp: 0.3, tailLift: 0.05, idleWag: 1.2 },
+  // chien : trot joyeux, queue qui remue tout le temps
+  chien: { kind: 'trot', cadence: 8, swing: 0.55, bounce: 0.03, tailWag: 14, tailAmp: 0.55, tailLift: -0.1, idleWag: 10 },
+  // axolotl : il ondule
+  axolotl: { kind: 'wiggle', cadence: 5, swing: 0.5, bounce: 0.004, tailWag: 0, tailAmp: 0.6, tailLift: 0, idleWag: 0 },
+};
+
 /** Son panier, au fond du tapis. */
-const BED = new THREE.Vector3(-0.5, 0, -0.42);
+const BED_X = -0.5;
+const BED_Z = -0.42;
+const BED = new THREE.Vector3(BED_X, 0, BED_Z);
+/** Devant la porte du château : il y passe avant d'entrer. */
+const CASTLE_GATE = new THREE.Vector3(BED_X, 0, BED_Z + 0.85);
 const BED_HEIGHT = 0.07;
 const WALK_SPEED: Record<MoodTier['id'], number> = { anges: 0.6, content: 0.45, creux: 0.4, affame: 0.25, malade: 0.15 };
 /** Il reste sur son tapis. */
@@ -99,11 +131,18 @@ function pickWeighted<T extends string>(weights: Partial<Record<T, number>>): T 
   return entries[0][0];
 }
 
-function randomSpot(from: THREE.Vector3, out: THREE.Vector3) {
-  for (let i = 0; i < 8; i++) {
+/** Le château (lit royal) : on ne se promène pas à travers ses murs. */
+const CASTLE = { minX: BED_X - 0.8, maxX: BED_X + 0.8, minZ: BED_Z - 0.7, maxZ: BED_Z + 0.75 };
+function inCastle(p: THREE.Vector3) {
+  return p.x > CASTLE.minX && p.x < CASTLE.maxX && p.z > CASTLE.minZ && p.z < CASTLE.maxZ;
+}
+
+function randomSpot(from: THREE.Vector3, out: THREE.Vector3, castle = false) {
+  for (let i = 0; i < 12; i++) {
     const angle = Math.random() * Math.PI * 2;
     const radius = Math.sqrt(Math.random()) * ROAM_RADIUS;
     out.set(Math.cos(angle) * radius, 0, Math.sin(angle) * radius);
+    if (castle && inCastle(out)) continue;
     if (out.distanceTo(from) > 0.3) return out;
   }
   return out;
@@ -252,6 +291,8 @@ function AnimatedCreature({
     caressStart: -1,
     /** Besoin en cours (accroupi) et ceux déjà faits tant que la base ne l'a pas noté. */
     squatKind: null as MessKind | null,
+    /** En route vers la porte du château avant d'entrer. */
+    viaGate: false,
     relieved: { caca: false, pipi: false } as Record<MessKind, boolean>,
   });
   const [tools] = useState(() => ({
@@ -271,6 +312,8 @@ function AnimatedCreature({
     const b = brain.current;
     const m = mover.current;
     const w = body.current;
+    // lit royal = château à murs : on passe par la porte et on ne traverse pas les murs
+    const castle = outfit?.panier === 'royal';
     if (!m || !w) return;
     const { camera, size } = state;
     const part = (name: string) => w.getObjectByName(name);
@@ -307,9 +350,11 @@ function AnimatedCreature({
     }
 
     // Sieste partagée : il va dans son panier, s'y couche ; réveillé, il bâille et repart.
+    // Château : il passe d'abord devant la porte, puis entre.
     if (sleeping && b.behavior !== 'nap' && b.behavior !== 'gotobed' && !c.caressing && !reaction.current) {
       b.behavior = 'gotobed';
-      b.target.copy(BED);
+      b.viaGate = castle && !inCastle(m.position);
+      b.target.copy(b.viaGate ? CASTLE_GATE : BED);
       b.speed = 0.3;
       b.until = t + 20;
     } else if (!sleeping && (b.behavior === 'nap' || b.behavior === 'gotobed')) {
@@ -367,7 +412,7 @@ function AnimatedCreature({
       onRelieve(b.squatKind, Math.round(x * 1000) / 1000, Math.round(z * 1000) / 1000);
       b.squatKind = null;
       b.behavior = 'walk';
-      randomSpot(m.position, b.target);
+      randomSpot(m.position, b.target, castle);
       b.until = t + 5;
     }
     if (!busy && !sleeping && t > b.until) {
@@ -390,7 +435,7 @@ function AnimatedCreature({
         b.target.set((Math.random() - 0.5) * 0.3, 0, 0.55);
         b.until = t + 6;
       } else if (next === 'walk') {
-        randomSpot(m.position, b.target);
+        randomSpot(m.position, b.target, castle);
         b.until = t + 7;
       } else if (next === 'zoomies') b.until = t + 2.6;
       else if (next === 'dance') b.until = t + 2.2;
@@ -438,6 +483,10 @@ function AnimatedCreature({
           moving = true;
           stride = speed;
         }
+      } else if (b.behavior === 'gotobed' && b.viaGate) {
+        // Devant la porte du château : il entre.
+        b.viaGate = false;
+        b.target.copy(BED);
       } else if (b.behavior === 'gotobed') {
         // Arrivé au panier : il se couche, tourné vers le centre.
         b.behavior = 'nap';
@@ -511,16 +560,50 @@ function AnimatedCreature({
     eyes?.scale.set(1, t % 3.8 < 0.12 ? 0.12 : 1, 1);
     legs.forEach((leg) => leg?.rotation.set(0, 0, 0));
 
-    // Marche / course : pattes en diagonale, petit rebond.
+    // Marche / course : chaque espèce a sa démarche.
     if (moving) {
-      b.phase += delta * (6 + stride * 10);
-      const swing = Math.sin(b.phase) * Math.min(0.7, 0.35 + stride * 0.3);
-      if (fl) fl.rotation.x = swing;
-      if (br) br.rotation.x = swing;
-      if (fr) fr.rotation.x = -swing;
-      if (bl) bl.rotation.x = -swing;
-      if (root) root.position.y = Math.abs(Math.sin(b.phase)) * (0.02 + stride * 0.02);
-      if (tail) tail.rotation.y = Math.sin(t * 10) * 0.4;
+      const gait = GAITS[species];
+      b.phase += delta * (gait.cadence + stride * gait.cadence * 1.4);
+      const p = b.phase;
+      if (gait.kind === 'hop') {
+        // Lapin : il sautille, pattes avant ensemble puis pattes arrière ensemble.
+        const air = Math.max(0, Math.sin(p));
+        const reach = Math.sin(p) * 0.55;
+        if (fl) fl.rotation.x = -reach;
+        if (fr) fr.rotation.x = -reach;
+        if (bl) bl.rotation.x = reach * 0.9;
+        if (br) br.rotation.x = reach * 0.9;
+        if (root) {
+          root.position.y = air * (0.1 + stride * 0.06);
+          root.rotation.x = -Math.cos(p) * 0.14;
+        }
+        if (tail) tail.rotation.x = -air * 0.4;
+      } else {
+        const swing = Math.sin(p) * Math.min(0.7, gait.swing + stride * 0.25);
+        if (fl) fl.rotation.x = swing;
+        if (br) br.rotation.x = swing;
+        if (fr) fr.rotation.x = -swing;
+        if (bl) bl.rotation.x = -swing;
+        if (root) root.position.y = Math.abs(Math.sin(p)) * gait.bounce * (1 + stride);
+        if (gait.kind === 'waddle' && root) {
+          // Panda roux : il se dandine, tête basse, à petits pas.
+          root.rotation.z = Math.sin(p) * 0.07;
+          if (head) head.rotation.x += 0.18;
+        }
+        if (gait.kind === 'wiggle' && root) {
+          // Axolotl : tout le corps ondule, la queue balaie.
+          root.rotation.y = Math.sin(p) * 0.16;
+          if (tail) tail.rotation.y = -Math.sin(p - 0.8) * 0.7;
+        } else if (tail) {
+          tail.rotation.y = Math.sin(t * gait.tailWag) * gait.tailAmp;
+          tail.rotation.x = gait.tailLift;
+        }
+      }
+    } else if (b.behavior === 'idle' || b.behavior === 'look' || b.behavior === 'attend') {
+      // Au repos : le chien remue la queue, le chat la balance doucement, l'axolotl ondule à peine.
+      const gait = GAITS[species];
+      if (tail && gait.idleWag > 0) tail.rotation.y = Math.sin(t * gait.idleWag) * gait.tailAmp * 0.8;
+      if (species === 'axolotl' && root) root.rotation.y = Math.sin(t * 1.2) * 0.04;
     }
 
     // Postures selon ce qu'il fait (couché dans son panier, il le reste même caressé).
