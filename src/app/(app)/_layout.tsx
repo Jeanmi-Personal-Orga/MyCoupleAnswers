@@ -39,6 +39,11 @@ export default function AppLayout() {
         // Pas de balayage « retour » : on joue avec le doigt dans la scène ; on sort par « Accueil ».
         options={{ headerShown: true, title: 'Votre compagnon', headerBackTitle: 'Accueil', gestureEnabled: false }}
       />
+      <Stack.Screen name="chat" options={{ headerShown: true, title: 'Conversation', headerBackTitle: 'Accueil' }} />
+      <Stack.Screen
+        name="photo-view"
+        options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }}
+      />
       <Stack.Screen
         name="challenges"
         options={{ headerShown: true, title: 'Défis & succès', headerBackTitle: 'Retour' }}

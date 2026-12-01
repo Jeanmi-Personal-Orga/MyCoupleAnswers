@@ -29,8 +29,7 @@ export default function PhotoScreen() {
         height: Number(height),
         caption,
       });
-      router.dismissTo('/');
-      Alert.alert('Envoyé 💛', 'Ta photo est partie.');
+      router.dismissTo('/chat');
     } catch (e) {
       console.warn(e);
       Alert.alert('Oups', 'La photo n’a pas pu partir. Vérifie ta connexion et réessaie.');

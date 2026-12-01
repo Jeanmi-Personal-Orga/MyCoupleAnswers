@@ -66,8 +66,7 @@ export default function MusicScreen() {
     try {
       await sendMusic({ coupleId: profile.couple_id, authorId: profile.id, music: selected });
       player.stop();
-      router.dismissTo('/');
-      Alert.alert('Envoyé 💛', `« ${selected.trackName} » est parti.`);
+      router.dismissTo('/chat');
     } catch (e) {
       console.warn(e);
       Alert.alert('Oups', 'Le morceau n’a pas pu partir. Vérifie ta connexion et réessaie.');

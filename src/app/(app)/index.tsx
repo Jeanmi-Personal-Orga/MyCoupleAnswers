@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ChallengesCard } from '@/components/challenges-card';
 import { DailyQuestionCard } from '@/components/daily-question-card';
@@ -56,7 +56,9 @@ export default function HomeScreen() {
         {question ? <DailyQuestionCard question={question} partnerName={partnerName} /> : null}
 
         {lastItem ? (
-          <ItemCard item={lastItem} authorName={partnerName} />
+          <Pressable accessibilityRole="button" onPress={() => router.push('/chat')}>
+            <ItemCard item={lastItem} authorName={partnerName} />
+          </Pressable>
         ) : loading ? null : (
           <View style={styles.empty}>
             <Text style={styles.emoji}>🌱</Text>
@@ -67,7 +69,7 @@ export default function HomeScreen() {
         )}
       </ScrollView>
 
-      <Button label="Envoyer quelque chose 💌" onPress={() => router.push('/send')} />
+      <Button label={partner ? `💬 Conversation avec ${partnerName}` : '💬 Conversation'} onPress={() => router.push('/chat')} />
       <Text style={styles.link} onPress={signOut}>
         Se déconnecter
       </Text>

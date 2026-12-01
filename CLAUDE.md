@@ -23,7 +23,7 @@ pour le widget et les modules natifs absents d'Expo Go. `expo-widgets` n'existe 
 src/app/            routes expo-router (_layout.tsx = aiguillage par Stack.Protected)
   sign-in.tsx       connexion Apple
   couple.tsx        créer un couple (affiche le code) / rejoindre avec un code
-  (app)/            écrans réservés aux membres d'un couple (index = accueil, send = Envoyer)
+  (app)/            écrans réservés aux membres d'un couple (index = accueil, chat = conversation et historique)
 src/components/     composants UI partagés (ui.tsx, item-card, pet-card…)
   pet3d/            compagnon 3D (React Three Fiber + expo-gl) : modèles en primitives, scène, gestes
 src/lib/            supabase.ts (client), auth.tsx, items.ts, questions.ts, pet.ts, music.ts, widget.ts, database.types.ts
@@ -93,7 +93,7 @@ supabase/dev/       scripts DEV : faux partenaire « Test 💛 » (créer, envoy
 - La racine doit avoir `containerBackground(couleur, 'widget')`.
 - Les images doivent être copiées dans `widgetsDirectory` (App Group) : utiliser `updateLastItemWidget()` de `src/lib/widget.ts`.
   Garder les images petites (mémoire du widget limitée).
-- Le tap ouvre `mycoupleanswers:///send` (modifier `widgetURL`).
+- Le tap ouvre `mycoupleanswers:///chat` (la conversation ; modifier `widgetURL`).
 
 ## Partage sans licence Apple (Expo Go + EAS Update)
 

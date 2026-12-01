@@ -36,7 +36,7 @@ function LastItemWidget(props: LastItemWidgetProps) {
   return (
     <VStack
       spacing={6}
-      modifiers={[containerBackground(cream, 'widget'), widgetURL('mycoupleanswers:///send')]}>
+      modifiers={[containerBackground(cream, 'widget'), widgetURL('mycoupleanswers:///chat')]}>
       <Text
         modifiers={[
           font({ size: 13, weight: 'bold', design: 'rounded' }),

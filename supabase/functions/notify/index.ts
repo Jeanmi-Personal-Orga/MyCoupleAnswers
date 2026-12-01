@@ -79,12 +79,12 @@ Deno.serve(async (req) => {
   // 3. Le message.
   let push: Push;
   if (item?.type === 'photo') {
-    push = { title: `${name} t’a envoyé une photo 📷`, body: item.text ? truncate(item.text) : 'Ouvre vite pour la voir 💛', url: '/' };
+    push = { title: `${name} t’a envoyé une photo 📷`, body: item.text ? truncate(item.text) : 'Ouvre vite pour la voir 💛', url: '/chat' };
   } else if (item?.type === 'note') {
-    push = { title: `${name} t’a écrit un mot ✍️`, body: truncate(item.text ?? ''), url: '/' };
+    push = { title: `${name} t’a écrit un mot ✍️`, body: truncate(item.text ?? ''), url: '/chat' };
   } else if (item?.type === 'music') {
     const m = item.music ?? {};
-    push = { title: `${name} t’a envoyé un morceau 🎵`, body: `${m.trackName ?? ''} — ${m.artistName ?? ''}`, url: '/' };
+    push = { title: `${name} t’a envoyé un morceau 🎵`, body: `${m.trackName ?? ''} — ${m.artistName ?? ''}`, url: '/chat' };
   } else {
     const { count } = await admin
       .from('answers')

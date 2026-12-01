@@ -17,8 +17,7 @@ export default function NoteScreen() {
     setBusy(true);
     try {
       await sendNote({ coupleId: profile.couple_id, authorId: profile.id, text });
-      router.dismissTo('/');
-      Alert.alert('Envoyé 💛', 'Ton mot est parti.');
+      router.dismissTo('/chat');
     } catch (e) {
       console.warn(e);
       Alert.alert('Oups', 'Le mot n’a pas pu partir. Vérifie ta connexion et réessaie.');
