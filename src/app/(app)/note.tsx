@@ -2,24 +2,31 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { Alert, KeyboardAvoidingView, Text, TextInput } from 'react-native';
 
-import { Button, Screen } from '@/components/ui';
+import { Body, Button, Screen } from '@/components/ui';
+import { usePartner } from '@/hooks/use-partner';
 import { useAuth } from '@/lib/auth';
-import { NOTE_MAX_LENGTH, sendNote } from '@/lib/items';
+import { HOME_NOTE_MAX_LENGTH, setHomeNote } from '@/lib/home-note';
 import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
+/**
+ * « Un petit mot » : un mot laissé sur l'accueil de sa moitié (rien à voir avec la conversation).
+ * Un seul à la fois : le nouveau remplace l'ancien.
+ */
 export default function NoteScreen() {
   const styles = useStyles();
   const colors = useColors();
-  const { profile } = useAuth();
-  const [text, setText] = useState('');
+  const { profile, refreshProfile } = useAuth();
+  const { partnerName } = usePartner(profile?.couple_id, profile?.id);
+  const [text, setText] = useState(profile?.home_note ?? '');
   const [busy, setBusy] = useState(false);
 
   async function onSend() {
-    if (!profile?.couple_id || busy) return;
+    if (!profile || busy) return;
     setBusy(true);
     try {
-      await sendNote({ coupleId: profile.couple_id, authorId: profile.id, text });
-      router.dismissTo('/chat');
+      await setHomeNote(profile.id, text);
+      await refreshProfile();
+      router.back();
     } catch (e) {
       console.warn(e);
       Alert.alert('Oups', 'Le mot n’a pas pu partir. Vérifie ta connexion et réessaie.');
@@ -27,23 +34,24 @@ export default function NoteScreen() {
     }
   }
 
-  const remaining = NOTE_MAX_LENGTH - text.length;
+  const remaining = HOME_NOTE_MAX_LENGTH - text.length;
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.flex} keyboardVerticalOffset={100}>
       <Screen>
+        <Body>Il s’affichera sur l’accueil de {partnerName}, à l’ouverture de l’app 💌</Body>
         <TextInput
           value={text}
           onChangeText={setText}
-          placeholder="Un petit mot, une citation, une pensée…"
+          placeholder="Bonne journée mon cœur, pense à moi…"
           placeholderTextColor={colors.inkSoft}
           multiline
           autoFocus
-          maxLength={NOTE_MAX_LENGTH}
+          maxLength={HOME_NOTE_MAX_LENGTH}
           style={styles.input}
         />
-        {remaining < 200 ? <Text style={styles.counter}>{remaining}</Text> : null}
-        <Button label="Envoyer" onPress={onSend} loading={busy} disabled={!text.trim()} />
+        {remaining < 60 ? <Text style={styles.counter}>{remaining}</Text> : null}
+        <Button label="Laisser ce mot" onPress={onSend} loading={busy} disabled={!text.trim()} />
       </Screen>
     </KeyboardAvoidingView>
   );

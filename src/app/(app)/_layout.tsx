@@ -73,7 +73,7 @@ export default function AppLayout() {
       />
       <Stack.Screen
         name="note"
-        options={{ headerShown: true, title: 'Un mot', presentation: 'modal' }}
+        options={{ headerShown: true, title: 'Un petit mot', presentation: 'modal' }}
       />
     </Stack>
   );

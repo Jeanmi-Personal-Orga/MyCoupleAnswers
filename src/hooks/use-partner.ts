@@ -1,5 +1,6 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import * as Crypto from 'expo-crypto';
+import { useCallback, useEffect, useState } from 'react';
 
 import { useAuth } from '@/lib/auth';
 import { supabase, type Profile } from '@/lib/supabase';
@@ -32,6 +33,21 @@ export function usePartner(coupleId: string | null | undefined, myId: string | u
         .then(({ data }) => setInviteCode(data?.invite_code ?? null));
     }, [coupleId, myId]),
   );
+
+  // En direct : son petit mot, son prénom, son cœur… changent dès qu'elle les modifie.
+  useEffect(() => {
+    if (!coupleId || !myId) return;
+    const channel = supabase
+      .channel(`partner:${coupleId}:${Crypto.randomUUID()}`)
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `couple_id=eq.${coupleId}` }, (payload) => {
+        const row = payload.new as Profile;
+        if (row.id !== myId) setPartner(row);
+      })
+      .subscribe();
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [coupleId, myId]);
 
   // Le surnom qu'on lui a donné (Réglages) passe avant son prénom.
   const partnerName = profile?.partner_nickname?.trim() || partner?.display_name || 'Ta moitié';

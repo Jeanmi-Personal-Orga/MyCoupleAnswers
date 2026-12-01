@@ -5,7 +5,6 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { ChallengesCard } from '@/components/challenges-card';
 import { DailyQuestionCard } from '@/components/daily-question-card';
 import { GoldBadge } from '@/components/gold-badge';
-import { ItemCard } from '@/components/item-card';
 import { PetCard } from '@/components/pet-card';
 import { Screen } from '@/components/ui';
 import { useDailyQuestion } from '@/hooks/use-daily-question';
@@ -97,17 +96,26 @@ export default function HomeScreen() {
         {/* envoyer en un geste */}
         {partner ? (
           <View style={styles.actions}>
-            <QuickAction emoji="✍️" label="Un petit mot" onPress={() => router.push('/chat')} />
+            <QuickAction emoji="✍️" label="Un petit mot" onPress={() => router.push('/note')} />
           </View>
         ) : null}
+        {partner && profile?.home_note ? (
+          <Text style={styles.myNote} numberOfLines={2}>
+            Ton mot pour {partnerName} : « {profile.home_note} »
+          </Text>
+        ) : null}
 
-        {lastItem ? (
-          <>
-            <Text style={styles.section}>De {partnerName}</Text>
-            <Pressable accessibilityRole="button" onPress={() => router.push('/chat')}>
-              <ItemCard item={lastItem} authorName={partnerName} />
-            </Pressable>
-          </>
+        {/* son petit mot (rien à voir avec la conversation) */}
+        {partner ? (
+          <View style={styles.noteCard}>
+            <Text style={styles.noteFrom}>
+              💌 De {partnerName}
+              {partner.home_note_at ? <Text style={styles.noteWhen}> · {timeAgo(partner.home_note_at)}</Text> : null}
+            </Text>
+            <Text style={[styles.noteText, !partner.home_note && styles.noteEmpty]}>
+              {partner.home_note ?? `Pas encore de petit mot de ${partnerName}…`}
+            </Text>
+          </View>
         ) : null}
 
         {question || (progress && pet?.species) ? <Text style={styles.section}>Aujourd’hui</Text> : null}
@@ -190,6 +198,19 @@ const useStyles = makeStyles((colors) => ({
   actionLabel: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
   banner: { backgroundColor: colors.sageLight, borderRadius: radius.md, padding: spacing.md },
   bannerText: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
+  noteCard: {
+    backgroundColor: colors.card,
+    borderRadius: radius.lg,
+    padding: spacing.md,
+    gap: spacing.xs,
+    borderLeftWidth: 4,
+    borderLeftColor: colors.terracotta,
+  },
+  noteFrom: { fontFamily: fonts.bold, fontSize: 14, color: colors.terracotta },
+  noteWhen: { fontFamily: fonts.regular, color: colors.inkSoft },
+  noteText: { fontFamily: fonts.regular, fontSize: 19, lineHeight: 26, color: colors.ink },
+  noteEmpty: { fontSize: 15, color: colors.inkSoft, fontStyle: 'italic' },
+  myNote: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkSoft, textAlign: 'center' },
   history: { fontFamily: fonts.bold, fontSize: 14, color: colors.terracotta, textAlign: 'right' },
   section: { fontFamily: fonts.extraBold, fontSize: 18, color: colors.ink, marginTop: spacing.xs },
   empty: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.lg },

@@ -391,14 +391,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "couple_id": string | null,"created_at": string,"display_name": string | null,"expo_push_token": string | null,"heart": string,"id": string,"joined_at": string | null,"partner_nickname": string | null
+                    "couple_id": string | null,"created_at": string,"display_name": string | null,"expo_push_token": string | null,"heart": string,"home_note": string | null,"home_note_at": string | null,"id": string,"joined_at": string | null,"partner_nickname": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "couple_id"?: string | null,"created_at"?: string,"display_name"?: string | null,"expo_push_token"?: string | null,"heart"?: string,"id": string,"joined_at"?: string | null,"partner_nickname"?: string | null
+                    "couple_id"?: string | null,"created_at"?: string,"display_name"?: string | null,"expo_push_token"?: string | null,"heart"?: string,"home_note"?: string | null,"home_note_at"?: string | null,"id": string,"joined_at"?: string | null,"partner_nickname"?: string | null
                   }
                   Update: {
-                    "couple_id"?: string | null,"created_at"?: string,"display_name"?: string | null,"expo_push_token"?: string | null,"heart"?: string,"id"?: string,"joined_at"?: string | null,"partner_nickname"?: string | null
+                    "couple_id"?: string | null,"created_at"?: string,"display_name"?: string | null,"expo_push_token"?: string | null,"heart"?: string,"home_note"?: string | null,"home_note_at"?: string | null,"id"?: string,"joined_at"?: string | null,"partner_nickname"?: string | null
                   }
                   Relationships: [
                     {
@@ -564,6 +564,9 @@ isOneToOne: true
             }[]
                            },
 "has_answered":
+{ Args: { "q_id": number }; Returns: boolean
+                           },
+"is_past_daily_question":
 { Args: { "q_id": number }; Returns: boolean
                            },
 "join_couple":
