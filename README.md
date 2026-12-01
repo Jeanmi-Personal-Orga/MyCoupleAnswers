@@ -14,14 +14,14 @@ Ce dépôt est public pour que tu puisses **faire ta propre version** pour ton c
   historique de toutes vos photos et musiques.
 - **Question du jour** : chacun répond ; on ne voit la réponse de l'autre qu'après avoir répondu.
   Historique « Nos questions ».
-- **Compagnon 3D** à choisir ensemble parmi 15 animaux (chat, chien, renard, lapin, panda, panda roux, koala,
+- **Compagnon 3D** à choisir ensemble parmi 16 animaux (chat, chien, renard, lapin, panda, panda roux, koala, dinosaure,
   ourson, hamster, cochon, mouton, hérisson, tigre, souris, axolotl) :
   - il vit sa vie (marche, dort, fait des bêtises) et a un caractère tiré au hasard ;
   - on le caresse, on le nourrit et on nettoie derrière lui ;
   - il a ses jauges (humeur, énergie, câlins, propreté, rondeur) ;
   - on peut changer ses couleurs, l'habiller, et changer d'animal avec l'accord des deux.
-- **Défis du jour, succès et pièces d'or** (pot commun), et une **boutique** : chapeaux, colliers, lunettes,
-  paniers (dont un château), lieux (jardin, plage, nuit étoilée, Noël…) et décos.
+- **Défis du jour, succès et pièces d’or** (pot commun), et une **boutique** de 100 articles : chapeaux, colliers, ailes, lunettes,
+  paniers (château, igloo, niche…), 17 lieux (forêt, sous l’océan, Paris, aurore boréale…) et décos.
 - **Réglages** : prénom, cœur après le prénom, surnom de sa moitié, thème clair / sombre / automatique.
 - Interface en français, style cosy (crème, terracotta, vert sauge).
 

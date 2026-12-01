@@ -34,6 +34,7 @@ export const DEFAULT_COLORS: Record<PetSpecies, PetColors> = {
   herisson: { coat: '#6E5440', belly: '#F0DCC2', tail: '#6E5440', accent: '#E9D4B8', eyes: '#1E1416' },
   tigre: { coat: '#E98A2E', belly: '#FFF6EA', tail: '#E98A2E', accent: '#241A16', eyes: '#C9A53A' },
   souris: { coat: '#B8AFA8', belly: '#F3EEEA', tail: '#F0B8BE', accent: '#F2B8BE', eyes: '#1E1416' },
+  dino: { coat: '#7CC46A', belly: '#E6F0BE', tail: '#7CC46A', accent: '#F29A3E', eyes: '#2A1A14' },
 };
 
 /** Ce que veut dire « détails » selon l'espèce (affiché dans l'écran de personnalisation). */
@@ -53,6 +54,7 @@ export const ACCENT_LABEL: Record<PetSpecies, string> = {
   herisson: 'Bout des piquants',
   tigre: 'Rayures',
   souris: 'Oreilles',
+  dino: 'Plaques du dos',
 };
 
 export const LOOK_PARTS: { id: LookPart; label: string; emoji: string }[] = [

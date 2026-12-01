@@ -118,6 +118,7 @@ const SPECIAL_DURATION: Record<PetSpecies, number> = {
   herisson: 3.2,
   tigre: 2.6,
   souris: 2.4,
+  dino: 2.8,
 };
 
 type Rig = {
@@ -315,6 +316,18 @@ function specialMove(species: PetSpecies, e: number, t: number, r: Rig) {
       eyes?.scale.set(1, 1 - 0.95 * k, 1);
       break;
     }
+    case 'dino': {
+      // Rawr ! Il se cabre, tête en l'air, et tape des pattes avant en remuant la queue.
+      if (root) root.rotation.x = -0.28 * k;
+      if (head) {
+        head.rotation.x = -0.55 * k + Math.sin(t * 30) * 0.04 * k;
+        head.rotation.y = Math.sin(t * 3) * 0.2 * k;
+      }
+      if (fl) fl.rotation.x = rest(fl) - Math.max(0, Math.sin(t * 6)) * 0.7 * k;
+      if (fr) fr.rotation.x = rest(fr) - Math.max(0, -Math.sin(t * 6)) * 0.7 * k;
+      if (tail) tail.rotation.y = Math.sin(t * 7) * 0.45 * k;
+      break;
+    }
     case 'tigre': {
       // À l'affût : avant baissé, il remue l'arrière-train… puis bondit.
       const pounce = e > 1.8 ? Math.sin(((e - 1.8) / 0.8) * Math.PI) : 0;
@@ -422,6 +435,17 @@ const GAITS: Record<
   mouton: { kind: 'trot', cadence: 7, swing: 0.45, bounce: 0.022, tailWag: 10, tailAmp: 0.35, tailLift: 0, idleWag: 3 },
   // hérisson : trottine au ras du sol
   herisson: { kind: 'walk', cadence: 11, swing: 0.4, bounce: 0.004, tailWag: 0, tailAmp: 0, tailLift: 0, idleWag: 0 },
+  // dinosaure : pas lourds en se dandinant, longue queue qui balance
+  dino: {
+    kind: 'waddle',
+    cadence: 4.2,
+    swing: 0.35,
+    bounce: 0.015,
+    tailWag: 2,
+    tailAmp: 0.35,
+    tailLift: 0.1,
+    idleWag: 1,
+  },
   // tigre : grands pas souples comme un chat, queue basse qui balance
   tigre: {
     kind: 'walk',

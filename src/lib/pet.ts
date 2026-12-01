@@ -27,6 +27,7 @@ export const SPECIES: { id: PetSpecies; emoji: string; label: string }[] = [
   { id: 'herisson', emoji: '🦔', label: 'Hérisson' },
   { id: 'tigre', emoji: '🐯', label: 'Tigre' },
   { id: 'souris', emoji: '🐭', label: 'Souris' },
+  { id: 'dino', emoji: '🦖', label: 'Dinosaure' },
 ];
 
 export function speciesInfo(id: PetSpecies | null | undefined) {

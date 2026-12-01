@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { createPetControls, PetScene } from '@/components/pet3d/pet-scene';
 import { Screen } from '@/components/ui';
@@ -26,6 +26,7 @@ const ABOUT: Record<PetSpecies, string> = {
   herisson: 'Timide sous ses piquants : il se roule en boule, puis renifle partout avec son museau pointu.',
   tigre: 'Un bébé tigre rayé, joueur comme un chaton, qui fait des « roaar » tout mignons.',
   souris: 'Minuscule et curieuse, avec ses grandes oreilles rondes et sa longue queue rose.',
+  dino: 'Un bébé dinosaure à plaques sur le dos : il tape des pattes et pousse des « rawr » ravis.',
 };
 
 /** Galerie des compagnons en 3D (on fait défiler avec ◀ ▶). */
@@ -35,6 +36,8 @@ export default function AnimalsScreen() {
   const { pet, look } = usePet(profile?.couple_id);
   const { start } = useLocalSearchParams<{ start?: string }>();
   const controlsRef = useRef(createPetControls());
+  // début du glissé du doigt sur l'aperçu (pour passer à l'animal suivant / précédent)
+  const swipeStartRef = useRef(0);
   const firstIndex = Math.max(
     0,
     SPECIES.findIndex((s) => s.id === (start ?? pet?.species)),
@@ -49,7 +52,17 @@ export default function AnimalsScreen() {
 
   return (
     <Screen style={styles.screen}>
-      <View style={styles.preview} pointerEvents="none">
+      <View
+        style={styles.preview}
+        // capture : le glissé est pour la galerie, pas pour caresser l’animal
+        onStartShouldSetResponderCapture={() => true}
+        onResponderGrant={(e) => {
+          swipeStartRef.current = e.nativeEvent.pageX;
+        }}
+        onResponderRelease={(e) => {
+          const dx = e.nativeEvent.pageX - swipeStartRef.current;
+          if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
+        }}>
         <PetScene
           // une scène neuve par espèce (il se pose au centre en arrivant)
           key={current.id}
@@ -92,7 +105,11 @@ export default function AnimalsScreen() {
         <Text style={styles.about}>{ABOUT[current.id]}</Text>
       </View>
 
-      <View style={styles.dots}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.dotsRow}
+        contentContainerStyle={styles.dots}>
         {SPECIES.map((s, i) => (
           <Pressable
             key={s.id}
@@ -104,7 +121,8 @@ export default function AnimalsScreen() {
             <Text style={styles.dotEmoji}>{s.emoji}</Text>
           </Pressable>
         ))}
-      </View>
+      </ScrollView>
+      <Text style={styles.hint}>Glisse le doigt sur l’animal ou sur la rangée pour tous les voir</Text>
     </Screen>
   );
 }
@@ -127,7 +145,9 @@ const useStyles = makeStyles((colors) => ({
   count: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkSoft },
   card: { backgroundColor: colors.card, borderRadius: radius.lg, padding: spacing.md },
   about: { fontFamily: fonts.regular, fontSize: 16, lineHeight: 23, color: colors.ink, textAlign: 'center' },
-  dots: { flexDirection: 'row', justifyContent: 'center', gap: spacing.sm },
+  dotsRow: { flexGrow: 0 },
+  dots: { flexDirection: 'row', gap: spacing.sm, paddingHorizontal: 2 },
+  hint: { fontFamily: fonts.regular, fontSize: 12, color: colors.inkSoft, textAlign: 'center' },
   dot: {
     width: 44,
     height: 44,

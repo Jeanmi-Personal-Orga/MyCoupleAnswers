@@ -991,6 +991,111 @@ function Souris({ outfit, look }: CreatureProps) {
   );
 }
 
+/** Bébé dinosaure (stégosaure) : peau lisse, plaques orange sur le dos, queue à pointes. */
+function Dino({ outfit, look }: CreatureProps) {
+  const c = petColors('dino', look);
+  const plates = [-0.42, -0.28, -0.12, 0.04, 0.2];
+  const tail: [number, number, number][] = [
+    [0, 0, 0],
+    [0, -0.06, -0.25],
+    [0, -0.08, -0.5],
+    [0, -0.04, -0.72],
+  ];
+  return (
+    <Dressed
+      outfit={outfit}
+      body={c.coat}
+      belly={c.belly}
+      legLength={0.8}
+      legWidth={1.75}
+      fur={0}
+      size={1.05}
+      torso={{ width: 1.15, height: 1.15, neck: 0.85, rump: 1.15 }}
+      headSize={1.05}
+      headScale={[0.44, 0.4, 0.52]}
+      eyes={{ iris: c.eyes, size: 0.085, spread: 0.22, height: 0.14, depth: 0.45 }}
+      snout={
+        <>
+          <Ball color={c.coat} position={[0, -0.1, 0.32]} scale={[0.36, 0.26, 0.32]} />
+          {[-1, 1].map((s) => (
+            <Ball key={s} color={shade(c.coat, -0.35)} position={[s * 0.07, -0.02, 0.62]} scale={[0.02, 0.015, 0.01]} />
+          ))}
+          {/* grand sourire */}
+          <Ball
+            color={shade(c.coat, -0.45)}
+            position={[0, -0.18, 0.58]}
+            scale={[0.17, 0.012, 0.02]}
+            rotation={[0, 0, 0]}
+          />
+          <Ball color={c.belly} position={[0, -0.25, 0.4]} scale={[0.25, 0.1, 0.22]} />
+        </>
+      }
+      headExtras={
+        // taches sur le crâne
+        <>
+          {[
+            [-0.12, 0.32, 0.12],
+            [0.14, 0.3, 0.05],
+            [0, 0.36, -0.12],
+          ].map(([x, y, z]) => (
+            <Ball key={x} color={shade(c.coat, -0.15)} position={[x, y, z]} scale={[0.07, 0.03, 0.06]} />
+          ))}
+        </>
+      }
+      bodyExtras={
+        <>
+          {/* plaques du dos, en double rangée décalée */}
+          {plates.map((z, i) => {
+            const h = 0.11 + Math.sin(((i + 0.5) / plates.length) * Math.PI) * 0.07;
+            return [-1, 1].map((s) => (
+              <Cone
+                key={`${z}${s}`}
+                color={c.accent}
+                finish="gloss"
+                position={[s * 0.05, 0.24 + h * 0.6, z + s * 0.05]}
+                scale={[0.1, h * 1.5, 0.025]}
+                rotation={[0, Math.PI / 2, s * 0.25]}
+              />
+            ));
+          })}
+          {/* taches */}
+          {[
+            [-0.17, 0.12, -0.3],
+            [0.18, 0.1, -0.05],
+            [-0.2, 0.05, 0.12],
+            [0.15, 0.16, -0.38],
+          ].map(([x, y, z]) => (
+            <Ball key={`${x}${z}`} color={shade(c.coat, -0.15)} position={[x, y, z]} scale={[0.05, 0.05, 0.07]} />
+          ))}
+        </>
+      }
+      tail={
+        <>
+          <FurTail
+            id={`dino-${c.tail}`}
+            baseColor={c.tail}
+            points={tail}
+            radius={(u) => 0.12 * (1 - u * 0.85)}
+            colorAt={() => c.tail}
+            fur={0}
+          />
+          {/* pointes au bout de la queue */}
+          {[-1, 1].map((s) => (
+            <Cone
+              key={s}
+              color={c.accent}
+              finish="gloss"
+              position={[s * 0.06, 0.0, -0.62]}
+              scale={[0.025, 0.12, 0.025]}
+              rotation={[0.4, 0, -s * 1.1]}
+            />
+          ))}
+        </>
+      }
+    />
+  );
+}
+
 export const CREATURES: Record<PetSpecies, (props: CreatureProps) => React.JSX.Element> = {
   chat: Chat,
   renard: Renard,
@@ -1007,4 +1112,5 @@ export const CREATURES: Record<PetSpecies, (props: CreatureProps) => React.JSX.E
   herisson: Herisson,
   tigre: Tigre,
   souris: Souris,
+  dino: Dino,
 };

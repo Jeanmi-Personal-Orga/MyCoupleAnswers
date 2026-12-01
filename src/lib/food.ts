@@ -21,6 +21,7 @@ export const FAVORITE_FOOD: Record<PetSpecies, string> = {
   herisson: 'fraise',
   tigre: 'steak',
   souris: 'fromage',
+  dino: 'salade',
 };
 
 export async function fetchFoods(): Promise<FoodItem[]> {

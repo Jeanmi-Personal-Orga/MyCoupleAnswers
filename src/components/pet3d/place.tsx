@@ -3,6 +3,7 @@ import { memo, useRef } from 'react';
 import * as THREE from 'three';
 
 import { Ball, Capsule, Cone, Cylinder, GEO, mat, Ring } from './parts';
+import { INDOOR, MORE_DECOR_AT, MORE_PLACES, MoreBackdrop, MoreBed, MoreDecorationModel } from './scenes';
 
 type V3 = [number, number, number];
 
@@ -10,7 +11,7 @@ type V3 = [number, number, number];
  * Ambiance de chaque lieu : ciel en dégradé (haut → horizon), sol jusqu'à l'horizon,
  * brume de la couleur de l'horizon et lumières.
  */
-type PlaceLook = {
+export type PlaceLook = {
   skyTop: string;
   horizon: string;
   floor: string;
@@ -69,6 +70,7 @@ export const PLACES: Record<string, PlaceLook> = {
     patch: '#F6F9FC',
     light: { sky: '#F4F8FF', ground: '#D9E3EE', hemi: 1.05, sun: '#FFF4E6', sunI: 1.3, fill: 0.45 },
   },
+  ...MORE_PLACES,
 };
 
 export function placeLook(id: string): PlaceLook {
@@ -105,7 +107,7 @@ export function PlaceLights({ id }: { id: string }) {
   const { light, horizon } = placeLook(id);
   return (
     <>
-      <fog attach="fog" args={[horizon, id === 'salon' ? 30 : 9, id === 'salon' ? 60 : 26]} />
+      <fog attach="fog" args={[horizon, INDOOR.has(id) ? 30 : 9, INDOOR.has(id) ? 60 : 26]} />
       <hemisphereLight args={[light.sky, light.ground, light.hemi]} />
       <directionalLight position={[2.5, 4, 3]} intensity={light.sunI} color={light.sun} />
       <directionalLight position={[-3, 2, -2]} intensity={light.fill} color="#DCE6D6" />
@@ -122,7 +124,13 @@ export const Backdrop = memo(function Backdrop({ id }: { id: string }) {
     <>
       <mesh geometry={skyGeometry(look.skyTop, look.horizon)} material={skyMaterial} />
       {/* sol jusqu'à l'horizon */}
-      <mesh geometry={GEO.disc} material={mat(look.floor)} rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.004, 0]} scale={35} />
+      <mesh
+        geometry={GEO.disc}
+        material={mat(look.floor)}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, -0.004, 0]}
+        scale={35}
+      />
       {id === 'salon' ? <Living /> : null}
       {id === 'jardin' ? <Garden patch={look.patch} /> : null}
       {id === 'plage' ? <Beach patch={look.patch} /> : null}
@@ -130,6 +138,7 @@ export const Backdrop = memo(function Backdrop({ id }: { id: string }) {
       {id === 'noel' ? <Snow patch={look.patch} /> : null}
       {id === 'automne' ? <Autumn patch={look.patch} /> : null}
       {id === 'espace' ? <Space patch={look.patch} /> : null}
+      <MoreBackdrop id={id} patch={look.patch} />
     </>
   );
 });
@@ -160,8 +169,20 @@ function Living() {
       ))}
       {/* tapis rond : bordure terracotta, motif, centre crème */}
       <Patch color="#C96F4A" scale={1.32} />
-      <mesh geometry={GEO.disc} material={mat('#F3E6D0')} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.001, 0]} scale={1.22} />
-      <mesh geometry={GEO.torus} material={mat('#E7C9A6')} rotation={[Math.PI / 2, 0, 0]} position={[0, 0.002, 0]} scale={[0.9, 0.9, 0.05]} />
+      <mesh
+        geometry={GEO.disc}
+        material={mat('#F3E6D0')}
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[0, 0.001, 0]}
+        scale={1.22}
+      />
+      <mesh
+        geometry={GEO.torus}
+        material={mat('#E7C9A6')}
+        rotation={[Math.PI / 2, 0, 0]}
+        position={[0, 0.002, 0]}
+        scale={[0.9, 0.9, 0.05]}
+      />
       {/* mur */}
       <mesh geometry={GEO.box} material={mat('#F4E5D2')} position={[0, 2, -3.2]} scale={[18, 4, 0.1]} />
       <mesh geometry={GEO.box} material={mat('#E6CFB3')} position={[0, 0.35, -3.13]} scale={[18, 0.7, 0.06]} />
@@ -169,11 +190,22 @@ function Living() {
       {/* fenêtre */}
       <group position={[1.3, 1.9, -3.1]}>
         <mesh geometry={GEO.box} material={mat('#FFFFFF')} scale={[1.5, 1.15, 0.06]} />
-        <mesh geometry={GEO.box} material={mat('#BFE0F2', 1, 'glow')} position={[0, 0, 0.02]} scale={[1.35, 1.0, 0.04]} />
+        <mesh
+          geometry={GEO.box}
+          material={mat('#BFE0F2', 1, 'glow')}
+          position={[0, 0, 0.02]}
+          scale={[1.35, 1.0, 0.04]}
+        />
         <mesh geometry={GEO.box} material={mat('#FFFFFF')} position={[0, 0, 0.05]} scale={[0.05, 1.0, 0.04]} />
         <mesh geometry={GEO.box} material={mat('#FFFFFF')} position={[0, 0, 0.05]} scale={[1.35, 0.05, 0.04]} />
         {[-1, 1].map((s) => (
-          <Capsule key={s} color="#C96F4A" finish="matte" position={[s * 0.72, -0.05, 0.12]} scale={[0.14, 0.45, 0.06]} />
+          <Capsule
+            key={s}
+            color="#C96F4A"
+            finish="matte"
+            position={[s * 0.72, -0.05, 0.12]}
+            scale={[0.14, 0.45, 0.06]}
+          />
         ))}
       </group>
       {/* cadre avec un cœur */}
@@ -182,7 +214,13 @@ function Living() {
         <mesh geometry={GEO.box} material={mat('#FBF5EC')} position={[0, 0, 0.02]} scale={[0.58, 0.44, 0.04]} />
         <Ball color="#C96F4A" finish="matte" position={[-0.06, 0.03, 0.05]} scale={[0.08, 0.08, 0.02]} />
         <Ball color="#C96F4A" finish="matte" position={[0.06, 0.03, 0.05]} scale={[0.08, 0.08, 0.02]} />
-        <Cone color="#C96F4A" finish="matte" position={[0, -0.07, 0.05]} scale={[0.13, 0.13, 0.02]} rotation={[0, 0, Math.PI]} />
+        <Cone
+          color="#C96F4A"
+          finish="matte"
+          position={[0, -0.07, 0.05]}
+          scale={[0.13, 0.13, 0.02]}
+          rotation={[0, 0, Math.PI]}
+        />
       </group>
     </>
   );
@@ -224,7 +262,13 @@ function Garden({ patch }: { patch: string }) {
       <Tree at={[-3.4, 0, -4.5]} size={1.3} />
       {/* haie basse */}
       {Array.from({ length: 9 }, (_, i) => (
-        <Ball key={i} color={i % 2 ? '#6E9E5E' : '#78A866'} finish="matte" position={[-4 + i, 0.18, -2.1 - rand(i) * 0.3]} scale={[0.55, 0.3, 0.3]} />
+        <Ball
+          key={i}
+          color={i % 2 ? '#6E9E5E' : '#78A866'}
+          finish="matte"
+          position={[-4 + i, 0.18, -2.1 - rand(i) * 0.3]}
+          scale={[0.55, 0.3, 0.3]}
+        />
       ))}
       {/* fleurs et touffes d'herbe autour */}
       {Array.from({ length: 26 }, (_, i) => {
@@ -232,9 +276,23 @@ function Garden({ patch }: { patch: string }) {
         const r = 1.35 + rand(i, 3) * 0.8;
         return (
           <group key={i} position={[Math.cos(a) * r, 0, Math.sin(a) * r * 0.8]}>
-            <Cone color="#6E9E5E" finish="matte" position={[0, 0.06, 0]} scale={[0.03, 0.13, 0.03]} rotation={[0, 0, 0.2]} />
-            <Cone color="#7FAE6A" finish="matte" position={[0.03, 0.05, 0]} scale={[0.025, 0.1, 0.025]} rotation={[0, 0, -0.3]} />
-            {i % 2 === 0 ? <Ball color={flowers[i % flowers.length]} finish="matte" position={[0, 0.14, 0]} scale={0.04} /> : null}
+            <Cone
+              color="#6E9E5E"
+              finish="matte"
+              position={[0, 0.06, 0]}
+              scale={[0.03, 0.13, 0.03]}
+              rotation={[0, 0, 0.2]}
+            />
+            <Cone
+              color="#7FAE6A"
+              finish="matte"
+              position={[0.03, 0.05, 0]}
+              scale={[0.025, 0.1, 0.025]}
+              rotation={[0, 0, -0.3]}
+            />
+            {i % 2 === 0 ? (
+              <Ball color={flowers[i % flowers.length]} finish="matte" position={[0, 0.14, 0]} scale={0.04} />
+            ) : null}
           </group>
         );
       })}
@@ -252,12 +310,23 @@ function Beach({ patch }: { patch: string }) {
       <Patch color={patch} />
       {/* mer jusqu'à l'horizon + écume */}
       <mesh geometry={GEO.box} material={mat('#4FB0D3', 1, 'gloss')} position={[0, 0.0, -19]} scale={[80, 0.02, 30]} />
-      <mesh geometry={GEO.box} material={mat('#8ED3E6', 1, 'gloss')} position={[0, 0.005, -3.6]} scale={[80, 0.02, 1.2]} />
+      <mesh
+        geometry={GEO.box}
+        material={mat('#8ED3E6', 1, 'gloss')}
+        position={[0, 0.005, -3.6]}
+        scale={[80, 0.02, 1.2]}
+      />
       <mesh geometry={GEO.box} material={mat('#FFFFFF')} position={[0, 0.01, -2.95]} scale={[80, 0.02, 0.18]} />
       {/* palmier */}
       <group position={[-2.1, 0, -1.8]}>
         {Array.from({ length: 9 }, (_, i) => (
-          <Ball key={i} color={i % 2 ? '#A97C52' : '#B98B5F'} finish="matte" position={[i * 0.05 + i * i * 0.006, 0.12 + i * 0.2, 0]} scale={[0.11, 0.12, 0.11]} />
+          <Ball
+            key={i}
+            color={i % 2 ? '#A97C52' : '#B98B5F'}
+            finish="matte"
+            position={[i * 0.05 + i * i * 0.006, 0.12 + i * 0.2, 0]}
+            scale={[0.11, 0.12, 0.11]}
+          />
         ))}
         {Array.from({ length: 6 }, (_, i) => {
           const a = (i / 6) * Math.PI * 2;
@@ -287,7 +356,13 @@ function Beach({ patch }: { patch: string }) {
             rotation={[0, (i / 8) * Math.PI * 2, 0]}
           />
         ))}
-        <mesh geometry={GEO.box} material={mat('#4FA3D9')} position={[-0.3, 0.01, 0.5]} rotation={[0, 0.3, 0]} scale={[0.8, 0.01, 1.4]} />
+        <mesh
+          geometry={GEO.box}
+          material={mat('#4FA3D9')}
+          position={[-0.3, 0.01, 0.5]}
+          rotation={[0, 0.3, 0]}
+          scale={[0.8, 0.01, 1.4]}
+        />
       </group>
       <Ball color="#FFE0A0" finish="glow" position={[-2.5, 1.4, -14]} scale={1} />
       <Cloud at={[2.5, 3.2, -10]} size={0.9} />
@@ -371,10 +446,22 @@ function Snow({ patch }: { patch: string }) {
         <Ball color="#FFFFFF" position={[0, 0.25, 0]} scale={0.27} />
         <Ball color="#FFFFFF" position={[0, 0.62, 0]} scale={0.19} />
         <Ball color="#FFFFFF" position={[0, 0.9, 0]} scale={0.13} />
-        <Cone color="#F08A3A" finish="matte" position={[0, 0.9, 0.16]} scale={[0.025, 0.12, 0.025]} rotation={[Math.PI / 2, 0, 0]} />
+        <Cone
+          color="#F08A3A"
+          finish="matte"
+          position={[0, 0.9, 0.16]}
+          scale={[0.025, 0.12, 0.025]}
+          rotation={[Math.PI / 2, 0, 0]}
+        />
         <Ball color="#2B2B33" finish="gloss" position={[-0.045, 0.94, 0.11]} scale={0.018} />
         <Ball color="#2B2B33" finish="gloss" position={[0.045, 0.94, 0.11]} scale={0.018} />
-        <Ring color="#D33A3A" finish="matte" position={[0, 0.77, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.15, 0.15, 0.4]} />
+        <Ring
+          color="#D33A3A"
+          finish="matte"
+          position={[0, 0.77, 0]}
+          rotation={[Math.PI / 2, 0, 0]}
+          scale={[0.15, 0.15, 0.4]}
+        />
         <Cylinder color="#2B2B33" finish="matte" position={[0, 1.05, 0]} scale={[0.11, 0.12, 0.11]} />
       </group>
       {/* cadeaux */}
@@ -432,7 +519,12 @@ function AutumnTree({ at, size = 1, color }: { at: V3; size?: number; color: str
     <group position={at} scale={size}>
       <Cylinder color="#7A5236" finish="matte" position={[0, 0.45, 0]} scale={[0.09, 0.9, 0.09]} />
       <Ball color={color} finish="matte" position={[0, 1.15, 0]} scale={[0.5, 0.45, 0.5]} />
-      <Ball color={color === '#D9692E' ? '#E9A23B' : '#D9692E'} finish="matte" position={[0.25, 1.35, 0.1]} scale={0.32} />
+      <Ball
+        color={color === '#D9692E' ? '#E9A23B' : '#D9692E'}
+        finish="matte"
+        position={[0.25, 1.35, 0.1]}
+        scale={0.32}
+      />
       <Ball color="#C0392B" finish="matte" position={[-0.25, 1.3, -0.05]} scale={0.3} />
     </group>
   );
@@ -490,7 +582,14 @@ function Space({ patch }: { patch: string }) {
         [-0.9, -2.2, 0.5],
         [2.4, -2.5, 0.45],
       ].map(([x, z, r], i) => (
-        <Ring key={i} color="#4B4664" finish="matte" position={[x, 0.01, z]} rotation={[Math.PI / 2, 0, 0]} scale={[r, r, 0.6]} />
+        <Ring
+          key={i}
+          color="#4B4664"
+          finish="matte"
+          position={[x, 0.01, z]}
+          rotation={[Math.PI / 2, 0, 0]}
+          scale={[r, r, 0.6]}
+        />
       ))}
       {Array.from({ length: 60 }, (_, i) => (
         <Ball
@@ -536,8 +635,20 @@ export const BedModel = memo(function BedModel({ id }: { id: string }) {
       return (
         <>
           <Ball color="#B98A52" finish="matte" position={[0, 0.03, 0]} scale={[0.62, 0.05, 0.48]} />
-          <Ring color="#A87A44" finish="matte" position={[0, 0.1, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.58, 0.45, 0.9]} />
-          <Ring color="#C79A60" finish="matte" position={[0, 0.16, 0]} rotation={[Math.PI / 2, 0, 0]} scale={[0.56, 0.43, 0.7]} />
+          <Ring
+            color="#A87A44"
+            finish="matte"
+            position={[0, 0.1, 0]}
+            rotation={[Math.PI / 2, 0, 0]}
+            scale={[0.58, 0.45, 0.9]}
+          />
+          <Ring
+            color="#C79A60"
+            finish="matte"
+            position={[0, 0.16, 0]}
+            rotation={[Math.PI / 2, 0, 0]}
+            scale={[0.56, 0.43, 0.7]}
+          />
           <Ball color="#F2E3C9" finish="matte" position={[0, 0.07, 0]} scale={[0.5, 0.05, 0.37]} />
         </>
       );
@@ -577,7 +688,13 @@ export const BedModel = memo(function BedModel({ id }: { id: string }) {
           <group position={[0, 0, -0.2]}>
             <Cone color="#F6E3B4" finish="matte" position={[0, 0.55, 0]} scale={[0.6, 1.1, 0.45]} />
             {[-1, 0, 1].map((i) => (
-              <Cone key={i} color={i ? '#E2B43C' : '#C96F4A'} finish="matte" position={[i * 0.1, 0.62, 0.1]} scale={[0.03, 0.06, 0.03]} />
+              <Cone
+                key={i}
+                color={i ? '#E2B43C' : '#C96F4A'}
+                finish="matte"
+                position={[i * 0.1, 0.62, 0.1]}
+                scale={[0.03, 0.06, 0.03]}
+              />
             ))}
             {[-0.15, 0, 0.15].map((x) => (
               <Cylinder key={x} color="#8A6343" finish="matte" position={[x, 1.15, 0]} scale={[0.015, 0.25, 0.015]} />
@@ -585,6 +702,13 @@ export const BedModel = memo(function BedModel({ id }: { id: string }) {
           </group>
         </>
       );
+    case 'niche':
+    case 'coquillage':
+    case 'igloo':
+    case 'champignon':
+    case 'donut':
+    case 'nid':
+      return <MoreBed id={id} />;
     default:
       return (
         <>
@@ -634,7 +758,12 @@ function Castle() {
       {wall(-0.46, 0.55, 0.44, 0.08, 'front-left')}
       {wall(0.46, 0.55, 0.44, 0.08, 'front-right')}
       {/* arche de la porte */}
-      <mesh geometry={HALF_RING} material={mat(STONE_DARK)} position={[0, wallH * 0.55, 0.55]} scale={[0.24, 0.24, 0.45]} />
+      <mesh
+        geometry={HALF_RING}
+        material={mat(STONE_DARK)}
+        position={[0, wallH * 0.55, 0.55]}
+        scale={[0.24, 0.24, 0.45]}
+      />
       {/* tours */}
       {(
         [
@@ -655,7 +784,12 @@ function Castle() {
             scale={[0.08, 0.05, 0.005]}
           />
           {/* fenêtre */}
-          <mesh geometry={GEO.box} material={mat('#3A2A22')} position={[0, 0.42, z > 0 ? 0.128 : -0.128]} scale={[0.04, 0.07, 0.01]} />
+          <mesh
+            geometry={GEO.box}
+            material={mat('#3A2A22')}
+            position={[0, 0.42, z > 0 ? 0.128 : -0.128]}
+            scale={[0.04, 0.07, 0.01]}
+          />
         </group>
       ))}
     </>
@@ -674,6 +808,7 @@ const DECOR_AT: Record<string, [number, number]> = {
   gateau: [0.85, 0.8],
   bougies: [1.15, -0.8],
   arc_en_ciel: [0, -1.9],
+  ...MORE_DECOR_AT,
 };
 
 export const Decoration = memo(function Decoration({ id }: { id: string }) {
@@ -694,7 +829,13 @@ function DecorationModel({ id }: { id: string }) {
       return (
         <>
           <Ball color="#E9D84A" position={[0, 0.07, 0]} scale={0.07} />
-          <Ring color="#FFFFFF" finish="matte" position={[0, 0.07, 0]} rotation={[0.4, 0, 0.3]} scale={[0.07, 0.07, 0.03]} />
+          <Ring
+            color="#FFFFFF"
+            finish="matte"
+            position={[0, 0.07, 0]}
+            rotation={[0.4, 0, 0.3]}
+            scale={[0.07, 0.07, 0.03]}
+          />
         </>
       );
     case 'plante':
@@ -734,7 +875,13 @@ function DecorationModel({ id }: { id: string }) {
           <Ball color="#BFE3F2" finish="gloss" opacity={0.45} position={[0, 0.24, 0]} scale={0.14} />
           <Ball color="#7CC3E0" finish="gloss" opacity={0.6} position={[0, 0.21, 0]} scale={[0.12, 0.08, 0.12]} />
           <Ball color="#F08A3A" finish="gloss" position={[0.02, 0.23, 0]} scale={[0.035, 0.025, 0.02]} />
-          <Cone color="#F08A3A" finish="gloss" position={[-0.03, 0.23, 0]} scale={[0.02, 0.03, 0.01]} rotation={[0, 0, Math.PI / 2]} />
+          <Cone
+            color="#F08A3A"
+            finish="gloss"
+            position={[-0.03, 0.23, 0]}
+            scale={[0.02, 0.03, 0.01]}
+            rotation={[0, 0, Math.PI / 2]}
+          />
         </>
       );
     case 'sapin':
@@ -758,7 +905,13 @@ function DecorationModel({ id }: { id: string }) {
             [-0.1, 0.55, 0.08, '#D33A3A'],
             [0.1, 0.65, 0.04, '#F6CF4E'],
           ].map(([x, y, z, color], i) => (
-            <Ball key={i} color={color as string} finish="gloss" position={[x as number, y as number, z as number]} scale={0.03} />
+            <Ball
+              key={i}
+              color={color as string}
+              finish="gloss"
+              position={[x as number, y as number, z as number]}
+              scale={0.03}
+            />
           ))}
         </>
       );
@@ -771,7 +924,12 @@ function DecorationModel({ id }: { id: string }) {
             ['#F6CF4E', 0.0, 0.95],
           ].map(([color, x, y], i) => (
             <group key={i}>
-              <Ball color={color as string} finish="gloss" position={[x as number, y as number, 0]} scale={[0.13, 0.16, 0.13]} />
+              <Ball
+                color={color as string}
+                finish="gloss"
+                position={[x as number, y as number, 0]}
+                scale={[0.13, 0.16, 0.13]}
+              />
               <Cylinder
                 color="#FFFFFF"
                 finish="matte"
@@ -851,6 +1009,6 @@ function DecorationModel({ id }: { id: string }) {
         </>
       );
     default:
-      return null;
+      return <MoreDecorationModel id={id} />;
   }
 }

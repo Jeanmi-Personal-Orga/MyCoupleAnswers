@@ -200,4 +200,5 @@ if __name__ == '__main__':
     chirp('voice-herisson', 1300, up=1.1)
     grunt('voice-tigre', 170, length=0.5, wobble=0.1)
     chirp('voice-souris', 1900, up=1.25)
+    grunt('voice-dino', 230, length=0.55, wobble=0.18)
     print('ok :', sorted(os.listdir(OUT)))

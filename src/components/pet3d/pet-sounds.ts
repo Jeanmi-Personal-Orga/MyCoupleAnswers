@@ -32,6 +32,7 @@ const VOICES: Record<PetSpecies, number> = {
   herisson: require('@/assets/sounds/voice-herisson.wav'),
   tigre: require('@/assets/sounds/voice-tigre.wav'),
   souris: require('@/assets/sounds/voice-souris.wav'),
+  dino: require('@/assets/sounds/voice-dino.wav'),
 };
 
 export type PetSound = keyof typeof SOUNDS | 'voice';
@@ -53,6 +54,7 @@ export const VOICE_TEXT: Record<PetSpecies, { hello: string; happy: string; purr
   herisson: { hello: 'Pfff !', happy: 'Snif snif ♡', purr: '*se roule en boule* ♡' },
   tigre: { hello: 'Roaar !', happy: 'Rrrr ♡', purr: 'Rrrrrrr… ♡' },
   souris: { hello: 'Hiii !', happy: 'Couiii ♡', purr: '*frotte son museau* ♡' },
+  dino: { hello: 'Raawr !', happy: 'Rawr ♡', purr: 'Grrrou… ♡' },
 };
 
 /**
