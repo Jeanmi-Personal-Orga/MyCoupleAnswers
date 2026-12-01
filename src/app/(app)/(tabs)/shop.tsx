@@ -120,7 +120,7 @@ export default function ShopScreen() {
         options={{
           headerRight: () => (
             <View style={styles.headerGold}>
-              <GoldBadge gold={progress.gold} onPress={() => router.push('/challenges')} />
+              <GoldBadge compact gold={progress.gold} onPress={() => router.push('/challenges')} />
             </View>
           ),
         }}

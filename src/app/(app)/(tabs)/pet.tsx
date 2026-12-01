@@ -180,7 +180,7 @@ export default function PetScreen() {
       <Tabs.Screen
         options={{
           // en-tête minimal : ⓘ à gauche, l'or à droite, plus de place pour lui
-          headerStyle: { backgroundColor: colors.cream, height: insets.top + 30 },
+          headerStyle: { backgroundColor: colors.cream, height: insets.top + 36 },
           headerTitleStyle: { fontFamily: fonts.bold, fontSize: 14, color: colors.ink },
           headerLeft: () => (
             <Pressable
@@ -194,7 +194,7 @@ export default function PetScreen() {
           ),
           headerRight: () => (
             <View style={styles.headerRight}>
-              <GoldBadge gold={progress?.gold ?? 0} onPress={() => router.push('/shop')} />
+              <GoldBadge compact gold={progress?.gold ?? 0} onPress={() => router.push('/shop')} />
             </View>
           ),
         }}
