@@ -734,16 +734,18 @@ function Draggable(props: {
     },
   };
 
+  // La pastille reste dans le plateau : seul l'emoji suit le doigt jusqu'à lui.
   return (
-    <Animated.View
-      {...handlers}
-      style={[
-        styles.snack,
-        props.highlighted && styles.snackFavorite,
-        { transform: [{ translateX: position.x }, { translateY: position.y }, { scale }] },
-      ]}>
-      <Text style={styles.snackEmoji}>{props.emoji}</Text>
-    </Animated.View>
+    <View {...handlers} style={[styles.snack, props.highlighted && styles.snackFavorite]}>
+      <Animated.Text
+        style={[
+          styles.snackEmoji,
+          styles.dragged,
+          { transform: [{ translateX: position.x }, { translateY: position.y }, { scale }] },
+        ]}>
+        {props.emoji}
+      </Animated.Text>
+    </View>
   );
 }
 
@@ -818,6 +820,8 @@ const useStyles = makeStyles((colors) => ({
   },
   snackFavorite: { borderWidth: 2, borderColor: colors.terracotta },
   snackEmoji: { fontSize: 30 },
+  // l'emoji tiré passe au-dessus de tout (scène, autres pastilles)
+  dragged: { zIndex: 20 },
   bin: { backgroundColor: colors.creamDark },
   binActive: { borderWidth: 2, borderColor: colors.sage, transform: [{ scale: 1.08 }] },
 }));
