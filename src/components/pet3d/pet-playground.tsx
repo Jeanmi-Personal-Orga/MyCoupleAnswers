@@ -11,28 +11,16 @@ import {
   type ViewInstance,
 } from 'react-native';
 
-import { EMOTIONS, type EmotionId, type Mess, type MessKind, type MoodTier, type PetSpecies, type TreatKind } from '@/lib/pet';
+import { EMOTIONS, type EmotionId, type Mess, type MessKind, type MoodTier, type PetSpecies } from '@/lib/pet';
+import { FAVORITE_FOOD, type FoodItem } from '@/lib/food';
 import type { PetLook } from '@/lib/pet-look';
+import { traitsOf } from '@/lib/traits';
 import type { Outfit } from '@/lib/progress';
 import { fonts, makeStyles, radius, spacing } from '@/theme';
 
 import { createPetControls, PetScene, type PetReaction } from './pet-scene';
 import { usePetSounds, VOICE_TEXT } from './pet-sounds';
 
-/** Friandise préférée de chaque animal. */
-const FAVORITE: Record<PetSpecies, string> = {
-  chat: '🐟',
-  renard: '🫐',
-  lapin: '🥕',
-  panda_roux: '🎋',
-  chien: '🦴',
-  axolotl: '🦐',
-};
-const SNACKS: { emoji: string; kind: TreatKind }[] = [
-  { emoji: '🍪', kind: 'sucre' },
-  { emoji: '🧁', kind: 'sucre' },
-  { emoji: '🍓', kind: 'fruit' },
-];
 
 const TAP_MAX_MS = 250;
 const LONG_PRESS_MS = 500;
@@ -97,7 +85,10 @@ export function PetPlayground(props: {
   messes: Mess[];
   needs: { caca: boolean; pipi: boolean };
   /** Donne la friandise côté serveur ; refused = il n'a plus faim. */
-  onTreat: (kind: TreatKind) => Promise<{ refused: boolean }>;
+  onFeed: (food: FoodItem) => Promise<{ refused: boolean; favorite: boolean }>;
+  /** Le menu (payant) et l'or du pot commun. */
+  foods: FoodItem[];
+  gold: number;
   /** Il a fait ses besoins à cet endroit. */
   onRelieve: (kind: MessKind, x: number, z: number) => void;
   /** Nettoie une trace côté serveur. */
@@ -121,9 +112,12 @@ export function PetPlayground(props: {
   outfit?: Outfit;
   /** Ses couleurs. */
   look?: PetLook;
+  /** Son caractère (identifiants de traits). */
+  traits?: string[];
 }) {
   const styles = useStyles();
   const controlsRef = useRef(createPetControls());
+  const [trayTab, setTrayTab] = useState<'food' | 'care'>('food');
   const [hearts, setHearts] = useState<Heart[]>([]);
   const [toast, setToast] = useState<string | null>(null);
   const [bubble, setBubble] = useState<Bubble | null>(null);
@@ -143,9 +137,13 @@ export function PetPlayground(props: {
   const calmedThisCaress = useRef(false);
   const angry = props.emotion === 'colere';
 
-  // Bulles de pensée selon l'émotion du moment (« 💭 Un câlin ? »).
+  // Bulles de pensée selon l'émotion du moment et son caractère (« 💭 Un câlin ? »).
+  const traitKey = (props.traits ?? []).join(',');
   useEffect(() => {
-    const thoughts = EMOTIONS[props.emotion].thoughts;
+    const traits = traitsOf(traitKey ? traitKey.split(',') : []);
+    // pensées du caractère : une fois sur trois environ
+    const thoughts = [...EMOTIONS[props.emotion].thoughts, ...traits.flatMap((t) => t.thoughts)];
+    const chatter = traits.reduce((f, t) => f * t.chatter, 1);
     const timer = setInterval(() => {
       const { petScreen, caressing } = controlsRef.current;
       if (caressing || petScreen.r <= 0) return;
@@ -153,9 +151,9 @@ export function PetPlayground(props: {
       const text = thoughts[Math.floor(Math.random() * thoughts.length)];
       setBubble(placeBubble(id, text, petScreen, stageWidth.current));
       setTimeout(() => setBubble((b) => (b?.id === id ? null : b)), bubbleMs(text, 2200));
-    }, THOUGHT_EVERY_MS);
+    }, THOUGHT_EVERY_MS / chatter);
     return () => clearInterval(timer);
-  }, [props.emotion]);
+  }, [props.emotion, traitKey]);
 
   // Sieste : des « 💤 » qui s'envolent de sa tête et un petit ronflement.
   const { sleeping } = props;
@@ -440,12 +438,17 @@ export function PetPlayground(props: {
     );
   }
 
-  async function feed(kind: TreatKind, favorite: boolean): Promise<boolean> {
+  async function feed(food: FoodItem): Promise<boolean> {
     const rect = stageRect.current;
     const cx = (rect?.width ?? 300) / 2;
     const cy = (rect?.height ?? 340) * 0.45;
+    if (props.gold < food.price) {
+      speak('🪙 ?');
+      say(`Il manque 🪙 ${food.price - props.gold} : relevez des défis !`);
+      return false;
+    }
     try {
-      const { refused } = await props.onTreat(kind);
+      const { refused, favorite } = await props.onFeed(food);
       if (refused) {
         react('refuse');
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
@@ -459,8 +462,9 @@ export function PetPlayground(props: {
       burst(cx, cy, favorite ? 8 : 4, favorite ? '💖' : '💛');
       speak(favorite ? 'Miam miam ! 😋' : 'Miam !');
       sounds.play('crunch');
-      if (favorite) say('C’est sa friandise préférée 💖');
-      else if (kind === 'sucre') say('Ça fait grossir 🍪');
+      if (favorite) say(`C’est son plat préféré 💖 (−🪙 ${food.price})`);
+      else if (food.kind === 'sucre') say(`Miam, mais ça fait grossir 🍪 (−🪙 ${food.price})`);
+      else say(`−🪙 ${food.price}`);
       return true;
     } catch (e) {
       console.warn('Friandise non enregistrée', e);
@@ -546,11 +550,7 @@ export function PetPlayground(props: {
       stageRect.current = { x, y, width, height };
     });
 
-  const favorite = FAVORITE[props.species];
-  const tray: { emoji: string; kind: TreatKind; favorite: boolean }[] = [
-    { emoji: favorite, kind: 'favori', favorite: true },
-    ...SNACKS.map((s) => ({ ...s, favorite: false })),
-  ];
+  const favoriteFood = FAVORITE_FOOD[props.species];
 
   return (
     <View style={styles.wrap}>
@@ -558,6 +558,7 @@ export function PetPlayground(props: {
         <PetScene
           outfit={props.outfit}
           look={props.look}
+          traits={props.traits}
           species={props.species}
           mood={props.mood}
           emotion={props.emotion}
@@ -627,62 +628,92 @@ export function PetPlayground(props: {
         Caresse-le du doigt · double-tape pour une pirouette · touche le sol pour l’appeler
       </Text>
 
+      {/* plateau : nourriture (payante) ou entretien */}
+      <View style={styles.categories}>
+        {(
+          [
+            ['food', '🍽️ Nourriture'],
+            ['care', '🧹 Entretien'],
+          ] as const
+        ).map(([id, label]) => (
+          <Pressable
+            key={id}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: trayTab === id }}
+            onPress={() => setTrayTab(id)}
+            style={[styles.category, trayTab === id && styles.categoryOn]}>
+            <Text style={[styles.categoryText, trayTab === id && styles.categoryTextOn]}>{label}</Text>
+          </Pressable>
+        ))}
+        <Text style={styles.gold}>🪙 {props.gold}</Text>
+      </View>
+      {trayTab === 'food' ? (
+        <>
+          <View style={styles.menu}>
+            {props.foods.map((food) => (
+              <Draggable
+                key={food.id}
+                small
+                emoji={food.emoji}
+                caption={`${food.price}`}
+                highlighted={food.id === favoriteFood}
+                dimmed={props.gold < food.price}
+                onDragStart={() => {
+                  measureStage();
+                  props.onInteractionChange?.(true);
+                }}
+                onDrop={(x, y) => {
+                  props.onInteractionChange?.(false);
+                  return isOverStage(x, y) ? feed(food) : Promise.resolve(false);
+                }}
+              />
+            ))}
+          </View>
+          <Text style={styles.hint}>
+            Glisse un aliment jusqu’à lui : payé s’il le mange · 💖 entouré = son plat préféré
+          </Text>
+        </>
+      ) : (
+        <>
       <View style={styles.tray}>
-        {tray.map((t) => (
           <Draggable
-            key={t.emoji}
-            emoji={t.emoji}
-            highlighted={t.favorite}
+            emoji={bagFull ? '💩' : '🛍️'}
+            highlighted={bagFull}
+            onDragStart={() => {
+              measureStage();
+              measureBin();
+              props.onInteractionChange?.(true);
+            }}
+            onDrop={(x, y) => {
+              props.onInteractionChange?.(false);
+              return applyTool('sac', x, y);
+            }}
+          />
+          <Draggable
+            emoji="🧹"
+            highlighted={false}
             onDragStart={() => {
               measureStage();
               props.onInteractionChange?.(true);
             }}
             onDrop={(x, y) => {
               props.onInteractionChange?.(false);
-              return isOverStage(x, y) ? feed(t.kind, t.favorite) : Promise.resolve(false);
+              return applyTool('balai', x, y);
             }}
           />
-        ))}
-      </View>
-      <Text style={styles.hint}>Glisse une friandise jusqu’à lui (ça le fait grossir 🍪)</Text>
-
-      <View style={styles.tray}>
-        <Draggable
-          emoji={bagFull ? '💩' : '🛍️'}
-          highlighted={bagFull}
-          onDragStart={() => {
-            measureStage();
-            measureBin();
-            props.onInteractionChange?.(true);
-          }}
-          onDrop={(x, y) => {
-            props.onInteractionChange?.(false);
-            return applyTool('sac', x, y);
-          }}
-        />
-        <Draggable
-          emoji="🧹"
-          highlighted={false}
-          onDragStart={() => {
-            measureStage();
-            props.onInteractionChange?.(true);
-          }}
-          onDrop={(x, y) => {
-            props.onInteractionChange?.(false);
-            return applyTool('balai', x, y);
-          }}
-        />
-        <View ref={bin} style={[styles.snack, styles.bin, bagFull && styles.binActive]} onLayout={measureBin}>
-          <Text style={styles.snackEmoji}>🗑️</Text>
+          <View ref={bin} style={[styles.snack, styles.bin, bagFull && styles.binActive]} onLayout={measureBin}>
+            <Text style={styles.snackEmoji}>🗑️</Text>
+          </View>
         </View>
-      </View>
-      <Text style={styles.hint}>
-        {bagFull
-          ? 'Sac plein : glisse-le dans la poubelle 🗑️'
-          : props.messes.length > 0
-            ? 'Un petit accident ! Sac 🛍️ pour le caca, balai 🧹 pour le pipi'
-            : 'Sac 🛍️ pour le caca, balai 🧹 pour le pipi'}
-      </Text>
+        <Text style={styles.hint}>
+          {bagFull
+            ? 'Sac plein : glisse-le dans la poubelle 🗑️'
+            : props.messes.length > 0
+              ? 'Un petit accident ! Sac 🛍️ pour le caca, balai 🧹 pour le pipi'
+              : 'Sac 🛍️ pour le caca, balai 🧹 pour le pipi'}
+        </Text>
+        </>
+      )}
     </View>
   );
 }
@@ -691,6 +722,11 @@ export function PetPlayground(props: {
 function Draggable(props: {
   emoji: string;
   highlighted: boolean;
+  /** Petite pastille (menu) avec une légende (prix) dessous. */
+  small?: boolean;
+  caption?: string;
+  /** Trop cher pour l'instant. */
+  dimmed?: boolean;
   onDragStart: () => void;
   /** Résout true si l'objet a servi (mangé, ramassé, jeté…). */
   onDrop: (pageX: number, pageY: number) => Promise<boolean>;
@@ -740,15 +776,19 @@ function Draggable(props: {
 
   // La pastille reste dans le plateau : seul l'emoji suit le doigt jusqu'à lui.
   return (
-    <View {...handlers} style={[styles.snack, props.highlighted && styles.snackFavorite]}>
+    <View {...handlers} style={[styles.snackWrap, props.dimmed && styles.dimmed]}>
+    <View style={[styles.snack, props.small && styles.snackSmall, props.highlighted && styles.snackFavorite]}>
       <Animated.Text
         style={[
           styles.snackEmoji,
+          props.small && styles.snackEmojiSmall,
           styles.dragged,
           { transform: [{ translateX: position.x }, { translateY: position.y }, { scale }] },
         ]}>
         {props.emoji}
       </Animated.Text>
+    </View>
+    {props.caption ? <Text style={styles.caption}>🪙 {props.caption}</Text> : null}
     </View>
   );
 }
@@ -823,6 +863,18 @@ const useStyles = makeStyles((colors) => ({
     shadowOffset: { width: 0, height: 3 },
   },
   snackFavorite: { borderWidth: 2, borderColor: colors.terracotta },
+  snackWrap: { alignItems: 'center', gap: 2 },
+  snackSmall: { width: 42, height: 42 },
+  snackEmojiSmall: { fontSize: 22 },
+  caption: { fontFamily: fonts.bold, fontSize: 10, color: colors.inkSoft },
+  dimmed: { opacity: 0.4 },
+  menu: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 6, zIndex: 10 },
+  categories: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  category: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.card },
+  categoryOn: { backgroundColor: colors.terracotta },
+  categoryText: { fontFamily: fonts.bold, fontSize: 13, color: colors.ink },
+  categoryTextOn: { color: colors.onAccent },
+  gold: { marginLeft: 'auto', fontFamily: fonts.extraBold, fontSize: 14, color: colors.ink },
   snackEmoji: { fontSize: 30 },
   // l'emoji tiré passe au-dessus de tout (scène, autres pastilles)
   dragged: { zIndex: 20 },
