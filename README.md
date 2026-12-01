@@ -58,7 +58,7 @@ TestFlight.
    > 3. Aide-moi à créer mon projet Supabase, à le lier (`npx supabase link`), puis pousse toutes les
    >    migrations sur ma base en ligne (`npx supabase db push --remote`).
    > 4. Crée mon fichier `.env` à partir de `.env.example` (URL du projet + clé anon / publishable — jamais
-   >    la clé secrète) et les mêmes variables sur EAS (`eas env:create`, environnements development et
+   >    la clé secrète) et les mêmes variables sur EAS (`npx eas-cli@latest env:set`, environnements development et
    >    production).
    > 5. Explique-moi comment activer la connexion **Apple** dans Supabase (Authentication → Sign In /
    >    Providers → Apple) avec comme Client IDs `host.exp.Exponent` (pour Expo Go) et mon bundle id.
