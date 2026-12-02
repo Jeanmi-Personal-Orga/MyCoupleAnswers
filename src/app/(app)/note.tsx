@@ -10,14 +10,14 @@ import { fonts, makeStyles, radius, spacing, useColors } from '@/theme';
 
 /**
  * « Un petit mot » : un mot laissé sur l'accueil de sa moitié (rien à voir avec la conversation).
- * Un seul à la fois : le nouveau remplace l'ancien.
+ * Un seul à la fois : le nouveau remplace l'ancien. Le champ s'ouvre vide pour écrire tout de suite.
  */
 export default function NoteScreen() {
   const styles = useStyles();
   const colors = useColors();
   const { profile, refreshProfile } = useAuth();
   const { partnerName } = usePartner(profile?.couple_id, profile?.id);
-  const [text, setText] = useState(profile?.home_note ?? '');
+  const [text, setText] = useState('');
   const [busy, setBusy] = useState(false);
 
   async function onSend() {
@@ -40,6 +40,11 @@ export default function NoteScreen() {
     <KeyboardAvoidingView behavior="padding" style={styles.flex} keyboardVerticalOffset={100}>
       <Screen>
         <Body>Il s’affichera sur l’accueil de {partnerName}, à l’ouverture de l’app 💌</Body>
+        {profile?.home_note ? (
+          <Text style={styles.previous} numberOfLines={2}>
+            Il remplacera ton mot d’avant : « {profile.home_note} »
+          </Text>
+        ) : null}
         <TextInput
           value={text}
           onChangeText={setText}
@@ -70,5 +75,6 @@ const useStyles = makeStyles((colors) => ({
     padding: spacing.lg,
     textAlignVertical: 'top',
   },
+  previous: { fontFamily: fonts.regular, fontSize: 13, color: colors.inkSoft, fontStyle: 'italic' },
   counter: { fontFamily: fonts.regular, color: colors.inkSoft, textAlign: 'right' },
 }));
