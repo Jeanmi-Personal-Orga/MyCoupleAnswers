@@ -1,11 +1,11 @@
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Card } from '@/components/ui';
 import { usePreviewPlayer } from '@/hooks/use-preview-player';
 import { getImageUrl, type Item, type MusicInfo } from '@/lib/items';
-import { songLinkUrl } from '@/lib/music';
+import { openFullSong } from '@/components/chat/message-bubble';
 import { timeAgo } from '@/lib/time';
 import { fonts, makeStyles, radius, spacing } from '@/theme';
 
@@ -19,9 +19,7 @@ export function ItemCard({ item, authorName }: { item: Item; authorName: string 
         {EMOJI[item.type]} {authorName} · {timeAgo(item.created_at)}
       </Text>
       {item.type === 'note' ? <Text style={styles.note}>{item.text}</Text> : null}
-      {item.type === 'photo' && item.image_path ? (
-        <Photo path={item.image_path} caption={item.text} />
-      ) : null}
+      {item.type === 'photo' && item.image_path ? <Photo path={item.image_path} caption={item.text} /> : null}
       {item.type === 'music' && item.music ? <Music music={item.music as MusicInfo} /> : null}
     </Card>
   );
@@ -55,7 +53,6 @@ function Music({ music }: { music: MusicInfo }) {
   const styles = useStyles();
   const player = usePreviewPlayer();
   const playing = player.isPlaying(music.previewUrl);
-  const link = songLinkUrl(music);
 
   return (
     <View style={styles.music}>
@@ -67,11 +64,15 @@ function Music({ music }: { music: MusicInfo }) {
         <Text style={styles.artist} numberOfLines={1}>
           {music.artistName}
         </Text>
-        {link ? (
-          <Text style={styles.listen} onPress={() => Linking.openURL(link)}>
-            Écouter en entier →
-          </Text>
-        ) : null}
+        <Text
+          accessibilityRole="button"
+          style={styles.listen}
+          onPress={() => {
+            player.stop();
+            openFullSong(music);
+          }}>
+          🎧 Écouter en entier →
+        </Text>
       </View>
       {music.previewUrl ? (
         <Pressable

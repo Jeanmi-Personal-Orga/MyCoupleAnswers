@@ -1,11 +1,10 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { Linking, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { useImageUrl } from '@/hooks/use-image-url';
 import type { usePreviewPlayer } from '@/hooks/use-preview-player';
 import type { Item, MusicInfo } from '@/lib/items';
-import { songLinkUrl } from '@/lib/music';
 import { hourLabel } from '@/lib/time';
 import { fonts, makeStyles, radius, spacing } from '@/theme';
 
@@ -14,7 +13,10 @@ type Player = ReturnType<typeof usePreviewPlayer>;
 /** Ouvre une photo en grand. */
 export function openPhoto(item: Item) {
   if (!item.image_path) return;
-  router.push({ pathname: '/photo-view', params: { path: item.image_path, caption: item.text ?? '', at: item.created_at } });
+  router.push({
+    pathname: '/photo-view',
+    params: { path: item.image_path, caption: item.text ?? '', at: item.created_at },
+  });
 }
 
 /** Une bulle de la conversation : mot, photo ou musique ; à droite si c'est moi. */
@@ -59,11 +61,18 @@ function PhotoBubble({ item, mine }: { item: Item; mine: boolean }) {
   );
 }
 
-/** Morceau : pochette, titre, extrait 30 s et lien « écouter en entier ». */
+/** Ouvre la page « écouter en entier » (YouTube dans l'app + applis de musique). */
+export function openFullSong(music: MusicInfo) {
+  router.push({
+    pathname: '/listen',
+    params: { track: music.trackName, artist: music.artistName, apple: music.trackViewUrl ?? '' },
+  });
+}
+
+/** Morceau : pochette, titre, extrait 30 s et bouton « écouter en entier ». */
 export function MusicRow({ music, player, light }: { music: MusicInfo; player: Player; light?: boolean }) {
   const styles = useStyles();
   const playing = player.isPlaying(music.previewUrl);
-  const link = songLinkUrl(music);
   return (
     <View style={styles.music}>
       {music.artworkUrl ? (
@@ -78,11 +87,15 @@ export function MusicRow({ music, player, light }: { music: MusicInfo; player: P
         <Text style={[styles.artist, light && styles.timeMine]} numberOfLines={1}>
           {music.artistName}
         </Text>
-        {link ? (
-          <Text style={[styles.listen, light && styles.textMine]} onPress={() => Linking.openURL(link)}>
-            Écouter en entier →
-          </Text>
-        ) : null}
+        <Text
+          accessibilityRole="button"
+          style={[styles.listen, light && styles.textMine]}
+          onPress={() => {
+            player.stop();
+            openFullSong(music);
+          }}>
+          🎧 Écouter en entier →
+        </Text>
       </View>
       {music.previewUrl ? (
         <Pressable

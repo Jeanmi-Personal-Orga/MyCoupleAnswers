@@ -46,6 +46,7 @@ export default function AppLayout() {
         options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade' }}
       />
       <Stack.Screen name="pet-look" options={{ headerShown: true, title: 'Ses couleurs', presentation: 'modal' }} />
+      <Stack.Screen name="listen" options={{ headerShown: true, title: 'En entier', headerBackTitle: 'Retour' }} />
       <Stack.Screen name="animals" options={{ headerShown: true, title: 'Les animaux', headerBackTitle: 'Retour' }} />
       <Stack.Screen
         name="pet-info"
