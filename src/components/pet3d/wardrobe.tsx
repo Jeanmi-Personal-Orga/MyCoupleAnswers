@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import type { Outfit } from '@/lib/progress';
 
 import { Ball, Capsule, Cone, Cylinder, EYE_DEFAULTS, mat, Ring, type EyeStyle } from './parts';
+import { ExtraBack, ExtraGlasses, ExtraHeadWear, ExtraNeck } from './wardrobe-extras';
 
 type V3 = [number, number, number];
 const GOLD = '#E2B43C';
@@ -388,7 +389,7 @@ function HeadWear({ id, top }: { id: string; top: number }) {
         </group>
       );
     default:
-      return null;
+      return <ExtraHeadWear id={id} top={top} />;
   }
 }
 
@@ -488,6 +489,9 @@ function Glasses(props: { id: string } & typeof EYE_DEFAULTS) {
   );
 }
 
+/** Lunettes dessinées dans wardrobe-extras.tsx. */
+const EXTRA_GLASSES = ['lunettes_nerd', 'lunettes_plongee', 'lunettes_disco', 'lunettes_nez'];
+
 const GLASSES_RIM: Record<string, string> = {
   lunettes_coeur: '#D9455F',
   lunettes_soleil: '#1E1A1A',
@@ -584,7 +588,9 @@ function specialGlasses({ id, spread, height, depth, size }: { id: string } & ty
         </group>
       );
     default:
-      return null;
+      return EXTRA_GLASSES.includes(id) ? (
+        <ExtraGlasses id={id} spread={spread} height={height} depth={depth} size={size} />
+      ) : null;
   }
 }
 
@@ -783,7 +789,7 @@ function NeckWear({ id }: { id: string }) {
         </>
       );
     default:
-      return null;
+      return <ExtraNeck id={id} />;
   }
 }
 
@@ -859,7 +865,7 @@ function BackWear({ id }: { id: string }) {
         </group>
       );
     default:
-      return null;
+      return <ExtraBack id={id} />;
   }
 }
 

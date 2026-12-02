@@ -14,16 +14,16 @@ type V3 = [number, number, number];
 const PYRAMID = new THREE.ConeGeometry(1, 1, 4);
 
 /** Petit nombre pseudo-aléatoire stable (même décor à chaque ouverture). */
-function rand(i: number, salt = 1) {
+export function rand(i: number, salt = 1) {
   const x = Math.sin(i * 91.7 + salt * 271.3) * 24634.6345;
   return x - Math.floor(x);
 }
 
-function Patch({ color, scale = 1.25 }: { color: string; scale?: number }) {
+export function Patch({ color, scale = 1.25 }: { color: string; scale?: number }) {
   return <mesh geometry={GEO.disc} material={mat(color)} rotation={[-Math.PI / 2, 0, 0]} scale={scale} />;
 }
 
-function Box({
+export function Box({
   color,
   at,
   size,
@@ -38,7 +38,7 @@ function Box({
 }
 
 /** Petites choses qui montent (bulles) ou tombent (pétales, confettis) en boucle. */
-function Drift({
+export function Drift({
   colors,
   count,
   up = false,
@@ -77,7 +77,7 @@ function Drift({
   );
 }
 
-function Pine({
+export function Pine({
   at,
   size = 1,
   color = '#3F7A4E',
@@ -199,7 +199,7 @@ function Pumpkin({ at, size = 1, glow = false }: { at: V3; size?: number; glow?:
   );
 }
 
-function SimpleCloud({ at, size = 1, color = '#FFFFFF' }: { at: V3; size?: number; color?: string }) {
+export function SimpleCloud({ at, size = 1, color = '#FFFFFF' }: { at: V3; size?: number; color?: string }) {
   return (
     <group position={at} scale={size}>
       <Ball color={color} finish="glow" scale={[0.6, 0.35, 0.3]} />

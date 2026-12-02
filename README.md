@@ -20,8 +20,8 @@ Ce dépôt est public pour que tu puisses **faire ta propre version** pour ton c
   - on le caresse, on le nourrit et on nettoie derrière lui ;
   - il a ses jauges (humeur, énergie, câlins, propreté, rondeur) ;
   - on peut changer ses couleurs, l'habiller, et changer d'animal avec l'accord des deux.
-- **Défis du jour, succès et pièces d’or** (pot commun), et une **boutique** de 100 articles : chapeaux, colliers, ailes, lunettes,
-  paniers (château, igloo, niche…), 17 lieux (forêt, sous l’océan, Paris, aurore boréale…) et décos.
+- **Défis du jour, succès et pièces d’or** (pot commun), et une **boutique** de plus de 130 articles : chapeaux, colliers, ailes, jetpack, lunettes,
+  paniers (château, igloo, lit voiture…), 23 lieux (forêt, sous l’océan, Paris, volcan, fête foraine…) et décos animées.
 - **Réglages** : prénom, cœur après le prénom, surnom de sa moitié, thème clair / sombre / automatique.
 - Interface en français, style cosy (crème, terracotta, vert sauge).
 

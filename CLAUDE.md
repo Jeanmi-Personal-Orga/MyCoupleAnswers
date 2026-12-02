@@ -69,7 +69,8 @@ supabase/dev/       scripts DEV : faux partenaire « Test 💛 » (créer, envoy
 - Défis / succès / or / boutique (`20261201090000_challenges_shop.sql`) : tables en **lecture seule** pour le couple ;
   la progression vient de triggers (`record_event`) sur items, answers, pet, pet_messes et de `pet_play` ; l'or ne bouge
   que par `claim_challenge`, `claim_achievement`, `buy_item`. Un nouvel article = une ligne dans `shop_items` (migration)
-  + son modèle 3D dans `pet3d/wardrobe.tsx` (tête, cou, yeux, dos) ou `pet3d/scenes.tsx` (panier, lieu, déco ;
+  + son modèle 3D dans `pet3d/wardrobe.tsx` / `wardrobe-extras.tsx` (tête, cou, yeux, dos) ou `pet3d/scenes.tsx` /
+  `pet3d/extras.tsx` (panier, lieu, déco ;
   les plus anciens sont dans `pet3d/place.tsx`).
 - Couleurs du compagnon : `pet.look` (jsonb, via `set_pet_look`), palettes et défauts dans `src/lib/pet-look.ts`
   (fichier pur, importé par les modèles 3D : pas de réseau dedans).

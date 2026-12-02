@@ -3,6 +3,15 @@ import { memo, useRef } from 'react';
 import * as THREE from 'three';
 
 import { Ball, Capsule, Cone, Cylinder, GEO, mat, Ring } from './parts';
+import {
+  EXTRA_BEDS,
+  EXTRA_DECOR_AT,
+  EXTRA_INDOOR,
+  EXTRA_PLACES,
+  ExtraBackdrop,
+  ExtraBed,
+  ExtraDecorationModel,
+} from './extras';
 import { INDOOR, MORE_DECOR_AT, MORE_PLACES, MoreBackdrop, MoreBed, MoreDecorationModel } from './scenes';
 
 type V3 = [number, number, number];
@@ -71,7 +80,10 @@ export const PLACES: Record<string, PlaceLook> = {
     light: { sky: '#F4F8FF', ground: '#D9E3EE', hemi: 1.05, sun: '#FFF4E6', sunI: 1.3, fill: 0.45 },
   },
   ...MORE_PLACES,
+  ...EXTRA_PLACES,
 };
+
+const isIndoor = (id: string) => INDOOR.has(id) || EXTRA_INDOOR.includes(id);
 
 export function placeLook(id: string): PlaceLook {
   return PLACES[id] ?? PLACES.salon;
@@ -107,7 +119,7 @@ export function PlaceLights({ id }: { id: string }) {
   const { light, horizon } = placeLook(id);
   return (
     <>
-      <fog attach="fog" args={[horizon, INDOOR.has(id) ? 30 : 9, INDOOR.has(id) ? 60 : 26]} />
+      <fog attach="fog" args={[horizon, isIndoor(id) ? 30 : 9, isIndoor(id) ? 60 : 26]} />
       <hemisphereLight args={[light.sky, light.ground, light.hemi]} />
       <directionalLight position={[2.5, 4, 3]} intensity={light.sunI} color={light.sun} />
       <directionalLight position={[-3, 2, -2]} intensity={light.fill} color="#DCE6D6" />
@@ -139,6 +151,7 @@ export const Backdrop = memo(function Backdrop({ id }: { id: string }) {
       {id === 'automne' ? <Autumn patch={look.patch} /> : null}
       {id === 'espace' ? <Space patch={look.patch} /> : null}
       <MoreBackdrop id={id} patch={look.patch} />
+      <ExtraBackdrop id={id} patch={look.patch} />
     </>
   );
 });
@@ -710,6 +723,7 @@ export const BedModel = memo(function BedModel({ id }: { id: string }) {
     case 'nid':
       return <MoreBed id={id} />;
     default:
+      if (EXTRA_BEDS.includes(id)) return <ExtraBed id={id} />;
       return (
         <>
           <Ball color="#A9C2A3" finish="matte" position={[0, 0.05, 0]} scale={[0.6, 0.08, 0.46]} />
@@ -809,6 +823,7 @@ const DECOR_AT: Record<string, [number, number]> = {
   bougies: [1.15, -0.8],
   arc_en_ciel: [0, -1.9],
   ...MORE_DECOR_AT,
+  ...EXTRA_DECOR_AT,
 };
 
 export const Decoration = memo(function Decoration({ id }: { id: string }) {
@@ -1009,6 +1024,6 @@ function DecorationModel({ id }: { id: string }) {
         </>
       );
     default:
-      return <MoreDecorationModel id={id} />;
+      return id in EXTRA_DECOR_AT ? <ExtraDecorationModel id={id} /> : <MoreDecorationModel id={id} />;
   }
 }
