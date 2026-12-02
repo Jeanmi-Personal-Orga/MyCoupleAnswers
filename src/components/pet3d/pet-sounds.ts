@@ -63,6 +63,8 @@ export const VOICE_TEXT: Record<PetSpecies, { hello: string; happy: string; purr
  */
 export function usePetSounds(species: PetSpecies, enabled: boolean) {
   const players = useRef<Partial<Record<PetSound, AudioPlayer>>>({});
+  // Lu au moment de jouer : un minuteur lancé avant de couper le son (ronflement) voit aussi la coupure.
+  const enabledRef = useRef(enabled);
 
   useEffect(() => {
     const created: Partial<Record<PetSound, AudioPlayer>> = {
@@ -89,14 +91,15 @@ export function usePetSounds(species: PetSpecies, enabled: boolean) {
     };
   }, [species]);
 
-  // Couper le son arrête aussi un ronron en cours.
+  // Couper le son arrête aussi tout ce qui est en cours (ronron, ronflement, voix…).
   useEffect(() => {
-    if (!enabled) players.current.purr?.pause();
+    enabledRef.current = enabled;
+    if (!enabled) Object.values(players.current).forEach((p) => p?.pause());
   }, [enabled]);
 
   function play(name: PetSound) {
     const player = players.current[name];
-    if (!enabled || !player) return;
+    if (!enabledRef.current || !player) return;
     player.seekTo(0).catch(() => {});
     player.play();
   }
@@ -104,7 +107,7 @@ export function usePetSounds(species: PetSpecies, enabled: boolean) {
   function purr(on: boolean) {
     const player = players.current.purr;
     if (!player) return;
-    if (on && enabled) {
+    if (on && enabledRef.current) {
       if (!player.playing) player.play();
     } else if (player.playing) {
       player.pause();
